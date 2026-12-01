@@ -1,11 +1,12 @@
 /**
  * The opening screen, B (Hugo, 2026-11-19, chosen from three on a design canvas): ink black, in light
  * and dark alike, the first thing in the page and over everything. A forget-me-not glow fades in from
- * the top right and the mark's rising line is drawn along its faint track, once each (Ink: no motion
- * loops); the hairline at the foot shows how far the app has fetched every page a tab can open
- * (components/preload.tsx, which also lifts it). It matches the launch image an iPhone shows first
- * (app/layout.tsx `startupImage`, public/splash: the ground, the glow and the mark with its track), so
- * the line simply draws itself where the still left it. Nothing under it scrolls or can be touched
+ * the top right, once (Ink: no motion loops), and the mark's rising line is the progress bar: it grows
+ * along its faint track as the app fetches the pages one tap away (Hugo, 2026-12-01, in place of a
+ * line drawn on a timer and a hairline at the foot; components/preload.tsx sets `--progress` and lifts
+ * the screen). It matches the launch image an iPhone shows first (app/layout.tsx `startupImage`,
+ * public/splash: the ground, the glow and the mark with its track), so the line simply grows where the
+ * still left it. Nothing under it scrolls or can be touched
  * while it shows (globals.css). Once per opening: the script under it hides it at once on a reload
  * within the same visit. Should the scripts never run, it fades by itself (globals.css .splash).
  */
@@ -26,9 +27,6 @@ export function Splash({ show }: { show: boolean }) {
               <polyline points="12,44 26,32 36,38 52,20" className="splash-line" />
             </svg>
             <span lang="zh-Hant">長期投資</span>
-          </div>
-          <div className="splash-progress" aria-hidden="true">
-            <span />
           </div>
         </div>
       )}

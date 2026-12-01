@@ -626,7 +626,7 @@ final class ShellViewController: UITabBarController {
         }
         notice.isHidden = true
         // Nothing shows, nor scrolls, until the app has opened: the cover stays over the bars too.
-        if new.opened != false { cover.lift() }
+        if new.opened != false { cover.lift() } else if let progress = new.progress { cover.show(progress: progress) }
         sayBottom()
     }
 

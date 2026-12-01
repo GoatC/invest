@@ -11,7 +11,7 @@ import { NAV_PATHS, oneTapAway } from './nav-pages';
  * from the phone's memory without asking the server (the app should answer a tap
  * as an installed app does). On the first load of a visit the opening screen
  * (components/splash.tsx) stays until the pages one tap away have arrived (the tab bar's four and
- * the sub-tabs of the tab that opened), or WAIT_MS at most, and shows the count as a bar; the
+ * the sub-tabs of the tab that opened), or WAIT_MS at most, and shows the count as the mark's line; the
  * pages two taps away (the other tabs' sub-tabs, those under More) follow behind the page, as do
  * all of them on later loads. Waiting for every page held the opening screen twice as long
  * (tests/e2e/bench.mjs). The chart library is fetched along with them.
@@ -63,7 +63,6 @@ export function Preload() {
     const root = document.documentElement;
     const splash = root.hasAttribute('data-opened') ? null : document.getElementById('splash');
     const since = performance.now();
-    const bar = splash?.querySelector<HTMLElement>('.splash-progress > span');
     if (preloadOff()) {
       lift(splash);
       return undefined;
@@ -84,12 +83,14 @@ export function Preload() {
     const done = () => {
       if (!waiting) return;
       waiting = false;
+      // Let go at WAIT_MS with pages still on the way: the line is finished as the screen lifts.
+      splash?.style.setProperty('--progress', '1');
       clearTimeout(quiet);
       if (window.fetch === watching) window.fetch = plain;
       setTimeout(() => lift(splash), Math.max(0, SHOW_MS - (performance.now() - since)));
     };
     const progress = () => {
-      bar?.style.setProperty('--progress', String(awaited.length === 0 ? 1 : awaited.filter((path) => arrived.has(path)).length / awaited.length));
+      splash?.style.setProperty('--progress', String(awaited.length === 0 ? 1 : awaited.filter((path) => arrived.has(path)).length / awaited.length));
       if (waiting && quiet === undefined && awaited.every((path) => arrived.has(path))) quiet = setTimeout(done, SETTLE_MS);
     };
 

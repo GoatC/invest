@@ -6,8 +6,10 @@ let launchGround = UIColor(named: "LaunchGround") ?? UIColor(red: 0x07 / 255, gr
 
 /// Opening screen B (components/splash.tsx draws the same for the web app), kept over
 /// the web view until the page has opened: the launch screen's mark on its ink ground, then a
-/// forget-me-not glow from the top right fades in and the mark's rising line is drawn along its track,
-/// once each. With Reduce Motion both are simply there. Nothing under it can be touched or scrolled.
+/// forget-me-not glow from the top right fades in once, and the mark's rising line is the progress bar:
+/// it grows along its track as the page says how far the app has opened (ShellState `progress`; Hugo,
+/// 2026-12-01). With Reduce Motion the glow is simply there and the line steps. Nothing under it can be
+/// touched or scrolled.
 final class CoverView: UIView {
     private var lifted = false
     private let mark = UIImageView(image: UIImage(named: "LaunchMark"))
@@ -15,6 +17,8 @@ final class CoverView: UIView {
     private let line = CAShapeLayer()
     private let name = UILabel()
     private var played = false
+    /// The line's short start, shown before the page says how far it is, so the cover shows it has begun.
+    private static let start: CGFloat = 0.06
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -36,6 +40,7 @@ final class CoverView: UIView {
         line.strokeColor = UIColor.white.cgColor
         line.lineCap = .round
         line.lineJoin = .round
+        line.strokeEnd = Self.start
         layer.addSublayer(line)
         // 20-point bold with 0.14em between the characters, as on the web app's opening screen.
         name.attributedText = NSAttributedString(string: "長期投資", attributes: [.kern: 2.8, .font: UIFont.systemFont(ofSize: 20, weight: .bold), .foregroundColor: UIColor.white])
@@ -78,20 +83,12 @@ final class CoverView: UIView {
         play()
     }
 
-    /// The glow and the line, once, when the cover is first laid out.
+    /// The glow and the name, once, when the cover is first laid out.
     private func play() {
         guard !played, bounds.width > 0 else { return }
         played = true
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         let ease = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
-        let draw = CABasicAnimation(keyPath: "strokeEnd")
-        draw.fromValue = 0
-        draw.toValue = 1
-        draw.duration = 0.7
-        draw.beginTime = CACurrentMediaTime() + 0.1
-        draw.fillMode = .backwards
-        draw.timingFunction = ease
-        line.add(draw, forKey: "draw")
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 0
         fade.toValue = 1
@@ -102,11 +99,28 @@ final class CoverView: UIView {
         UIView.animate(withDuration: 0.5, delay: 0.3, options: [.curveEaseOut]) { self.name.alpha = 1 }
     }
 
+    /// How far the app has opened, 0 to 1: the line grows to it along its track (never back).
+    func show(progress: Double) {
+        guard !lifted else { return }
+        let end = max(Self.start, min(1, CGFloat(progress)))
+        guard end > line.strokeEnd else { return }
+        CATransaction.begin()
+        if UIAccessibility.isReduceMotionEnabled {
+            CATransaction.setDisableActions(true)
+        } else {
+            CATransaction.setAnimationDuration(0.32)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1))
+        }
+        line.strokeEnd = end
+        CATransaction.commit()
+    }
+
     /// Told once the cover has gone, so the status bar can follow the page again.
     var onGone: (() -> Void)?
 
     func lift() {
         guard !lifted else { return }
+        show(progress: 1)
         lifted = true
         UIView.animate(withDuration: 0.25, animations: { self.alpha = 0 }, completion: { _ in
             self.removeFromSuperview()

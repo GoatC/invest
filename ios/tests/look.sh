@@ -40,7 +40,7 @@ SCRIPT="js scrollTo(0,700); js resetVar(); js scrollTo(0,0); tap /holdings; tap 
 SIMCTL_CHILD_LOOK_SCRIPT="$SCRIPT" xcrun simctl launch "$UDID" "$BUNDLE" >/dev/null
 LOOK="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/look"
 
-# While the page is still opening (its first 9 s): the launch cover over everything.
+# While the page is still opening (its first 9 s): the launch cover over everything, its line 0.4 grown.
 sleep 2.5
 xcrun simctl io "$UDID" screenshot --type=png "$OUT/00-opening.png" >/dev/null 2>&1
 sips -Z 640 -s format jpeg -s formatOptions 50 "$OUT/00-opening.png" --out "$OUT/00-opening.jpg" >/dev/null

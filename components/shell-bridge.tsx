@@ -96,6 +96,12 @@ function opened(): boolean {
   return document.documentElement.hasAttribute('data-opened') || document.getElementById('splash') === null;
 }
 
+/** How far the app has opened, 0 to 1, as the opening screen shows it (components/preload.tsx `--progress`); undefined before it says. */
+function progress(): number | undefined {
+  const value = Number.parseFloat(document.getElementById('splash')?.style.getPropertyValue('--progress') ?? '');
+  return Number.isFinite(value) ? value : undefined;
+}
+
 /** The sub-tabs of the page's row (`data-shell-segments`): its links or tab buttons. */
 function segmentItems(): HTMLElement[] {
   const row = document.querySelector<HTMLElement>('[data-shell-segments]');
@@ -196,7 +202,8 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     let waiting: ShellNext | null = inShell ? readNext() : null;
     let ready = opened();
     let chosen = chosenTheme();
-    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen) : shellState(path, sheet, true));
+    let far = progress();
+    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
     const check = () => {
@@ -205,12 +212,14 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       const next = readNext();
       const now = opened();
       const theme = chosenTheme();
-      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen) return;
+      const got = progress();
+      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far) return;
       told = top;
       waiting = next;
       ready = now;
       chosen = theme;
-      post(shellState(path, sheet, true, top, next, now, theme));
+      far = got;
+      post(shellState(path, sheet, true, top, next, now, theme, got));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -220,6 +229,9 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     changes.observe(document.body, { childList: true, subtree: true, characterData: true });
     // The opening screen lifting marks <html> (components/preload.tsx).
     changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-opened', 'data-theme', 'data-theme-choice'] });
+    // Its progress, which the shell's cover shows on the mark's line.
+    const splash = document.getElementById('splash');
+    if (splash) changes.observe(splash, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('scroll', soon, { passive: true });
     return () => {
       changes.disconnect();
