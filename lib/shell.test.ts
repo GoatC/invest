@@ -123,6 +123,10 @@ describe('what waits on Hugo, above the shell’s tab bar (proposal G04)', () =>
     assert.equal(shellState('/', false, true, undefined, null).next, null);
     assert.equal(shellState('/', false, true, undefined, null, false).opened, false, 'still opening: the shell keeps its cover');
     assert.equal('opened' in shellState('/', false, true), false);
+    assert.equal(shellState('/', false, true, undefined, null, false, undefined, 0.5).progress, 0.5, 'still opening: how far, for the line on the cover');
+    assert.equal(shellState('/', false, true, undefined, null, false, undefined, 1.2).progress, 1, 'never past the end');
+    assert.equal('progress' in shellState('/', false, true, undefined, null, true, undefined, 1), false, 'opened: no progress');
+    assert.equal('progress' in shellState('/', false, true, undefined, null, false), false);
     assert.equal('next' in shellState('/', false, true), false);
     assert.deepEqual(shellState('/', false, true, undefined, NEXT).next, NEXT);
   });

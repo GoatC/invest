@@ -2438,8 +2438,9 @@ details.ticker-menu a:hover {
 }
 
 /* The opening screen, B (components/splash.tsx; Hugo, 2026-11-19): ink black in light and dark alike,
-   over everything while the app fetches its pages (components/preload.tsx fills the hairline and adds
-   .leaving). A glow from the top right fades in and the mark's line draws along its track, once each.
+   over everything while the app fetches its pages (components/preload.tsx sets --progress and adds
+   .leaving). A glow from the top right fades in once; the mark's line is the progress bar, growing
+   along its track as the pages arrive.
    Fixed colours: it reads no theme token. Hidden at once on a reload within a visit (data-opened, set
    before the first paint); should no script ever run, it fades by itself after twelve seconds. */
 .splash {
@@ -2502,11 +2503,13 @@ html[data-opened] .splash {
   stroke: rgba(255, 255, 255, 0.12);
 }
 
-/* The rising line, drawn once along its track: its length in the mark's 64-unit box is about 54.2. */
+/* The rising line is the progress bar: it grows along its track as --progress goes from 0 to 1, from a
+   short start so it shows the app has begun. Its length in the mark's 64-unit box is 54.2. */
 .splash-line {
   stroke: #ffffff;
-  stroke-dasharray: 56;
-  animation: splash-draw 700ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  stroke-dasharray: 54.2px;
+  stroke-dashoffset: calc(54.2px * (1 - max(0.06, var(--progress, 0))));
+  transition: stroke-dashoffset 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .splash-mark span {
@@ -2519,28 +2522,6 @@ html[data-opened] .splash {
   white-space: nowrap;
   transform: translateX(-50%);
   animation: splash-name 500ms 300ms ease-out both;
-}
-
-.splash-progress {
-  position: absolute;
-  left: 50%;
-  bottom: calc(15% + var(--safe-bottom));
-  width: 7.5rem;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(157, 176, 198, 0.22);
-  transform: translateX(-50%);
-}
-
-.splash-progress > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: #8db8ea;
-  transform: scaleX(max(0.06, var(--progress, 0)));
-  transform-origin: left;
-  transition: transform 260ms ease-out;
 }
 
 /* Lifted: the mark comes forward and the ground clears onto the page. */
@@ -2561,15 +2542,6 @@ html[data-opened] .splash {
   }
 }
 
-@keyframes splash-draw {
-  from {
-    stroke-dashoffset: 56;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 @keyframes splash-name {
   from {
     opacity: 0;
@@ -2583,12 +2555,8 @@ html[data-opened] .splash {
   }
 }
 
-/* Reduce Motion: the line is drawn and the glow there from the start, a short fade at most. */
+/* Reduce Motion: the glow there from the start, the line steps with each page, a short fade at most. */
 @media (prefers-reduced-motion: reduce) {
-  .splash-line {
-    animation: none;
-  }
-
   .splash-glow,
   .splash-mark span {
     animation-duration: 150ms;
@@ -2597,7 +2565,7 @@ html[data-opened] .splash {
 
   .splash.leaving,
   .splash.leaving .splash-mark,
-  .splash-progress > span {
+  .splash-line {
     transition: none;
   }
 

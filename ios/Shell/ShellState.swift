@@ -116,6 +116,9 @@ struct ShellState: Equatable {
     /// False while the app is still opening (every page one tap away being fetched): the launch cover
     /// stays over everything until then. Nil from a page that does not say.
     let opened: Bool?
+    /// While the app opens, how far it is, 0 to 1: the cover grows the mark's line with it. Nil once opened,
+    /// or from a page that does not say.
+    let progress: Double?
     /// The appearance chosen on 帳號: "light", "dark" or "auto" (lib/theme.ts). Nil from a page that does not say.
     let theme: String?
 
@@ -137,6 +140,7 @@ struct ShellState: Equatable {
         self.top = ShellTop(fields["top"])
         self.next = ShellNext(fields["next"])
         self.opened = fields["opened"] as? Bool
+        self.progress = (fields["progress"] as? NSNumber)?.doubleValue
         self.theme = fields["theme"] as? String
     }
 }

@@ -109,13 +109,19 @@ export interface ShellState {
    */
   opened?: boolean;
   /**
+   * While the app opens, how far it is, 0 to 1 (the pages one tap away that have arrived; components/
+   * preload.tsx): the shell's cover grows the mark's line with it (Hugo, 2026-12-01). Left out once
+   * opened, and by a page from before, and the shell's line then stays at its short start.
+   */
+  progress?: number;
+  /**
    * The appearance chosen on 帳號 (lib/theme.ts): the shell themes its own bars with it and keeps it for
    * the next launch, 自動 following the phone. Left out by a page from before, and the shell keeps its own.
    */
   theme?: ThemeChoice;
 }
 
-export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice): ShellState {
+export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number): ShellState {
   return {
     v: 1,
     signedIn,
@@ -126,6 +132,7 @@ export function shellState(path: string, sheet: boolean, signedIn: boolean, top?
     ...(next !== undefined ? { next } : {}),
     ...(opened !== undefined ? { opened } : {}),
     ...(theme ? { theme } : {}),
+    ...(opened === false && progress !== undefined ? { progress: Math.min(1, Math.max(0, progress)) } : {}),
   };
 }
 
