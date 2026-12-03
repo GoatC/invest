@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { supabaseEnv } from '../env';
+import { NATIVE_API_PREFIX } from '../native/contract';
 
 /**
  * The request header that carries the user id the proxy has just verified, so the page does not
@@ -21,6 +22,18 @@ function carrySession(target: NextResponse, source: NextResponse): NextResponse 
     if (value) target.headers.set(header, value);
   }
   return target;
+}
+
+/**
+ * Where a request without a session goes: a page to the login page; the native app's API
+ * (app/api/native/) answers 401 JSON instead, and the app shows the sign-in itself.
+ */
+export function signedOutResponse(request: NextRequest): NextResponse {
+  if (request.nextUrl.pathname.startsWith(NATIVE_API_PREFIX)) return NextResponse.json({ error: 'signed-out' }, { status: 401 });
+  const target = request.nextUrl.clone();
+  target.pathname = LOGIN_PATH;
+  target.search = '';
+  return NextResponse.redirect(target);
 }
 
 /**
@@ -52,12 +65,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const signedIn = Boolean(data?.claims);
   const onLoginPage = request.nextUrl.pathname === LOGIN_PATH;
 
-  if (!signedIn && !onLoginPage) {
-    const target = request.nextUrl.clone();
-    target.pathname = LOGIN_PATH;
-    target.search = '';
-    return carrySession(NextResponse.redirect(target), response);
-  }
+  if (!signedIn && !onLoginPage) return carrySession(signedOutResponse(request), response);
   if (signedIn && onLoginPage) {
     const target = request.nextUrl.clone();
     target.pathname = '/';

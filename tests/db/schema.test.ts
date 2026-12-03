@@ -23,6 +23,7 @@ import { readAutoCmaSettings } from '../../lib/models/auto-cma.ts';
 import { readBannerSettings } from '../../lib/models/banners.ts';
 import { readDividendSettings } from '../../lib/models/dividends.ts';
 import { capePercentile, drawdownOf } from '../../lib/models/windfall.ts';
+import { readNativeSettings } from '../../lib/native/settings.ts';
 import { as, errorCode, freshDatabase, OWNER_ID, publicTables, STRANGER_ID } from './harness.ts';
 
 // SQLSTATE codes. 42501 covers both a missing privilege and a row-level security refusal.
@@ -1195,6 +1196,10 @@ describe('dividend prompts and the in-app banner (2026-11-12)', () => {
     const banners = readBannerSettings(await scalar(db, `select value from public.config where key = 'banners'`));
     assert.deepEqual([banners?.enabled, banners?.snoozeDays, banners?.balanceStaleDays], [true, 7, 45]);
     assert.deepEqual(Object.entries(banners?.kinds ?? {}).filter(([, on]) => !on), []);
+  });
+
+  it('seeds config native_app empty: the iOS app draws every page as the web page until a screen is switched on', async () => {
+    assert.deepEqual(readNativeSettings(await scalar(db, `select value from public.config where key = 'native_app'`)), { screens: [] });
   });
 
   it('marks the accumulating Irish class as reinvesting, and every other security as asked about', async () => {

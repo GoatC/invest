@@ -20,6 +20,7 @@ This file holds what every task needs: the investment principles, the design pri
 | 9 | [09-risks.md](prd/09-risks.md) | Risks, limitations, open questions 風險與待決問題 |
 | 10 | [10-glossary.md](prd/10-glossary.md) | Bilingual glossary 雙語術語表 |
 | 11 | [11-acceptance-tests.md](prd/11-acceptance-tests.md) | Acceptance tests: each model's unit-test values 驗收測試 |
+| 12 | [12-native-app.md](prd/12-native-app.md) | The native SwiftUI iOS app: screen models, the switch, the fidelity gates, the phases 原生 iOS App |
 | — | [decisions.md](prd/decisions.md) | Decisions by build step and the phases' build orders (history) 各步驟決策與建置順序 |
 
 ## 📌 Investment Principles 投資原則

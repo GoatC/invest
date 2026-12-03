@@ -14,12 +14,18 @@ import { createClient } from './supabase/server';
  * parts share it, so their reads can be shared too (lib/data/core.ts).
  */
 export const requireSession = cache(async () => {
+  const session = await currentSession();
+  if (!session) redirect('/login');
+  return session;
+});
+
+/** The same, or null without a session: the native app's API answers 401 itself (app/api/native/). */
+export const currentSession = cache(async () => {
   const supabase = await createClient();
   const verified = (await headers()).get(VERIFIED_USER);
   if (verified) return { supabase, userId: verified };
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) redirect('/login');
-  return { supabase, userId: data.claims.sub };
+  return data?.claims ? { supabase, userId: data.claims.sub } : null;
 });
 
 /** The signed-in user's id, or undefined (the layout, which also renders the login page). */
