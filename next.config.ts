@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
     // A CSV import sends the whole statement to the server, which checks it again. Vercel caps a
     // request at 4.5 MB; the import page refuses larger files first (lib/csv/limits.ts).
     serverActions: { bodySizeLimit: '4mb' },
+    // Next.js upgrades done by an agent stay on security releases only.
+    agentUpgrade: 'security',
   },
 };
 
