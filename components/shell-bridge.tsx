@@ -152,7 +152,8 @@ function readToast(): ShellToast | null {
   const toast = document.querySelector<HTMLElement>('.data-toast');
   if (!toast) return null;
   const text = [...toast.childNodes].filter((node) => !(node instanceof HTMLElement && node.matches('.toast-close'))).map((node) => node.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
-  return { text, leaving: toast.classList.contains('leaving') };
+  const tone = (['alert', 'watch', 'ok'] as const).find((name) => toast.querySelector(`.alert-group.${name}`)) ?? 'info';
+  return { text, leaving: toast.classList.contains('leaving'), tone };
 }
 
 /** The one-time motions the page decided to play. */
@@ -161,7 +162,7 @@ function readPlay(): string[] {
   return [...(poster?.hasAttribute('data-intro') ? ['intro'] : []), ...(poster?.hasAttribute('data-milestone') ? ['milestone'] : [])];
 }
 
-const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.text === b.text && a.leaving === b.leaving : a === b);
+const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.text === b.text && a.leaving === b.leaving && a.tone === b.tone : a === b);
 
 function readPrefs(): unknown {
   try {

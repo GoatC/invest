@@ -406,8 +406,12 @@ final class ShellViewController: UITabBarController {
             host.view.addSubview(web)
             host.setContentScrollView(nil)
         }
-        if let state = state { native?.follow(state: state, in: host, over: web) }
-        host.setContentScrollView(native?.scrollView ?? web.scrollView)
+        if let native = native {
+            native.target(host, over: web, force: true)
+            if let state = state { native.follow(state: state, in: host, over: web) }
+        } else {
+            host.setContentScrollView(web.scrollView)
+        }
     }
 
     /// Tells the page how much of the foot of the screen the bar takes (--shell-bottom), so its own

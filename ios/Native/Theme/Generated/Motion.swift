@@ -95,12 +95,12 @@ enum Motion {
       LVFrame(offset: 0, opacity: 0),
     ],
     "toast-in": [
-      LVFrame(offset: 0, opacity: 0, raw: ["transform": "translate(-50%, calc(-100% - 24px))"]),
-      LVFrame(offset: 1, opacity: 1, raw: ["transform": "translate(-50%, 0)"]),
+      LVFrame(offset: 0, opacity: 0, translateX: .percent(-50), translateY: .percent(-100, plusPt: -24)),
+      LVFrame(offset: 1, opacity: 1, translateX: .percent(-50), translateY: .pt(0)),
     ],
     "toast-out": [
-      LVFrame(offset: 0, opacity: 1, raw: ["transform": "translate(-50%, 0)"]),
-      LVFrame(offset: 1, opacity: 0, raw: ["transform": "translate(-50%, calc(-100% - 24px))"]),
+      LVFrame(offset: 0, opacity: 1, translateX: .percent(-50), translateY: .pt(0)),
+      LVFrame(offset: 1, opacity: 0, translateX: .percent(-50), translateY: .percent(-100, plusPt: -24)),
     ],
   ]
 }

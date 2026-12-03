@@ -24,6 +24,7 @@ final class NativeLayer {
     private var fetching: Set<String> = []
     private var raised: (path: String, controller: UIHostingController<AnyView>)?
     private var raising = false
+    private var targeted: (host: TabHost, scroll: UIScrollView)?
     /// The opening cover is gone: a model arriving now is a late one.
     private var released = false
     /// The path whose late model found the page moving: it stays web until the path changes.
@@ -56,6 +57,7 @@ final class NativeLayer {
             apply(late: released)
         } catch {
             router = nil
+            apply(late: false)
             log.info("native: boot failed \((error as? APIError) == .signedOut ? "signed out" : String(describing: error), privacy: .public)")
         }
     }
@@ -135,7 +137,15 @@ final class NativeLayer {
                 raise(id: id, path: path)
             }
         }
-        host.setContentScrollView(scrollView ?? web.scrollView)
+        target(host, over: web)
+    }
+
+    /// The scroll view the bars follow: the screen's while one is up, else the web view's. Set only when it changes (or `force`d: the web view moved).
+    func target(_ host: TabHost, over web: WKWebView, force: Bool = false) {
+        let scroll = scrollView ?? web.scrollView
+        if !force, let kept = targeted, kept.host === host, kept.scroll === scroll { return }
+        targeted = (host, scroll)
+        host.setContentScrollView(scroll)
     }
 
     /// Builds the screen from the model kept for `path` and puts it over the web view.
@@ -143,39 +153,44 @@ final class NativeLayer {
         guard !raising else { return }
         raising = true
         Task {
-            defer { raising = false }
-            guard state?.path == path, let host, let web else { return apply(late: false) }
-            guard let data = await cache.get(path) else {
-                // Kept too long: fetched again, the page stays web meanwhile.
-                models[path] = nil
-                return apply(late: released)
-            }
-            guard state?.path == path else { return apply(late: false) }
-            do {
-                let view = try NativeScreens.view(for: id, data: data, context: context)
-                let root = AnyView(NativeLayerRoot(content: view, context: context))
-                if let up = raised, up.path == path {
-                    up.controller.rootView = root
-                } else {
-                    lower()
-                    let controller = UIHostingController(rootView: root)
-                    controller.view.backgroundColor = .clear
-                    context.anchor = web.url?.fragment
-                    raised = (path, controller)
-                    attach(controller, to: host, over: web)
-                }
-                host.setContentScrollView(scrollView ?? web.scrollView)
-                // The scroll view of a SwiftUI screen exists only once it has been laid out.
-                DispatchQueue.main.async {
-                    host.setContentScrollView(self.scrollView ?? web.scrollView)
-                }
-            } catch {
-                log.error("native: \(id, privacy: .public) failed \(String(describing: error), privacy: .public)")
-                models[path] = .failed
-                apply(late: false)
-            }
+            let moved = await build(id: id, path: path)
+            raising = false
+            // A raise for another path (or a model fetched meanwhile) may have been refused while this one ran.
+            apply(late: moved ? false : released)
             onReady?()
         }
+    }
+
+    /// True when the page moved to another path before the screen could go up.
+    private func build(id: String, path: String) async -> Bool {
+        guard state?.path == path, let host, let web else { return true }
+        guard let data = await cache.get(path) else {
+            // Kept too long: fetched again, the page stays web meanwhile.
+            models[path] = nil
+            return false
+        }
+        guard state?.path == path else { return true }
+        do {
+            let view = try NativeScreens.view(for: id, data: data, context: context)
+            let root = AnyView(NativeLayerRoot(content: view, context: context))
+            if let up = raised, up.path == path {
+                up.controller.rootView = root
+            } else {
+                lower()
+                let controller = UIHostingController(rootView: root)
+                controller.view.backgroundColor = .clear
+                context.anchor = web.url?.fragment
+                raised = (path, controller)
+                attach(controller, to: host, over: web)
+            }
+            target(host, over: web)
+            // The scroll view of a SwiftUI screen exists only once it has been laid out.
+            DispatchQueue.main.async { self.target(host, over: web) }
+        } catch {
+            log.error("native: \(id, privacy: .public) failed \(String(describing: error), privacy: .public)")
+            models[path] = .failed
+        }
+        return false
     }
 
     /// The screen edge to edge over the web view, in the same place; moves with the web view to another.
@@ -217,11 +232,11 @@ final class NativeLayer {
                 tops[path] = envelope.shell.top
                 checkTop(path)
                 #endif
-                if let up = raised, up.path == path, let view = try? NativeScreens.view(for: envelope.screen, data: data, context: context) {
-                    up.controller.rootView = AnyView(NativeLayerRoot(content: view, context: context))
+                if let up = raised, up.path == path {
+                    up.controller.rootView = AnyView(NativeLayerRoot(content: try NativeScreens.view(for: envelope.screen, data: data, context: context), context: context))
                 }
             } catch {
-                // A model that cannot be had never stays over a fresher page: the web view shows.
+                // A model that cannot be had or drawn never stays over a fresher page: the web view shows.
                 models[path] = .failed
                 log.info("native: screen failed \((error as? APIError) == .signedOut ? "signed out" : String(describing: error), privacy: .public)")
             }

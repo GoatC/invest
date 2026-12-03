@@ -23,13 +23,14 @@ enum LVReduced: Equatable, Sendable {
 enum LVLength: Equatable, Sendable {
     case pt(Double)
     case em(Double)
-    case percent(Double)
+    /// `calc(<n>% + <plusPt> px)` when `plusPt` is given.
+    case percent(Double, plusPt: Double = 0)
 
     func points(fontSize: CGFloat, box: CGFloat) -> CGFloat {
         switch self {
         case .pt(let value): return value
         case .em(let value): return value * fontSize
-        case .percent(let value): return value / 100 * box
+        case .percent(let value, let plusPt): return value / 100 * box + plusPt
         }
     }
 }

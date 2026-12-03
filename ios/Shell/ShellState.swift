@@ -106,11 +106,14 @@ struct ShellNext: Equatable {
 struct ShellToast: Equatable {
     let text: String
     let leaving: Bool
+    /// The tone of the alert tile inside it: "alert", "watch", "info" or "ok".
+    let tone: String
 
     init?(_ value: Any?) {
         guard let fields = value as? [String: Any], let text = fields["text"] as? String else { return nil }
         self.text = text
         leaving = fields["leaving"] as? Bool ?? false
+        tone = fields["tone"] as? String ?? "info"
     }
 }
 

@@ -94,5 +94,6 @@ describe('motionSwift', () => {
   it('writes the keyframes', () => {
     assert.match(swift, /"lvDot": \[\n\s+LVFrame\(offset: 0, opacity: 0, scale: 0\.4\),\n\s+LVFrame\(offset: 1, opacity: 1, identity: true\),\n\s+\]/);
     assert.match(swift, /LVFrame\(offset: 0, opacity: 0, translateY: \.em\(0\.45\)\)/);
+    assert.match(swift, /"toast-in": \[\n\s+LVFrame\(offset: 0, opacity: 0, translateX: \.percent\(-50\), translateY: \.percent\(-100, plusPt: -24\)\),\n\s+LVFrame\(offset: 1, opacity: 1, translateX: \.percent\(-50\), translateY: \.pt\(0\)\),/);
   });
 });

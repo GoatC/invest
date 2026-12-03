@@ -95,6 +95,8 @@ export interface ShellToast {
   text: string;
   /** It is fading out. */
   leaving: boolean;
+  /** The tone of the alert tile inside it (components/alert-tiles.tsx). */
+  tone: 'alert' | 'watch' | 'info' | 'ok';
 }
 
 /** One message from the page to the shell, sent whenever any of it changes. */

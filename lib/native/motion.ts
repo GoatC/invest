@@ -10,6 +10,8 @@ export type Easing = { x1: number; y1: number; x2: number; y2: number } | 'linea
 export interface Length {
   value: number;
   unit: 'pt' | 'em' | 'percent';
+  /** `calc(<value>% ± n px)`: the px added to a percent. */
+  plusPt?: number;
 }
 export interface MotionFrame {
   offset: number;
@@ -147,10 +149,15 @@ function reducedFor(sheet: CssSheet, selector: string, kind: 'animation' | 'tran
 }
 
 function length(token: string): Length | null {
+  const calc = /^calc\(\s*(-?[\d.]+)%\s*([+-])\s*([\d.]+)px\s*\)$/.exec(token);
+  if (calc) return { value: Number(calc[1]), unit: 'percent', plusPt: Number(calc[3]) * (calc[2] === '-' ? -1 : 1) };
   const match = /^(-?[\d.]+)(px|em|%)$/.exec(token);
   if (!match) return token === '0' ? { value: 0, unit: 'pt' } : null;
   return { value: Number(match[1]), unit: match[2] === 'px' ? 'pt' : match[2] === 'em' ? 'em' : 'percent' };
 }
+
+/** `translate(a, b)`, `translateX(a)`, `translateY(a)` and `scale(a)`, one level of parentheses (a calc()) allowed inside. */
+const TRANSFORM_FN = /(translateX|translateY|translate|scale)\(((?:[^()]|\([^()]*\))*)\)/g;
 
 function frame(offset: number, declarations: CssDeclaration[]): MotionFrame {
   const out: MotionFrame = { offset, raw: Object.fromEntries(declarations.map((d) => [d.property, d.value])) };
@@ -163,7 +170,12 @@ function frame(offset: number, declarations: CssDeclaration[]): MotionFrame {
     }
     if (property === 'transform') {
       if (value === 'none') out.identity = true;
-      for (const [, fn, arg] of value.matchAll(/(translateX|translateY|scale)\(([^)]*)\)/g)) {
+      for (const [, fn, arg] of value.matchAll(TRANSFORM_FN)) {
+        if (fn === 'translate') {
+          const at = arg!.indexOf(',');
+          const [x, y] = at < 0 ? [arg!.trim(), undefined] : [arg!.slice(0, at).trim(), arg!.slice(at + 1).trim()];
+          if (length(x) && y !== undefined && length(y)) (out.translateX = length(x)!), (out.translateY = length(y)!);
+        }
         if (fn === 'scale' && /^[\d.]+$/.test(arg!)) out.scale = Number(arg);
         if (fn === 'translateX' && length(arg!)) out.translateX = length(arg!)!;
         if (fn === 'translateY' && length(arg!)) out.translateY = length(arg!)!;
@@ -261,7 +273,7 @@ function curveSwift(curve: Easing): string {
   return `.css(${JSON.stringify('linear' in curve ? curve.linear : curve.steps)})`;
 }
 const reducedSwift = (reduced?: Reduced) => (!reduced ? 'nil' : 'none' in reduced ? '.off' : `.timing(duration: ${seconds(reduced.durationMs)}, delay: ${seconds(reduced.delayMs)})`);
-const lengthSwift = (len: Length) => `.${len.unit}(${len.value})`;
+const lengthSwift = (len: Length) => `.${len.unit}(${len.value}${len.plusPt !== undefined ? `, plusPt: ${len.plusPt}` : ''})`;
 const where = (item: { selector: string; media: string[] }) => `  /// ${item.selector}${item.media.length ? ` (${item.media.join(', ')})` : ''}`;
 
 function frameSwift(f: MotionFrame): string {
@@ -275,7 +287,7 @@ function frameSwift(f: MotionFrame): string {
   if (f.inset !== undefined) typed.push(`inset: ${f.inset}`), used.add('inset');
   if (f.identity) typed.push('identity: true');
   const transform = f.raw.transform;
-  if (transform !== undefined && (f.identity || transform.replace(/(translateX|translateY|scale)\([^)]*\)/g, '').trim() === '')) used.add('transform');
+  if (transform !== undefined && (f.identity || transform.replace(TRANSFORM_FN, '').trim() === '')) used.add('transform');
   const rest = Object.entries(f.raw).filter(([property]) => !used.has(property));
   if (rest.length) typed.push(`raw: [${rest.map(([p, v]) => `${JSON.stringify(p)}: ${JSON.stringify(v)}`).join(', ')}]`);
   return `LVFrame(${typed.join(', ')})`;
