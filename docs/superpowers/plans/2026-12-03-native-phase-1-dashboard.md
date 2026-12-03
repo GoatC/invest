@@ -42,11 +42,11 @@
 - Produces (charts): stable `data-native-chart` keys on the dashboard's handed-over charts: `poster`, `var`, `against-plan`.
 - Produces (Swift, ShellState.swift): `struct ShellToast: Equatable { let text: String; let leaving: Bool }`; `ShellState.at: String?`, `.toast: ShellToast?`, `.play: [String]` (empty when absent).
 
-- [ ] **Step 1: Write the failing tests** in `lib/shell.test.ts`: `shellState('/', false, true, top, null, true, 'light', undefined, { at: '2026-12-03T01:00:00.000Z', toast: { text: '資料已更新', leaving: false }, play: ['intro'] })` includes the three fields as given; `shellState('/', false, true)` has none of `at`, `toast`, `play` (`assert.equal('at' in state, false)`); the existing tests unchanged.
-- [ ] **Step 2: Run** `npm test` → the new tests FAIL.
-- [ ] **Step 3: Implement** the types, `shellState`, the bridge reads (`document.querySelector('main')?.dataset.at`, the `.data-toast` text without its ✕ and whether it has `.leaving`, `.hero`'s `data-intro` / `data-milestone`), `closeToast()`, the layout attribute, the chart keys, and the Swift parse.
-- [ ] **Step 4: Verify** `npm test`, `npm run typecheck` pass; push and check the "iOS shell build" workflow: build green, look screenshots unchanged (the stand-in sends none of the fields).
-- [ ] **Step 5: Commit** `Bridge: tell the shell when the page was read, its toast, and its one-time motions`.
+- [x] **Step 1: Write the failing tests** in `lib/shell.test.ts`: `shellState('/', false, true, top, null, true, 'light', undefined, { at: '2026-12-03T01:00:00.000Z', toast: { text: '資料已更新', leaving: false }, play: ['intro'] })` includes the three fields as given; `shellState('/', false, true)` has none of `at`, `toast`, `play` (`assert.equal('at' in state, false)`); the existing tests unchanged.
+- [x] **Step 2: Run** `npm test` → the new tests FAIL.
+- [x] **Step 3: Implement** the types, `shellState`, the bridge reads (`document.querySelector('main')?.dataset.at`, the `.data-toast` text without its ✕ and whether it has `.leaving`, `.hero`'s `data-intro` / `data-milestone`), `closeToast()`, the layout attribute, the chart keys, and the Swift parse.
+- [x] **Step 4: Verify** `npm test`, `npm run typecheck` pass; push and check the "iOS shell build" workflow: build green, look screenshots unchanged (the stand-in sends none of the fields).
+- [x] **Step 5: Commit** `Bridge: tell the shell when the page was read, its toast, and its one-time motions`.
 
 ### Task 2: The native layer in the shell [Sonnet]
 
