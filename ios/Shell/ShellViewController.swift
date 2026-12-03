@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import LongViewCore
 
 /// One place in the tab bar. It has no page of its own: the one web view moves into whichever is
 /// chosen, so a tab opens from what the page already holds (components/preload.tsx on the web side).
@@ -174,6 +175,17 @@ final class ShellViewController: UITabBarController {
     private var expanding = false
     private var scrollWatch: NSKeyValueObservation?
     private let cover = CoverView()
+    /// The native screens over the web view (docs/prd/12-native-app.md); nil until the site's host is known.
+    private let native: NativeLayer? = Site.root.map { root in
+        #if DEBUG
+        let override = NativeRouter.Override(argument: UserDefaults.standard.string(forKey: "LVNative"))
+        #else
+        let override = NativeRouter.Override.config
+        #endif
+        return NativeLayer(root: root, override: override)
+    }
+    /// When the app last went to the background, to know how long it was away.
+    private var leftAt: Date?
     private let notice = NoticeView()
     /// Scheduling the reminders, one list after another, so an older list never lands over a newer one.
     private var scheduling: Task<Void, Never>?
@@ -223,6 +235,7 @@ final class ShellViewController: UITabBarController {
     private lazy var charts: NativeCharts = {
         let charts = NativeCharts(scroll: web.scrollView)
         charts.onReport = { [weak self] json in self?.web.evaluateJavaScript("window.__shellReport=\(json)", completionHandler: nil) }
+        charts.onSet = { [weak self] id, spec in self?.native?.chart(id, spec) }
         return charts
     }()
 
@@ -252,7 +265,11 @@ final class ShellViewController: UITabBarController {
             view.addSubview(layer)
         }
         notice.isHidden = true
-        cover.onGone = { [weak self] in self?.setNeedsStatusBarAppearanceUpdate() }
+        cover.onGone = { [weak self] in
+            self?.setNeedsStatusBarAppearanceUpdate()
+            self?.native?.coverGone()
+        }
+        wireNative()
         Router.shell = self
         // A pull down at the top of the page reads it again (proposal G06); the page says when it is on screen.
         let refresh = UIRefreshControl()
@@ -275,6 +292,38 @@ final class ShellViewController: UITabBarController {
         if cover.superview != nil { view.bringSubviewToFront(cover) }
         sayBottom()
         sayTop()
+    }
+
+    /// The native layer's hands into the shell, and its boot; it also learns when the app was away.
+    private func wireNative() {
+        guard let native = native else { return }
+        native.context.wire(
+            open: { [weak self] in self?.open(path: $0) },
+            info: { [weak self] in self?.presentInfo($0) },
+            press: { [weak self] in self?.press($0) },
+            closeToast: { [weak self] in self?.web.evaluateJavaScript("window.longview&&window.longview.closeToast()", completionHandler: nil) },
+            refreshPage: { [weak self] in
+                _ = try? await self?.web.callAsyncJavaScript("if (window.longview && window.longview.refresh) { await window.longview.refresh() }", arguments: [:], in: nil, contentWorld: .page)
+            })
+        native.onReady = { [weak self] in self?.liftCoverIfReady() }
+        Task { await native.boot() }
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.leftAt = Date() }
+        }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let left = self.leftAt else { return }
+                self.leftAt = nil
+                self.native?.resumed(away: Date().timeIntervalSince(left))
+            }
+        }
+    }
+
+    /// The cover lifts once the app has opened and the screen on its way up is there (or there is none).
+    private func liftCoverIfReady() {
+        guard let state = state, state.opened != false, native?.ready(for: state.path) ?? true else { return }
+        cover.lift()
     }
 
     // MARK: Opening the site
@@ -357,7 +406,8 @@ final class ShellViewController: UITabBarController {
             host.view.addSubview(web)
             host.setContentScrollView(nil)
         }
-        host.setContentScrollView(web.scrollView)
+        if let state = state { native?.follow(state: state, in: host, over: web) }
+        host.setContentScrollView(native?.scrollView ?? web.scrollView)
     }
 
     /// Tells the page how much of the foot of the screen the bar takes (--shell-bottom), so its own
@@ -614,19 +664,22 @@ final class ShellViewController: UITabBarController {
     }
 
     private func heard(_ new: ShellState) {
+        // Signed in after being signed out: the server answers boot for the session now.
+        if state?.signedIn == false, new.signedIn, let native = native { Task { await native.boot() } }
         state = new
         theme(new.theme)
         settleGround()
         show(tabs: new.tabs, choose: new.tab)
         showNext(new.signedIn ? new.next : nil, signedIn: new.signedIn)
         drawTop(new.top)
+        if let host = selectedHost { native?.follow(state: new, in: host, over: web) }
         if isTabBarHidden == new.signedIn {
             saidBottom = -1
             setTabBarHidden(!new.signedIn, animated: true)
         }
         notice.isHidden = true
         // Nothing shows, nor scrolls, until the app has opened: the cover stays over the bars too.
-        if new.opened != false { cover.lift() } else if let progress = new.progress { cover.show(progress: progress) }
+        if new.opened != false { if native?.ready(for: new.path) ?? true { cover.lift() } } else if let progress = new.progress { cover.show(progress: progress) }
         sayBottom()
     }
 

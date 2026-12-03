@@ -1,0 +1,282 @@
+import LongViewCore
+import os
+import SwiftUI
+import UIKit
+import WebKit
+
+/// The native screens over the web view (docs/prd/12-native-app.md, "Strangler inside the shell"): one goes up
+/// when the page's state says the web view is on a path the router draws natively and its model is in memory,
+/// and comes down when the page leaves. The web view keeps routing, and keeps the bars, the bell, the sheets
+/// and the theme; the rule that decides is `NativeLayerRule`.
+@MainActor
+final class NativeLayer {
+    let context = NativeContext()
+    /// A screen went up, or its model failed: the cover may be ready to lift.
+    var onReady: (() -> Void)?
+
+    private let api: APIClient
+    private let cache = ScreenCache()
+    private let override: NativeRouter.Override
+    private let log = Logger(subsystem: "longview", category: "native")
+    /// Nil until boot answers, and after it fails: everything is the web view.
+    private var router: NativeRouter?
+    private var models: [String: NativeLayerRule.Model] = [:]
+    private var fetching: Set<String> = []
+    private var raised: (path: String, controller: UIHostingController<AnyView>)?
+    private var raising = false
+    /// The opening cover is gone: a model arriving now is a late one.
+    private var released = false
+    /// The path whose late model found the page moving: it stays web until the path changes.
+    private var declined: String?
+    private var lastPath: String?
+    private var state: ShellState?
+    private weak var host: TabHost?
+    private weak var web: WKWebView?
+    #if DEBUG
+    private var tops: [String: NativeTop] = [:]
+    private var topsChecked: Set<String> = []
+    #endif
+
+    init(root: URL, override: NativeRouter.Override) {
+        api = APIClient(root: root, jar: WebCookieJar())
+        self.override = override
+        context.reload = { [weak self] in
+            guard let self, let path = self.state?.path else { return }
+            await self.load(path)?.value
+        }
+    }
+
+    /// Which paths are native, from the server (`/boot`); any failure leaves everything web.
+    func boot() async {
+        do {
+            let boot = try await api.boot()
+            router = NativeRouter(built: NativeScreens.built, screens: boot.screens, available: boot.available, override: override)
+            models = models.filter { if case .failed = $0.value { false } else { true } }
+            log.info("native: boot ok, built \(NativeScreens.built.sorted(), privacy: .public)")
+            apply(late: released)
+        } catch {
+            router = nil
+            log.info("native: boot failed \((error as? APIError) == .signedOut ? "signed out" : String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// The page said something (or the web view moved to another place): raise, wait or lower. Idempotent for the same path.
+    func follow(state: ShellState, in host: TabHost, over web: WKWebView) {
+        self.state = state
+        self.host = host
+        self.web = web
+        if context.play != state.play { context.play = state.play }
+        if context.toast != state.toast { context.toast = state.toast }
+        if state.path != lastPath {
+            lastPath = state.path
+            declined = nil
+            if models[state.path] == .failed { models[state.path] = nil }
+        }
+        #if DEBUG
+        checkTop(state.path)
+        #endif
+        apply(late: false)
+    }
+
+    /// For the cover: true when the path is not native, the screen is up, or its model failed.
+    func ready(for path: String) -> Bool {
+        switch NativeLayerRule.decide(path: path, router: router, model: models[path] ?? .none, showing: raised?.path == path) {
+        case .web: return true
+        case .wait: return false
+        case .show: return raised?.path == path || declined == path
+        }
+    }
+
+    /// The opening cover has gone.
+    func coverGone() {
+        released = true
+        context.introAllowed = true
+    }
+
+    /// A chart the page handed over (nil: it took it back).
+    func chart(_ id: String, _ spec: Any?) {
+        context.charts[id] = NativeChartSpec(spec)
+    }
+
+    /// Back on screen after `away`: every model kept is fetched again once it has been long enough.
+    func resumed(away: TimeInterval) {
+        guard ScreenCache.refreshOnResume(away: away) else { return }
+        Task { for path in await cache.paths { load(path) } }
+    }
+
+    var scrollView: UIScrollView? { raised?.controller.view.firstScrollView }
+
+    // MARK: Deciding
+
+    private func apply(late: Bool) {
+        guard let state, let host, let web else { return }
+        let path = state.path
+        if router?.screen(for: path) != nil {
+            if let model = models[path] {
+                if NativeLayerRule.refetch(model: model, pageAt: state.at) { load(path) }
+            } else {
+                models[path] = .loading
+                load(path)
+            }
+        }
+        switch NativeLayerRule.decide(path: path, router: router, model: models[path] ?? .none, showing: raised?.path == path) {
+        case .web, .wait:
+            lower()
+        case .show(let id, _):
+            if declined == path {
+                lower()
+            } else if let up = raised, up.path == path {
+                if up.controller.parent !== host { attach(up.controller, to: host, over: web) }
+            } else if late && !NativeLayerRule.canRaiseLate(atTop: web.scrollView.contentOffset.y <= 0, touching: web.scrollView.isDragging || web.scrollView.isDecelerating, playing: !state.play.isEmpty) {
+                declined = path
+                lower()
+                onReady?()
+            } else {
+                raise(id: id, path: path)
+            }
+        }
+        host.setContentScrollView(scrollView ?? web.scrollView)
+    }
+
+    /// Builds the screen from the model kept for `path` and puts it over the web view.
+    private func raise(id: String, path: String) {
+        guard !raising else { return }
+        raising = true
+        Task {
+            defer { raising = false }
+            guard state?.path == path, let host, let web else { return apply(late: false) }
+            guard let data = await cache.get(path) else {
+                // Kept too long: fetched again, the page stays web meanwhile.
+                models[path] = nil
+                return apply(late: released)
+            }
+            guard state?.path == path else { return apply(late: false) }
+            do {
+                let view = try NativeScreens.view(for: id, data: data, context: context)
+                let root = AnyView(NativeLayerRoot(content: view, context: context))
+                if let up = raised, up.path == path {
+                    up.controller.rootView = root
+                } else {
+                    lower()
+                    let controller = UIHostingController(rootView: root)
+                    controller.view.backgroundColor = .clear
+                    context.anchor = web.url?.fragment
+                    raised = (path, controller)
+                    attach(controller, to: host, over: web)
+                }
+                host.setContentScrollView(scrollView ?? web.scrollView)
+                // The scroll view of a SwiftUI screen exists only once it has been laid out.
+                DispatchQueue.main.async {
+                    host.setContentScrollView(self.scrollView ?? web.scrollView)
+                }
+            } catch {
+                log.error("native: \(id, privacy: .public) failed \(String(describing: error), privacy: .public)")
+                models[path] = .failed
+                apply(late: false)
+            }
+            onReady?()
+        }
+    }
+
+    /// The screen edge to edge over the web view, in the same place; moves with the web view to another.
+    private func attach(_ controller: UIHostingController<AnyView>, to host: TabHost, over web: WKWebView) {
+        controller.willMove(toParent: nil)
+        controller.view.removeFromSuperview()
+        controller.removeFromParent()
+        host.addChild(controller)
+        controller.view.frame = host.view.bounds
+        controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        if web.superview === host.view {
+            host.view.insertSubview(controller.view, aboveSubview: web)
+        } else {
+            host.view.addSubview(controller.view)
+        }
+        controller.didMove(toParent: host)
+    }
+
+    private func lower() {
+        guard let up = raised else { return }
+        raised = nil
+        up.controller.willMove(toParent: nil)
+        up.controller.view.removeFromSuperview()
+        up.controller.removeFromParent()
+    }
+
+    // MARK: The model
+
+    @discardableResult
+    private func load(_ path: String) -> Task<Void, Never>? {
+        guard fetching.insert(path).inserted else { return nil }
+        return Task {
+            do {
+                let data = try await api.screenData(path)
+                let envelope = try JSONDecoder().decode(ScreenEnvelope<Unread>.self, from: data)
+                await cache.put(path, data)
+                models[path] = .ready(at: envelope.at)
+                #if DEBUG
+                tops[path] = envelope.shell.top
+                checkTop(path)
+                #endif
+                if let up = raised, up.path == path, let view = try? NativeScreens.view(for: envelope.screen, data: data, context: context) {
+                    up.controller.rootView = AnyView(NativeLayerRoot(content: view, context: context))
+                }
+            } catch {
+                // A model that cannot be had never stays over a fresher page: the web view shows.
+                models[path] = .failed
+                log.info("native: screen failed \((error as? APIError) == .signedOut ? "signed out" : String(describing: error), privacy: .public)")
+            }
+            fetching.remove(path)
+            apply(late: released)
+            onReady?()
+        }
+    }
+
+    #if DEBUG
+    /// Gate F4: the screen model's `shell.top` is what the page sends the shell for the same path.
+    private func checkTop(_ path: String) {
+        guard let model = tops[path], let page = state?.top, state?.path == path, topsChecked.insert(path).inserted else { return }
+        let ours = Self.signature(model)
+        let theirs = Self.signature(page)
+        if ours != theirs { log.error("F4: top differs \(path, privacy: .public) model \(ours, privacy: .public) page \(theirs, privacy: .public)") }
+    }
+
+    private static func signature(_ top: NativeTop) -> String {
+        "\(top.title ?? "")|\(top.statusBar == "light")|\(top.back)|\(top.actions.map(signature).joined(separator: ","))|\(top.segments?.labels ?? [])|\(top.segments?.current ?? 0)"
+    }
+
+    private static func signature(_ action: NativeAction) -> String {
+        "\(action.key):\(action.symbol):\(action.label):\(action.sheet ?? ""):\(action.info ?? ""):\(action.placement == "leading"):[\((action.menu ?? []).map(signature).joined(separator: ","))]"
+    }
+
+    private static func signature(_ top: ShellTop) -> String {
+        "\(top.title ?? "")|\(top.lightStatusBar)|\(top.back)|\(top.actions.map(signature).joined(separator: ","))|\(top.segments)|\(top.segments.isEmpty ? 0 : top.segment)"
+    }
+
+    private static func signature(_ action: ShellAction) -> String {
+        "\(action.key):\(action.symbol):\(action.label):\(action.sheet ?? ""):\(action.info ?? ""):\(action.leading):[\(action.menu.map(signature).joined(separator: ","))]"
+    }
+    #endif
+}
+
+/// The envelope read for what the layer needs; each screen reads its own body from the same bytes.
+private struct Unread: Decodable, Sendable {}
+
+/// The screen with the page's data toast over it, only while one shows.
+private struct NativeLayerRoot: View {
+    let content: AnyView
+    @ObservedObject var context: NativeContext
+
+    var body: some View {
+        content.overlay(alignment: .top) {
+            if let toast = context.toast { NativeToast(toast: toast, close: context.closeToast) }
+        }
+    }
+}
+
+private extension UIView {
+    var firstScrollView: UIScrollView? {
+        if let scroll = self as? UIScrollView { return scroll }
+        for child in subviews { if let found = child.firstScrollView { return found } }
+        return nil
+    }
+}

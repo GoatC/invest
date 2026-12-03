@@ -331,6 +331,8 @@ final class NativeCharts {
     private var shown: [String: UIHostingController<NativeChartView>] = [:]
     /// Hands the page what `report` found, as JSON (ShellViewController sets it).
     var onReport: ((String) -> Void)?
+    /// Told of each chart the page hands over, or takes back (nil): the native layer's screens borrow them.
+    var onSet: ((String, Any?) -> Void)?
 
     init(scroll: UIScrollView) {
         self.scroll = scroll
@@ -342,6 +344,7 @@ final class NativeCharts {
         switch op {
         case "set":
             guard let spec = NativeChartSpec(fields["spec"]) else { return }
+            onSet?(id, fields["spec"])
             if let kept = shown[id] {
                 kept.rootView = NativeChartView(spec: spec)
             } else {
@@ -354,6 +357,7 @@ final class NativeCharts {
             place(id, fields["box"])
         case "remove":
             shown.removeValue(forKey: id)?.view.removeFromSuperview()
+            onSet?(id, nil)
         case "report":
             // What each chart is drawn as, for reading in Safari's Web Inspector (`window.__shellReport`) while the
             // VaR line's squashed first drawing on Hugo's phone is found (2026-11-25). shortcut: diagnostic only, remove once fixed.
@@ -387,7 +391,10 @@ final class NativeCharts {
 
     /// A new page loaded whole: none of the old page's charts stays.
     func clear() {
-        for host in shown.values { host.view.removeFromSuperview() }
+        for (id, host) in shown {
+            host.view.removeFromSuperview()
+            onSet?(id, nil)
+        }
         shown.removeAll()
     }
 
