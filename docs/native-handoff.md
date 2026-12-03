@@ -135,7 +135,7 @@ docs/superpowers/plans/2026-12-03-native-phase-1-dashboard.md（這次要做的�
 3. 每個 task 交給 .claude/agents/ 的子代理：標 [Sonnet] 或沒標的給 native-implementer，[Haiku] 給 native-chore，Task 12 給 fidelity-judge；Task 13 標 [Opus] 的步驟（push、雲端 e2e、PR）由你自己做。每個 task 做完交給 native-reviewer；它列的問題交回同一個 implementer 修，再審，直到乾淨。給子代理的 prompt 要放：該 task 的全文、第 1 階段計畫的 Global Constraints 和 Review Focus、總計畫的 Global Constraints；給 implementer 的還要叫它用 ponytail skill（full）。
 4. 你自己只派工、跑驗證並讀輸出、做判斷、跟我說明；除了一行的小修，不自己寫畫面程式。
 5. 每個 task 審查通過後：在計畫檔把它的方框打勾，commit 並 push。
-6. 動到 ios/ 的 push 之後，等 "iOS shell build" workflow：兩個 Xcode 版本的 build、core、look 都通過，而且 look 的截圖和改動前一樣，才做下一個 task。job 如果因為「not acquired by Runner」被取消，那是 GitHub 的 Mac 機器不夠，重跑那幾個 job 就好。
+6. 動到 ios/ 的 push 之後，等 "iOS shell build" workflow：兩個 Xcode 版本的 build、core、look 都通過，而且 look 的截圖和改動前一樣（選中分頁的玻璃邊緣反光這種 main 自己跑兩次也會不同的地方不算），才做下一個 task。job 如果因為「not acquired by Runner」被取消，那是 GitHub 的 Mac 機器不夠，重跑那幾個 job 就好。
 
 絕對不能做：
 - 改到網頁或外殼現有任何看得到、動得到的地方。設定 native_app 是空的時候，App 必須和現在一模一樣。
@@ -176,17 +176,20 @@ e2e 會建置整個網站，在 Chromium 裡走過每一頁。這裡用它證明
 2. 貼上下面這段。分支名換成 Mac 上的 Claude 給你的（第 1 階段是 `native/phase-1-dashboard`）：
 
    ```text
-   這是 GoatC/invest。請在分支 native/phase-1-dashboard 上做網頁回歸檢查：這個分支只應該加了看不見的屬性和給 iOS 外殼的欄位，所有網頁的文字和畫面必須和 main 一模一樣。
+   這是 GoatC/invest。請在分支 native/phase-1-dashboard 上做網頁回歸檢查：這個分支只應該加了看不見的屬性和給 iOS 外殼的欄位，所有網頁的文字和畫面必須和 main 一樣。
 
    1. 讀 CLAUDE.md 和 tests/e2e/README.md。
-   2. 在 main 跑一次：git fetch origin main native/phase-1-dashboard，git worktree add /tmp/e2e-main origin/main，在 /tmp/e2e-main 執行 npm ci，再執行 E2E_HOME=/tmp/e2e-out-main E2E_NIGHTLY=0 TEXT_REPORT=/tmp/text-main.json npm run test:e2e。
-   3. 在分支跑一次：回到 repo，git checkout native/phase-1-dashboard，npm ci，再執行 E2E_HOME=/tmp/e2e-out-branch E2E_NIGHTLY=0 TEXT_REPORT=/tmp/text-branch.json npm run test:e2e。
-   4. 比較：兩次的每一步都要是 ok（包括 'Chinese only'）；兩份 TEXT_REPORT 要相同；兩邊 shots/ 裡同名的截圖逐張比（ImageMagick 的 compare -metric AE，或 Python 的 PIL）。只因為日期或時間不同的差異可以接受，其他差異都要查出原因。
-   5. 差異是這個分支造成的，就在分支上修（只修造成差異的地方），commit 並 push 到 native/phase-1-dashboard，再做一次第 3、4 步。
-   6. 用繁體中文回報：兩次各幾個 ok、幾個 FAIL，TEXT_REPORT 是否相同，有差異的截圖和原因，修了什麼。不要開 PR。
+   2. 準備 main：git fetch origin main native/phase-1-dashboard，git worktree add /tmp/e2e-main origin/main，在 /tmp/e2e-main 執行 npm ci。
+   3. 跑三次 npm run test:e2e，每次都加 E2E_NIGHTLY=0 和各自的 E2E_HOME、TEXT_REPORT（例如 E2E_HOME=/tmp/e2e-out-main1 E2E_NIGHTLY=0 TEXT_REPORT=/tmp/text-main1.json）：在 /tmp/e2e-main 跑 main 兩次；回到 repo，git checkout native/phase-1-dashboard，npm ci，跑分支一次。
+   4. 比較：
+      - 三次的 ok、FAIL、skip 要一樣。main 本來就 FAIL 的步驟不算這個分支的問題，但要列出來。
+      - 三份 TEXT_REPORT 把時間（時:分、秒）去掉後要相同。
+      - 截圖：兩次 main 之間就會不同的地方是雜訊：資料提示（toast）滑進滑出的時機、串流的提醒橫幅何時出現、按鈕過場、圖表動畫停在哪一格、時間。分支和 main 的差異都屬於這幾種，就算相同；其他差異都要查出原因。看不準的截圖，分支再跑一次確認。
+   5. 差異是這個分支造成的，就在分支上修（只修造成差異的地方），commit 並 push 到 native/phase-1-dashboard，再比一次。
+   6. 用繁體中文回報：三次各幾個 ok、FAIL、skip，TEXT_REPORT 是否相同，有差異的截圖和原因，修了什麼。不要開 PR。
    ```
 
-3. 跑完（兩次加起來大約 10 到 15 分鐘）把它的結論貼回 Mac 上的 Claude。
+3. 跑完（三次加起來大約 15 到 20 分鐘）把它的結論貼回 Mac 上的 Claude。
 
 ## 7. 打開原生儀表板（第 1 階段合併後）
 
