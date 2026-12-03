@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Writes ios/LongView.xcodeproj from the files in ios/Shell, with the xcodeproj gem (the library
+# Writes ios/LongView.xcodeproj from the files in ios/Shell, ios/Widget and ios/Native, with the xcodeproj gem (the library
 # CocoaPods uses), so the project file is never typed by hand. Run it again after adding or
 # removing a Swift file: `gem install xcodeproj && ruby ios/project.rb`. Hugo does not need to run
 # it: the project it writes is in git.
@@ -80,6 +80,29 @@ widget.build_configurations.each do |configuration|
   settings.delete('MARKETING_VERSION')
   settings.delete('CURRENT_PROJECT_VERSION')
 end
+
+# The native screens (docs/prd/12-native-app.md): ios/Native folder by folder, and the Swift package
+# ios/LongViewKit, whose LongViewCore (the contract, router, client and cache, tested by `swift test`)
+# the app links.
+native_groups = { '.' => project.new_group('Native', 'Native') }
+native_group = lambda do |folder|
+  native_groups[folder] ||= native_group.(File.dirname(folder)).new_group(File.basename(folder), File.basename(folder))
+end
+native_sources = Dir.chdir(File.join(here, 'Native')) { Dir['**/*.swift'].sort }.map do |file|
+  native_group.(File.dirname(file)).new_file(File.basename(file))
+end
+target.add_file_references(native_sources)
+
+kit = project.new(Xcodeproj::Project::Object::XCLocalSwiftPackageReference)
+kit.relative_path = 'LongViewKit'
+project.root_object.package_references << kit
+core = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
+core.package = kit
+core.product_name = 'LongViewCore'
+target.package_product_dependencies << core
+link = project.new(Xcodeproj::Project::Object::PBXBuildFile)
+link.product_ref = core
+target.frameworks_build_phase.files << link
 
 target.add_dependency(widget)
 embed = target.new_copy_files_build_phase('Embed Foundation Extensions')
