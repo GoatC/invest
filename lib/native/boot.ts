@@ -9,6 +9,7 @@ export function bootModel({ version, enabled, screens = NATIVE_SCREENS }: { vers
     version,
     tabs: SHELL_TABS,
     screens: screens.filter((screen) => enabled.includes(screen.id)).map(({ id, pattern }) => ({ id, pattern })),
+    available: screens.map(({ id, pattern }) => ({ id, pattern })),
   };
 }
 

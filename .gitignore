@@ -23,5 +23,7 @@ next-env.d.ts
 # stays on his Mac, with what Xcode builds and remembers.
 ios/Local.xcconfig
 ios/build/
+ios/LongViewKit/.build/
+ios/LongViewKit/.swiftpm/
 xcuserdata/
 *.xcuserstate

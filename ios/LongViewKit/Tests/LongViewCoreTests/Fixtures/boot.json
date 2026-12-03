@@ -1,0 +1,46 @@
+{
+  "v": 1,
+  "version": "demo",
+  "tabs": [
+    {
+      "key": "/holdings",
+      "title": "持倉"
+    },
+    {
+      "key": "/performance",
+      "title": "績效"
+    },
+    {
+      "key": "/",
+      "title": "儀表板"
+    },
+    {
+      "key": "/allocation",
+      "title": "配置"
+    },
+    {
+      "key": "more",
+      "title": "更多"
+    }
+  ],
+  "screens": [
+    {
+      "id": "dashboard",
+      "pattern": "/"
+    },
+    {
+      "id": "holding",
+      "pattern": "/holdings/[id]"
+    }
+  ],
+  "available": [
+    {
+      "id": "dashboard",
+      "pattern": "/"
+    },
+    {
+      "id": "holding",
+      "pattern": "/holdings/[id]"
+    }
+  ]
+}

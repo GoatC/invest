@@ -22,6 +22,10 @@ describe('bootModel: what the app learns when it opens', () => {
         { id: 'dashboard', pattern: '/' },
         { id: 'holdings', pattern: '/holdings' },
       ],
+      available: [
+        { id: 'dashboard', pattern: '/' },
+        { id: 'holdings', pattern: '/holdings' },
+      ],
     });
   });
 

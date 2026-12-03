@@ -22,6 +22,8 @@ export interface NativeBoot {
   tabs: readonly ShellTab[];
   /** The screens switched on (config native_app) that this server builds. */
   screens: NativeScreenRef[];
+  /** Every screen this server builds, switched on or not: what a debug build's `-LVNative all` may draw. */
+  available: NativeScreenRef[];
 }
 
 /** GET /api/native/v1/screen?path= */
