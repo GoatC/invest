@@ -65,6 +65,21 @@ for file in "$REPO"/supabase/migrations/*.sql; do "${PSQL[@]}" -f "$file"; done
 # The seed's newest rate again, dated today in Taipei: the trade form defaults to the trade date's
 # rate, so the check reads the same whatever day it runs.
 "${PSQL[@]}" -c "insert into public.fx_rates (pair, rate_date, rate, source) values ('USD/TWD', (now() at time zone 'Asia/Taipei')::date, 32.40, 'demo') on conflict do nothing;"
+# The seed's weekly sector closes (N7) end on a fixed Friday, and the Sectors page reads the 400 days
+# back from today: moved forward by whole weeks to end on the last Friday on or before today in
+# Taipei, so the 1-year return finds its base close whatever day the check runs. Copied out and back
+# in, as the key is checked row by row: moved in place, a close would meet the next week's.
+# drive.mjs expects the new newest date.
+SECTORS_AS_OF="$("${PSQL[@]}" -At <<'SQL'
+create temp table sector_closes as select * from public.index_prices where index_id ~ '^(XL|TW_)';
+delete from public.index_prices where index_id ~ '^(XL|TW_)';
+insert into public.index_prices (index_id, price_date, close, source)
+select index_id, price_date + 7 * (((now() at time zone 'Asia/Taipei')::date - (select max(price_date) from sector_closes)) / 7), close, source
+from sector_closes;
+select max(price_date) from public.index_prices where index_id ~ '^(XL|TW_)';
+SQL
+)"
+export SECTORS_AS_OF
 
 echo "4/7 services"
 (cd "$BIN/auth" && exec ./auth serve) >"$LOGS/auth.log" 2>&1 &
