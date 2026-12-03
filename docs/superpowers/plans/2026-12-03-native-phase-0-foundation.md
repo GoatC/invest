@@ -128,4 +128,4 @@
 
 - [x] The four agents of the master plan's table, each with its model, its rules and what it reports.
 - [x] The guide for Hugo (zh-Hant): the Mac set-up, the phase prompt, the cloud e2e prompt, the switch's SQL and its rollback, what only the phone shows.
-- [ ] The e2e suite on main and on this branch: every step ok on both, TEXT_REPORT identical, every screenshot pair compared.
+- [x] The e2e suite on main and on this branch, each run twice (`E2E_NIGHTLY=0`): every run 84 ok, 1 skip and the same one FAIL, the sectors step, which fails on main as well since 2026-11-27 (the demo closes age out of its 400-day window); TEXT_REPORT identical once clock times are taken out; every screenshot pair compared: main differs from itself in 75 of 97 shots and from this branch in 75 of 97, all of the same kinds (the moment the data toast or the streamed banner is caught, a button's transition, a chart's frame). The one pair that repeats on each side, 13-dividends-due, is the data toast caught at rest on main and about 33 ms into its slide out on this branch (2 px higher, about 97% opaque); its CSS and component are unchanged.
