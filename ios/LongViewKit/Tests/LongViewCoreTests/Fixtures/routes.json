@@ -1,0 +1,63 @@
+[
+  {
+    "pattern": "/",
+    "path": "/",
+    "params": {}
+  },
+  {
+    "pattern": "/",
+    "path": "/?via=push",
+    "params": {}
+  },
+  {
+    "pattern": "/",
+    "path": "/holdings",
+    "params": null
+  },
+  {
+    "pattern": "/holdings",
+    "path": "/holdings/",
+    "params": {}
+  },
+  {
+    "pattern": "/holdings",
+    "path": "/holdings?view=map#top",
+    "params": {}
+  },
+  {
+    "pattern": "/holdings/[id]",
+    "path": "/holdings/42",
+    "params": {
+      "id": "42"
+    }
+  },
+  {
+    "pattern": "/holdings/[id]",
+    "path": "/holdings",
+    "params": null
+  },
+  {
+    "pattern": "/holdings/[id]",
+    "path": "/holdings//",
+    "params": null
+  },
+  {
+    "pattern": "/holdings/chart/[ticker]",
+    "path": "/holdings/chart/2330.TW",
+    "params": {
+      "ticker": "2330.TW"
+    }
+  },
+  {
+    "pattern": "/securities/[ticker]",
+    "path": "/securities/%E5%8F%B0%E7%A9%8D",
+    "params": {
+      "ticker": "台積"
+    }
+  },
+  {
+    "pattern": "/allocation/targets",
+    "path": "/allocation",
+    "params": null
+  }
+]

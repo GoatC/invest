@@ -48,6 +48,19 @@ jobs:
           test -d "$app/PlugIns/LongViewWidget.appex"
           plutil -p "$app/PlugIns/LongViewWidget.appex/Info.plist" | grep -E "CFBundleIdentifier|NSExtensionPointIdentifier|SiteHost"
 
+  # The native screens' shared core (ios/LongViewKit: the contract, router, client and cache, against
+  # fixtures the site's TypeScript writes) and the screenshot comparison of gate F5 (ios/tests/diff.swift;
+  # docs/prd/12-native-app.md), with the Swift a Mac has.
+  core:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: LongViewCore's tests
+        run: swift test --package-path ios/LongViewKit
+      - name: The screenshot comparison's self-test
+        run: swift ios/tests/diff.swift --self-test
+
   # The shell running, in an iPhone 17 Pro simulator, against a stand-in for the site that talks to it
   # as the site does (ios/tests/look.sh): screenshots of the native bars at each step, in the log and
   # as an artifact, so what used to need Hugo's phone can be looked at before a pull request.

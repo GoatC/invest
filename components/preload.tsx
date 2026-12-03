@@ -4,6 +4,8 @@ import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
+import { KEEP_MS, LEAVE_MS, RESUME_MS, SETTLE_MS, SHOW_MS, WAIT_MS } from '@/lib/preload-timing';
+
 import { NAV_PATHS, oneTapAway } from './nav-pages';
 
 /**
@@ -23,18 +25,6 @@ import { NAV_PATHS, oneTapAway } from './nav-pages';
  * end-to-end check sets it, so each step meets a server that is not busy with twenty other pages).
  */
 
-/** The opening screen never holds the app back longer than this. */
-const WAIT_MS = 8000;
-/** Nor does it flash by: long enough to be seen as a screen. */
-const SHOW_MS = 500;
-/** After the last awaited page's answer has come in, the router gets this long to put it away. */
-const SETTLE_MS = 60;
-/** Back on screen after this long away, the app reloads what it shows. */
-const RESUME_MS = 5 * 60_000;
-/** How long a page fetched ahead is kept: staleTimes.static in next.config.ts (seconds there). */
-const KEEP_MS = 30 * 60_000;
-/** The opening screen's fade, matching .splash.leaving in globals.css. */
-const LEAVE_MS = 380;
 
 function preloadOff(): boolean {
   try {

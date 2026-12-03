@@ -1,0 +1,61 @@
+import SwiftUI
+import UIKit
+
+/// Type as the web page sets it inside the shell (docs/prd/12-native-app.md, gate F2): one rem is the
+/// body text style's size (html[data-shell] { font: -apple-system-body }), 17 pt at the default text
+/// size, scaled with Dynamic Type as WebKit scales it. Sizes are the page's, measured, in rem; every
+/// digit is tabular (html[data-shell] body { font-variant-numeric: tabular-nums }); figures that the
+/// page sets in ui-rounded use SF Rounded.
+///
+/// In a view: `@ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt`, then
+/// `Text(x).lv(rem * 1.3, weight: .bold, rounded: true, lineHeight: 1.2)`.
+extension View {
+    /// The font, tracking and CSS line height of one run of text. `tracking` is CSS letter-spacing in em;
+    /// `lineHeight` is the CSS unitless line height (the body's 1.35 when the page sets none).
+    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0) -> some View {
+        modifier(LVText(size: size, weight: weight, rounded: rounded, lineHeight: lineHeight, tracking: tracking))
+    }
+}
+
+private struct LVText: ViewModifier {
+    let size: CGFloat
+    let weight: Font.Weight
+    let rounded: Bool
+    let lineHeight: CGFloat
+    let tracking: CGFloat
+
+    func body(content: Content) -> some View {
+        // CSS puts half the line box's extra height above the first line and below the last; SwiftUI only
+        // between lines, so the rest goes on as padding: the box is then line-height × size, as the page's.
+        let extra = max(0, size * lineHeight - Self.natural(size: size, weight: weight, rounded: rounded))
+        content
+            .font(.system(size: size, weight: weight, design: rounded ? .rounded : .default))
+            .monospacedDigit()
+            .tracking(size * tracking)
+            .lineSpacing(extra)
+            .padding(.vertical, extra / 2)
+    }
+
+    /// The system font's own line height (ascender + descender), as WebKit lays it out.
+    private static func natural(size: CGFloat, weight: Font.Weight, rounded: Bool) -> CGFloat {
+        var font = UIFont.systemFont(ofSize: size, weight: weight.uiFontWeight)
+        if rounded, let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
+        return font.lineHeight
+    }
+}
+
+private extension Font.Weight {
+    var uiFontWeight: UIFont.Weight {
+        switch self {
+        case .ultraLight: return .ultraLight
+        case .thin: return .thin
+        case .light: return .light
+        case .medium: return .medium
+        case .semibold: return .semibold
+        case .bold: return .bold
+        case .heavy: return .heavy
+        case .black: return .black
+        default: return .regular
+        }
+    }
+}
