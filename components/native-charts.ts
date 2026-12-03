@@ -121,7 +121,9 @@ const sizes = new Map<string, ResizeObserver>();
 export function showNative(element: HTMLElement, spec: NativeSpec): () => void {
   const shell = handler();
   if (!shell) return () => {};
-  const key = element.dataset.nativeChart ?? `chart-${++counter}`;
+  // A key the page gave (`data-native-chart`) is stable and stays; one made here goes with the chart.
+  const given = element.dataset.nativeChart;
+  const key = given ?? `chart-${++counter}`;
   element.dataset.nativeChart = key;
   watch();
   const box = boxOf(element);
@@ -137,7 +139,7 @@ export function showNative(element: HTMLElement, spec: NativeSpec): () => void {
     sizes.get(key)?.disconnect();
     sizes.delete(key);
     live.delete(key);
-    delete element.dataset.nativeChart;
+    if (!given) delete element.dataset.nativeChart;
     say(shell, { op: 'remove', id: key });
   };
 }

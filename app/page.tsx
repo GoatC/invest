@@ -93,7 +93,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      <Hero today={today} totalTwd={totalTwd} line={line} glow={glow} milestone={milestone} />
+      <Hero at={new Date().toISOString()} today={today} totalTwd={totalTwd} line={line} glow={glow} milestone={milestone} />
       <Suspense fallback={null}>
         <Banners slot="page" />
       </Suspense>
@@ -185,12 +185,15 @@ function WeekCapsule({ gain, tone }: { gain: Gain; tone: Glow['tone'] }) {
  *. The pools and the gain since the start live on Holdings.
  */
 function Hero({
+  at,
   today,
   totalTwd,
   line,
   glow,
   milestone,
 }: {
+  /** The instant the server rendered the page (ISO), for the shell's bridge. */
+  at: string;
   today: string;
   totalTwd: number;
   /** Null before config glow or app_state exist. */
@@ -204,7 +207,7 @@ function Hero({
   const since = line?.points[0]?.date;
   const tone = glow?.tone ?? 'flat';
   return (
-    <section className="hero" id="this-week" data-tone={tone} style={{ '--glow-k': glow?.k ?? 0 } as CSSProperties}>
+    <section className="hero" id="this-week" data-at={at} data-tone={tone} style={{ '--glow-k': glow?.k ?? 0 } as CSSProperties}>
       <div className="hero-glow" aria-hidden="true" />
       <svg className="hero-grain" aria-hidden="true" focusable="false">
         <filter id="hero-grain">
@@ -249,7 +252,7 @@ function Hero({
         {line?.week && <WeekCapsule gain={line.week} tone={tone} />}
       </div>
       {drawn && line && (
-        <div className="hero-chart">
+        <div className="hero-chart" data-native-chart="poster">
           <svg
             viewBox={`0 0 ${LINE.width} ${LINE.height}`}
             preserveAspectRatio="none"

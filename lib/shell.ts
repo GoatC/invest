@@ -90,6 +90,13 @@ export interface ShellNext {
   tone: 'act' | 'info';
 }
 
+/** The data toast (components/data-toast.tsx) while it shows. */
+export interface ShellToast {
+  text: string;
+  /** It is fading out. */
+  leaving: boolean;
+}
+
 /** One message from the page to the shell, sent whenever any of it changes. */
 export interface ShellState {
   /** The version of this message; the shell ignores what it does not know. */
@@ -119,9 +126,15 @@ export interface ShellState {
    * the next launch, 自動 following the phone. Left out by a page from before, and the shell keeps its own.
    */
   theme?: ThemeChoice;
+  /** The instant the server rendered the page on screen (ISO): the native layer fetches its model again when it advances. */
+  at?: string;
+  /** The data toast while it shows; null when it does not. Left out by a page that does not say. */
+  toast?: ShellToast | null;
+  /** The one-time motions the page decided to play: 'intro' (`.hero[data-intro]`), 'milestone' (`.hero[data-milestone]`). */
+  play?: string[];
 }
 
-export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number): ShellState {
+export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[] } = {}): ShellState {
   return {
     v: 1,
     signedIn,
@@ -133,6 +146,9 @@ export function shellState(path: string, sheet: boolean, signedIn: boolean, top?
     ...(opened !== undefined ? { opened } : {}),
     ...(theme ? { theme } : {}),
     ...(opened === false && progress !== undefined ? { progress: Math.min(1, Math.max(0, progress)) } : {}),
+    ...(extra.at !== undefined ? { at: extra.at } : {}),
+    ...(extra.toast !== undefined ? { toast: extra.toast } : {}),
+    ...(extra.play !== undefined ? { play: extra.play } : {}),
   };
 }
 

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useTransition } from 'react';
 
-import { REMINDER_PREFS_KEY, reminderPrefs, remindersMessage, sameNext, sameTop, shellBack, shellMove, shellState, sitePath, type RemindersMessage, type RemindersStatus, type ShellAction, type ShellNext, type ShellReminder, type ShellState, type ShellTop } from '@/lib/shell';
+import { REMINDER_PREFS_KEY, reminderPrefs, remindersMessage, sameNext, sameTop, shellBack, shellMove, shellState, sitePath, type RemindersMessage, type RemindersStatus, type ShellAction, type ShellNext, type ShellReminder, type ShellState, type ShellToast, type ShellTop } from '@/lib/shell';
 import { applyTheme, chosenTheme, storedTheme } from '@/lib/theme';
 
 import { coverNative } from './native-charts';
@@ -20,6 +20,7 @@ import { coverNative } from './native-charts';
  *   control that lent it (`data-shell-action`);
  * - `later()`, 稍後再說 on the thing waiting above the tab bar: it presses the banner's own button;
  * - `segment(index)`, a choice in the shell's segmented control: it presses that sub-tab of the page's row;
+ * - `closeToast()`, the ✕ of the data toast: it presses the toast's own button;
  * - `refresh()`, a pull down at the top of the page (proposal G06): the page is read again from the
  *   server, as after a save; it resolves when the new page is on screen.
  * Inside the shell it also asks the phone for a haptic (G06): success when a save is confirmed
@@ -40,7 +41,7 @@ interface Handler<T> {
 
 interface ShellWindow {
   webkit?: { messageHandlers?: { shell?: Handler<ShellState>; reminders?: Handler<RemindersMessage>; haptic?: Handler<'success' | 'warning'> } };
-  longview?: { select(key: string): void; open(path: string): void; remindersStatus(status: RemindersStatus): void; action(key: string): void; later(): void; segment(index: number): void; refresh(): Promise<void>; theme(): void };
+  longview?: { select(key: string): void; open(path: string): void; remindersStatus(status: RemindersStatus): void; action(key: string): void; later(): void; segment(index: number): void; refresh(): Promise<void>; theme(): void; closeToast(): void };
   longviewReminders?: { status?: RemindersStatus; pushDevices?: number };
 }
 
@@ -141,6 +142,27 @@ function readNext(): ShellNext | null {
   return { text, href: go.getAttribute('href') ?? '/', label: go.textContent?.trim() ?? '', more: Math.max(0, count - 1), later: first.querySelector('.guide-close') !== null, tone: first.classList.contains('act') ? 'act' : 'info' };
 }
 
+/** The instant the server rendered the dashboard (its poster's `data-at`; the layout is not rendered again on a soft navigation); undefined on other pages. */
+function readAt(): string | undefined {
+  return document.querySelector<HTMLElement>('.page > .hero')?.dataset.at;
+}
+
+/** The data toast as drawn now, without its ✕; null while none shows. */
+function readToast(): ShellToast | null {
+  const toast = document.querySelector<HTMLElement>('.data-toast');
+  if (!toast) return null;
+  const text = [...toast.childNodes].filter((node) => !(node instanceof HTMLElement && node.matches('.toast-close'))).map((node) => node.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
+  return { text, leaving: toast.classList.contains('leaving') };
+}
+
+/** The one-time motions the page decided to play. */
+function readPlay(): string[] {
+  const poster = document.querySelector<HTMLElement>('.page > .hero');
+  return [...(poster?.hasAttribute('data-intro') ? ['intro'] : []), ...(poster?.hasAttribute('data-milestone') ? ['milestone'] : [])];
+}
+
+const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.text === b.text && a.leaving === b.leaving : a === b);
+
 function readPrefs(): unknown {
   try {
     return JSON.parse(localStorage.getItem(REMINDER_PREFS_KEY) ?? 'null');
@@ -203,7 +225,10 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     let ready = opened();
     let chosen = chosenTheme();
     let far = progress();
-    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far) : shellState(path, sheet, true));
+    let when = readAt();
+    let toast = readToast();
+    let play = readPlay();
+    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play }) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
     const check = () => {
@@ -213,13 +238,19 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       const now = opened();
       const theme = chosenTheme();
       const got = progress();
-      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far) return;
+      const at = readAt();
+      const shown = readToast();
+      const motions = readPlay();
+      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join()) return;
       told = top;
       waiting = next;
       ready = now;
       chosen = theme;
       far = got;
-      post(shellState(path, sheet, true, top, next, now, theme, got));
+      when = at;
+      toast = shown;
+      play = motions;
+      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions }));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -265,6 +296,9 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       },
       action(key) {
         document.querySelector<HTMLElement>(`main [data-shell-action="${CSS.escape(key)}"], main [data-shell-item="${CSS.escape(key)}"]`)?.click();
+      },
+      closeToast() {
+        document.querySelector<HTMLElement>('.data-toast .toast-close')?.click();
       },
       later() {
         document.querySelector<HTMLElement>('.guide-banner .guide-close')?.click();

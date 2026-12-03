@@ -84,7 +84,7 @@ function Sparkline({ points, scale, label, daily }: { points: readonly VarPoint[
   };
   return (
     <figure className="chart-figure">
-      <div ref={ref} className="chart sparkline" role="img" aria-label={bi(summary)} />
+      <div ref={ref} className="chart sparkline" data-native-chart="var" role="img" aria-label={bi(summary)} />
       <figcaption className="muted small">
         {daily ? <Bi en={`The last 4 weeks, day by day, since ${first.date}`} zh={`近 4 週每日（${first.date} 起）`} /> : <Bi en={`The last 52 weeks, since ${first.date}`} zh={`近 52 週（${first.date} 起）`} />}
       </figcaption>

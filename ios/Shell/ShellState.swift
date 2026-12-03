@@ -102,6 +102,18 @@ struct ShellNext: Equatable {
     }
 }
 
+/// The data toast while it shows (lib/shell.ts `ShellToast`).
+struct ShellToast: Equatable {
+    let text: String
+    let leaving: Bool
+
+    init?(_ value: Any?) {
+        guard let fields = value as? [String: Any], let text = fields["text"] as? String else { return nil }
+        self.text = text
+        leaving = fields["leaving"] as? Bool ?? false
+    }
+}
+
 /// What the page tells the shell each time it changes (lib/shell.ts `ShellState`, version 1).
 struct ShellState: Equatable {
     let signedIn: Bool
@@ -121,6 +133,12 @@ struct ShellState: Equatable {
     let progress: Double?
     /// The appearance chosen on 帳號: "light", "dark" or "auto" (lib/theme.ts). Nil from a page that does not say.
     let theme: String?
+    /// The instant the server rendered the page on screen (ISO); the native layer fetches its model again when it advances. Nil from a page that does not say.
+    let at: String?
+    /// The data toast while it shows; nil when none does.
+    let toast: ShellToast?
+    /// The one-time motions the page decided to play ("intro", "milestone"); empty when none or not said.
+    let play: [String]
 
     /// Reads the body of a script message; nil for anything that is not a version 1 state.
     init?(message body: Any) {
@@ -142,6 +160,9 @@ struct ShellState: Equatable {
         self.opened = fields["opened"] as? Bool
         self.progress = (fields["progress"] as? NSNumber)?.doubleValue
         self.theme = fields["theme"] as? String
+        self.at = fields["at"] as? String
+        self.toast = ShellToast(fields["toast"])
+        self.play = fields["play"] as? [String] ?? []
     }
 }
 
