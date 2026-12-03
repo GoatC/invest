@@ -20,11 +20,13 @@
 - UI text in 繁體中文 only; English only in `a11y` (VoiceOver) strings, code and docs.
 - Taps at least 44 pt; phone first; warnings as alert tiles; few words.
 - A figure is computed in TypeScript (lib/models) or not at all; Swift holds only the Part 2 ports, each with fixture tests.
-- No step changes how the web app or the shell's existing parts look or move; a refactor the API needs leaves e2e text and screenshots and the look job's screenshots identical.
+- No step changes how the web app or the shell's existing parts look or move; a refactor the API needs leaves e2e text and screenshots and the look job's screenshots identical, apart from what two runs of main already differ by (clock times, the moment the data toast or the streamed banner is caught, the glass's highlights): compare against a second run of main, never against nothing.
 - Screenshots and spec dumps from Hugo's real data stay in `ios/tests/fidelity/out/` (git-ignored); commits carry demo data only.
 - After a change under `ios/`, the "iOS shell build" workflow must pass before the pull request; `ruby ios/project.rb` when a Swift file is added or removed (it rewrites the project's ids: commit the whole regenerated project).
 - Bash scripts run on the Mac's bash 3.2 (`${name}` next to Chinese text, no bash 4 features).
 - One pull request per phase task group, to main, opened without asking once tested and pushed; Hugo merges.
+- Until Phase 5 the web view stays the router under the native layer (spec, "Strangler inside the shell"): a native screen goes up and down on the page's state, borrows the charts the page hands over, and leaves the bars, the bell, sheets and the theme to the page underneath.
+- The e2e suite (tests/e2e/run.sh) runs only in a cloud session (Linux, as root): on the Mac the web side is checked with `npm test`, `npm run typecheck` and the fidelity dumps (a refactor leaves the page's dump identical); each phase ends with an e2e run in a cloud session (the prompt is in docs/native-handoff.md).
 
 ## Review Focus
 
@@ -71,9 +73,9 @@ Rules of the loop (superpowers:subagent-driven-development, unchanged):
 
 Every screen in Phases 1–4 is these tasks, in order. `<id>` is the screen id (`dashboard`, `holdings`, …), `<Name>` its Swift name.
 
-**R1 [Haiku] Measure.** With `next dev` on the Mac and the shell in the simulator (`-LVRender web`), run `ios/tests/fidelity.sh measure <path>`: the spec dump (every visible box, its text, font, colours, radius, padding, and every running animation's keyframes and timing, from the real WKWebView), and screenshots light, dark, and at AX5, into `ios/tests/fidelity/out/<id>/web-*`. Also the e2e stand-in's demo-data dump in the cloud when the screen model's fixture needs it.
+**R1 [Haiku] Measure.** With `next dev` on the Mac and the shell in the simulator (`-LVNative web`), run `ios/tests/fidelity.sh measure <path> <id>`: the spec dump (every visible box, its text, font, colours, radius, padding, and every running animation's keyframes and timing, from the real WKWebView), and screenshots light, dark, and at AX5, into `ios/tests/fidelity/out/<id>/web/`. Also the e2e stand-in's demo-data dump in the cloud when the screen model's fixture needs it.
 
-**R2 [Sonnet] Share the derivation.** Move the page's reads and derived values into `lib/views/<id>.ts` (`load<Name>View(supabase, today) → <Name>View`), used by both the page and the builder. The page's output must not change: e2e TEXT_REPORT and screenshots identical before and after. Skip when the page already reads one loader.
+**R2 [Sonnet] Share the derivation.** Move the page's reads and derived values into `lib/views/<id>.ts` (`load<Name>View(supabase, today) → <Name>View`), used by both the page and the builder. The page's output must not change: its fidelity dumps equal and its screenshots identical before and after (on the Mac), then the phase's cloud e2e shows the same text and screenshots as main (docs/native-handoff.md). Skip when the page already reads one loader.
 
 **R3 [Sonnet] Screen model.** `lib/native/screens/<id>.ts` exports `build<Name>(view, ctx) → <Name>Body` (pure) and registers `{ id, pattern, load }` in `lib/native/registry.ts`. Tests with demo values: every string equals what the page shows (`displayStrings` ⊂ page text in `lib/native/parity.ts` terms), `shell.top` equals the page's ShellTop. The test writes `ios/LongViewKit/Tests/LongViewCoreTests/Fixtures/screen-<id>.json` through `npm run native:gen`.
 
@@ -83,7 +85,7 @@ Every screen in Phases 1–4 is these tasks, in order. `<id>` is the screen id (
 
 **R6 [Sonnet] Part 2 and actions** (only when the screen has a form or a button that saves): port each browser computation to LongViewCore with fixtures from the TypeScript original; add `action/<name>` endpoints that call the same shared function as the page's server action; the cache drops the paths the answer names.
 
-**R7 [Opus] Fidelity gate.** `ios/tests/fidelity.sh compare <path>` (native vs web, light, dark, AX5) → diff report and images; F4 parity in the e2e run; the F6 checklist (in the phase plan, per screen). Verdict pass, or a fix list back to R5/R6.
+**R7 [Opus] Fidelity gate.** `ios/tests/fidelity.sh compare <path> <id>` (native vs web, light, dark, AX5) → diff report and images; F4 parity in the e2e run; the F6 checklist (in the phase plan, per screen). Verdict pass, or a fix list back to R5/R6.
 
 **R8 [Haiku] Record.** CODEMAP row, the screen's checklist ticked in the phase plan, the screen id ready for `native_app` (Hugo switches it on after trying it).
 

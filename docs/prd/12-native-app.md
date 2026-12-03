@@ -29,8 +29,8 @@ through the "iOS shell build" workflow.
 ```
 UITabBarController            native Liquid Glass tab bar (ShellViewController today)
  └─ TabHost, one per tab       native navigation bar drawn from ShellTop
-     ├─ NativeHost             UIHostingController<SwiftUI screen>: a screen built and switched on
-     └─ the one WKWebView      every other page, and the fallback for any native failure
+     ├─ the one WKWebView      the router: every navigation still happens here; it draws every page not native
+     └─ native layer           over it, edge to edge: the native screen of the path the web view is on
 ```
 
 Every destination stays a site path, as today: tabs, links, pushes, reminders and
@@ -40,10 +40,29 @@ Every destination stays a site path, as today: tabs, links, pushes, reminders an
   screen as switched on, and no debug override says otherwise;
 - the web view otherwise.
 
-A native screen's link to a page not native opens it in the web view in the same tab, with a back
-button to the native screen. A web page's link to a native page is handed to the shell before the
-web view moves (the page bridge, components/shell-bridge.tsx, asks the shell when the path is in
-the list it was given), so the page never flashes.
+Until Phase 5 the web view stays the router underneath: tabs, links, back and reminders still move
+it, and its state messages still drive the bars, the bell, the cover, the theme and the reminders
+exactly as today. When the path it is on has a native screen, the native layer lays that screen
+over it as soon as the screen's model is in hand (from memory or fetched), and takes it away when
+the path changes to a page not native, and on any failure, so the web page under it shows. The
+bars keep being drawn from the page's state; the screen model's `shell.top` equals it (gate F4)
+and takes over only once the web view no longer runs underneath.
+
+- The native screen goes up when the page's state says the web view is on its path, the moment the
+  bars change for it; the web page under it is drawn the same (F5), so the swap does not show. It
+  goes down when the state says the web view is on a page not native, so that page is already drawn.
+  A model not yet in memory goes up when it arrives only on a still page (at its top, untouched, no
+  one-time motion playing); otherwise the web page stays for that visit.
+- One-time motions (the poster's intro, the milestone ring) play when the page decided to play them
+  (state `play`), so there is one rule and one record; the page underneath still posts the haptic.
+  What the page shows for a moment, the native layer mirrors from its state: the data toast (its
+  text and when it slides in and out).
+- Charts the page hands to the shell (lib/native-chart.ts, components/native-charts.ts) are drawn
+  by the native screen from those same specs with the same `NativeChartView`, so a chart already
+  drawn natively today is drawn the same way; a chart the web draws itself (the donut) becomes a
+  Swift Charts view fed by the screen model.
+- When the page underneath is read again from the server (a pull, a refresh run finishing, a save),
+  its state says so (`at`) and the native screen fetches its model again.
 
 ### Part 1: figures from the server (screen models)
 
@@ -76,11 +95,13 @@ Errors: 401 `{"error":"signed-out"}` from the proxy for any `/api/native/` path 
 
 ```
 GET /api/native/v1/boot
-→ { "v": 1, "version": "<site build>", "tabs": ShellTab[], "screens": [{ "id", "pattern" }] }
+→ { "v": 1, "version": "<site build>", "tabs": ShellTab[], "screens": [{ "id", "pattern" }],
+    "available": [{ "id", "pattern" }] }
 ```
 
-`screens` lists the screens switched on (config `native_app`) that this server can build; the app
-draws natively only what its own build also has.
+`screens` lists the screens switched on (config `native_app`) that this server can build;
+`available` every screen it can build, for the debug override. The app draws natively only what
+its own build also has.
 
 ### Part 2: what the phone computes while Hugo types
 
@@ -113,8 +134,9 @@ the sign-in page stays the web page; a 401 shows it.
 - config `native_app` = `{"screens": []}`: the screen ids the app may draw natively. Empty is
   today's app exactly. An id is added once its screen passes the gate; removing it rolls back at
   the next launch, with no reinstall.
-- Debug builds only: the launch arguments `-LVNative all|none|<id,id>` override the list, and
-  `-LVRender web|native` forces one drawer, for the fidelity comparison.
+- Debug builds only: the launch argument `-LVNative` overrides the list: `all` draws every screen
+  this server builds natively (boot's `available`), `web` draws every page as the web page, and
+  `<id,id>` only those. The fidelity comparison shoots one path with `web`, then with its id.
 
 ### Memory cache 記憶快取
 
