@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "5F5C60D96BFF225D20D7DD82"
+               BlueprintIdentifier = "B53EE4A1A9142B7EFCD562B8"
                BuildableName = "LongView.app"
                BlueprintName = "LongView"
                ReferencedContainer = "container:LongView.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "5F5C60D96BFF225D20D7DD82"
+            BlueprintIdentifier = "B53EE4A1A9142B7EFCD562B8"
             BuildableName = "LongView.app"
             BlueprintName = "LongView"
             ReferencedContainer = "container:LongView.xcodeproj">
@@ -53,7 +53,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "5F5C60D96BFF225D20D7DD82"
+            BlueprintIdentifier = "B53EE4A1A9142B7EFCD562B8"
             BuildableName = "LongView.app"
             BlueprintName = "LongView"
             ReferencedContainer = "container:LongView.xcodeproj">
@@ -70,7 +70,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "5F5C60D96BFF225D20D7DD82"
+            BlueprintIdentifier = "B53EE4A1A9142B7EFCD562B8"
             BuildableName = "LongView.app"
             BlueprintName = "LongView"
             ReferencedContainer = "container:LongView.xcodeproj">
