@@ -23,13 +23,31 @@ public enum NativeLayerRule {
 
     /// The page was read from the server after the model was built.
     public static func refetch(model: Model, pageAt: String?) -> Bool {
-        guard case .ready(let built) = model, let pageAt, let page = instant(pageAt), let mine = instant(built) else { return false }
+        guard case .ready(let built) = model else { return false }
+        return newer(pageAt, than: built)
+    }
+
+    /// What a refetch that failed leaves: the shown model while the page is not newer than it (a resume while the radio
+    /// wakes up), else `.failed`, so a fresher page is never under an older figure.
+    public static func afterFailedRefetch(model: Model, pageAt: String?) -> Model {
+        guard case .ready(let built) = model, !newer(pageAt, than: built) else { return .failed }
+        return model
+    }
+
+    /// A path that failed is fetched again when the page was read after the failure (`failedAt` nil: it has no instant to compare).
+    public static func retry(failedAt: String?, pageAt: String?) -> Bool {
+        guard let failedAt else { return pageAt != nil }
+        return newer(pageAt, than: failedAt)
+    }
+
+    private static func newer(_ pageAt: String?, than built: String) -> Bool {
+        guard let pageAt, let page = instant(pageAt), let mine = instant(built) else { return false }
         return page > mine
     }
 
+    private static let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
     private static func instant(_ text: String) -> Date? {
-        let format = ISO8601DateFormatter()
-        format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return format.date(from: text)
+        try? format.parse(text)
     }
 }

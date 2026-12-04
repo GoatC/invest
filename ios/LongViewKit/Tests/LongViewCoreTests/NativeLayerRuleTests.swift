@@ -38,4 +38,21 @@ final class NativeLayerRuleTests: XCTestCase {
         XCTAssertFalse(NativeLayerRule.refetch(model: .ready(at: at), pageAt: nil))
         XCTAssertFalse(NativeLayerRule.refetch(model: .loading, pageAt: "2026-12-03T01:00:05.000Z"))
     }
+
+    func testAFailedRefetchKeepsTheModelUnlessThePageIsNewer() {
+        let later = "2026-12-03T01:00:05.000Z"
+        XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at), .ready(at: at))
+        XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: nil), .ready(at: at))
+        XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: later), .failed)
+        XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .loading, pageAt: at), .failed)
+        XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .failed, pageAt: at), .failed)
+    }
+
+    func testAFailedPathIsFetchedAgainWhenThePageMovesOn() {
+        XCTAssertTrue(NativeLayerRule.retry(failedAt: at, pageAt: "2026-12-03T01:00:05.000Z"))
+        XCTAssertFalse(NativeLayerRule.retry(failedAt: at, pageAt: at))
+        XCTAssertFalse(NativeLayerRule.retry(failedAt: at, pageAt: nil))
+        XCTAssertTrue(NativeLayerRule.retry(failedAt: nil, pageAt: at))
+        XCTAssertFalse(NativeLayerRule.retry(failedAt: nil, pageAt: nil))
+    }
 }

@@ -21,7 +21,10 @@ final class NativeLayer {
     /// Nil until boot answers, and after it fails: everything is the web view.
     private var router: NativeRouter?
     private var models: [String: NativeLayerRule.Model] = [:]
-    private var fetching: Set<String> = []
+    /// The fetch running for a path: a second ask waits for it instead of starting another.
+    private var fetching: [String: Task<Void, Never>] = [:]
+    /// The page's `at` when a path's model failed, to fetch it again once the page moves on.
+    private var failedAt: [String: String] = [:]
     private var raised: (path: String, controller: UIHostingController<AnyView>)?
     private var raising = false
     private var targeted: (host: TabHost, scroll: UIScrollView)?
@@ -43,7 +46,7 @@ final class NativeLayer {
         self.override = override
         context.reload = { [weak self] in
             guard let self, let path = self.state?.path else { return }
-            await self.load(path)?.value
+            await self.load(path).value
         }
     }
 
@@ -103,7 +106,10 @@ final class NativeLayer {
     /// Back on screen after `away`: every model kept is fetched again once it has been long enough.
     func resumed(away: TimeInterval) {
         guard ScreenCache.refreshOnResume(away: away) else { return }
-        Task { for path in await cache.paths { load(path) } }
+        Task {
+            let failed = models.filter { $0.value == .failed }.keys
+            for path in Set(await cache.paths).union(failed) { load(path) }
+        }
     }
 
     var scrollView: UIScrollView? { raised?.controller.view.firstScrollView }
@@ -115,7 +121,7 @@ final class NativeLayer {
         let path = state.path
         if router?.screen(for: path) != nil {
             if let model = models[path] {
-                if NativeLayerRule.refetch(model: model, pageAt: state.at) { load(path) }
+                if NativeLayerRule.refetch(model: model, pageAt: state.at) || (model == .failed && NativeLayerRule.retry(failedAt: failedAt[path], pageAt: state.at)) { load(path) }
             } else {
                 models[path] = .loading
                 load(path)
@@ -129,7 +135,7 @@ final class NativeLayer {
                 lower()
             } else if let up = raised, up.path == path {
                 if up.controller.parent !== host { attach(up.controller, to: host, over: web) }
-            } else if late && !NativeLayerRule.canRaiseLate(atTop: web.scrollView.contentOffset.y <= 0, touching: web.scrollView.isDragging || web.scrollView.isDecelerating, playing: !state.play.isEmpty) {
+            } else if late && !NativeLayerRule.canRaiseLate(atTop: web.scrollView.contentOffset.y <= 0, touching: web.scrollView.isDragging || web.scrollView.isDecelerating, playing: state.playing) {
                 declined = path
                 lower()
                 onReady?()
@@ -188,7 +194,7 @@ final class NativeLayer {
             DispatchQueue.main.async { self.target(host, over: web) }
         } catch {
             log.error("native: \(id, privacy: .public) failed \(String(describing: error), privacy: .public)")
-            models[path] = .failed
+            fail(path)
         }
         return false
     }
@@ -219,10 +225,15 @@ final class NativeLayer {
 
     // MARK: The model
 
+    private func fail(_ path: String) {
+        models[path] = .failed
+        failedAt[path] = state?.at
+    }
+
     @discardableResult
-    private func load(_ path: String) -> Task<Void, Never>? {
-        guard fetching.insert(path).inserted else { return nil }
-        return Task {
+    private func load(_ path: String) -> Task<Void, Never> {
+        if let running = fetching[path] { return running }
+        let task = Task {
             do {
                 let data = try await api.screenData(path)
                 let envelope = try JSONDecoder().decode(ScreenEnvelope<Unread>.self, from: data)
@@ -236,14 +247,17 @@ final class NativeLayer {
                     up.controller.rootView = AnyView(NativeLayerRoot(content: try NativeScreens.view(for: envelope.screen, data: data, context: context), context: context))
                 }
             } catch {
-                // A model that cannot be had or drawn never stays over a fresher page: the web view shows.
-                models[path] = .failed
+                // A model that cannot be had or drawn never stays over a fresher page: the web view shows; an older page keeps the screen.
+                let kept = NativeLayerRule.afterFailedRefetch(model: models[path] ?? .none, pageAt: state?.at)
+                if kept == .failed { fail(path) } else { models[path] = kept }
                 log.info("native: screen failed \((error as? APIError) == .signedOut ? "signed out" : String(describing: error), privacy: .public)")
             }
-            fetching.remove(path)
+            fetching[path] = nil
             apply(late: released)
             onReady?()
         }
+        fetching[path] = task
+        return task
     }
 
     #if DEBUG
