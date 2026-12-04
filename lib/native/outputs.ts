@@ -7,6 +7,8 @@ import type { ScreenEnvelope } from './contract';
 import { readCss } from './css';
 import { motionSwift, readMotion } from './motion';
 import { ROUTE_CASES, type NativeScreenDef } from './registry';
+import { buildDashboard, dashboardTop } from './screens/dashboard';
+import { DEMO_DASHBOARD_VIEW } from './screens/demo';
 import { timingSwift } from './timing';
 import { readTokens, tokensSwift } from './tokens';
 
@@ -55,6 +57,16 @@ const SAMPLE: ScreenEnvelope<{ title: string; a11y: string; tiles: { id: string;
   },
 };
 
+/** The dashboard's model for the demo view, wrapped as the server sends it (app/api/native/v1/screen/route.ts), at a fixed instant. */
+const DASHBOARD: ScreenEnvelope = {
+  v: 1,
+  screen: 'dashboard',
+  path: '/',
+  at: '2026-01-01T00:00:00.000Z',
+  shell: { tab: SHELL_TABS[2]!.key, top: dashboardTop(), next: null },
+  body: buildDashboard(DEMO_DASHBOARD_VIEW),
+};
+
 export function nativeOutputs(): Record<string, string> {
   const sheet = readCss(readFileSync(join(ROOT, 'app', 'globals.css'), 'utf8'));
   return {
@@ -64,5 +76,6 @@ export function nativeOutputs(): Record<string, string> {
     [`${FIXTURES}/routes.json`]: json(ROUTE_CASES),
     [`${FIXTURES}/boot.json`]: json(bootModel({ version: 'demo', enabled: ['holding', 'dashboard'], screens: SAMPLE_SCREENS })),
     [`${FIXTURES}/screen-sample.json`]: json(SAMPLE),
+    [`${FIXTURES}/screen-dashboard.json`]: json(DASHBOARD),
   };
 }

@@ -20,13 +20,11 @@ import { loadLastRun } from '@/lib/data/planning';
 import type { RedFlagData } from '@/lib/data/red-flags';
 import type { WorkbenchData } from '@/lib/data/valuation';
 import type { WindfallPlanRecord } from '@/lib/data/windfall';
-import { addDays, taipeiToday } from '@/lib/dates';
-import { money, percent, signedPercent, signedTwd, twd } from '@/lib/format';
-import { LABELS, PLAN_SERIES, type Bilingual } from '@/lib/i18n';
-import { gap } from '@/lib/models/projection';
+import { attributionLine, longDate, monteCarloLine, PLAN_CHART_LABEL, planFacts, planStatus, posterChartLabel, posterValue, ruleHead, unavailableText, watchLine, weekMove, windfallFacts, windfallSplit } from '@/lib/dashboard-text';
+import { taipeiToday } from '@/lib/dates';
+import { percent } from '@/lib/format';
+import { LABELS, type Bilingual } from '@/lib/i18n';
 import { linePath, type Gain, type ValueLine } from '@/lib/models/value-line';
-import { marginOfSafety, zoneOf } from '@/lib/models/intrinsic';
-import { savedFor } from '@/lib/models/workbench';
 import type { Glow } from '@/lib/models/glow';
 import type { Portfolio } from '@/lib/models/portfolio';
 import { loadDashboardView, type DashboardView, type RiskView } from '@/lib/views/dashboard';
@@ -80,28 +78,17 @@ export default async function Dashboard() {
   );
 }
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-
-/** "2026 年 10 月 29 日 · 週四" for a Taipei date. */
-function longDate(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  const weekday = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)).getUTCDay();
-  return `${year} 年 ${month} 月 ${day} 日 · 週${WEEKDAYS[weekday]}`;
-}
-
 /** The line's drawing box; it stretches to the poster's width, the stroke keeping its weight. */
 const LINE = { width: 390, height: 132, pad: 16 };
 
 /** The total as the poster shows it: a small currency sign, the whole dollars, the cents faded. */
 function PosterValue({ twdValue, ring }: { twdValue: number; ring: boolean }) {
-  const cents = Math.round(Math.abs(twdValue) * 100);
-  const whole = Math.floor(cents / 100).toLocaleString('en-US');
-  const decimals = String(cents % 100).padStart(2, '0');
+  const { currency, whole, decimals } = posterValue(twdValue);
   return (
     <strong className="hero-value">
-      <span className="hero-currency">{twdValue < 0 ? '−NT$' : 'NT$'}</span>
+      <span className="hero-currency">{currency}</span>
       {whole}
-      <span className="hero-decimals">.{decimals}</span>
+      <span className="hero-decimals">{decimals}</span>
       {/* A new NT$100,000 step: the ring that plays once around the value (components/poster-motion.tsx). */}
       {ring && <span className="hero-ring" aria-hidden="true" />}
     </strong>
@@ -110,15 +97,12 @@ function PosterValue({ twdValue, ring }: { twdValue: number; ring: boolean }) {
 
 /** The 7-day move as one capsule in the colour of its direction: ▲ or ▼ with the return and the TWD, or 持平. */
 function WeekCapsule({ gain, tone }: { gain: Gain; tone: Glow['tone'] }) {
-  const amount = Math.round(gain.gain);
-  const change = gain.change === null ? null : Math.abs(gain.change * 100).toFixed(2);
+  const { mark, change, text } = weekMove(gain, tone);
   return (
     <span className="hero-move" data-tone={tone}>
-      {tone === 'flat' ? '持平' : tone === 'up' ? '▲' : '▼'}
-      {change !== null && <span>{change}%</span>}
-      <span>
-        {signedTwd(amount)} · 近 7 天
-      </span>
+      {mark}
+      {change !== null && <span>{change}</span>}
+      <span>{text}</span>
     </span>
   );
 }
@@ -150,7 +134,6 @@ function Hero({
   glow: Glow | null;
 }) {
   const drawn = line ? linePath(line.points.map((point) => point.change), LINE.width, LINE.height, LINE.pad) : null;
-  const since = line?.points[0]?.date;
   const tone = glow?.tone ?? 'flat';
   return (
     <section className="hero" id="this-week" data-at={at} data-tone={tone} style={{ '--glow-k': glow?.k ?? 0 } as CSSProperties}>
@@ -203,7 +186,7 @@ function Hero({
             viewBox={`0 0 ${LINE.width} ${LINE.height}`}
             preserveAspectRatio="none"
             role="img"
-            aria-label={`Rise and fall of both pools since ${since}, now ${signedPercent(line.total.change, 2)} 兩個資金池自 ${since} 起的漲跌幅，目前 ${signedPercent(line.total.change, 2)}`}
+            aria-label={posterChartLabel(line)}
           >
             <line className="hero-zero" x1="0" x2={LINE.width} y1={drawn.zero.toFixed(1)} y2={drawn.zero.toFixed(1)} />
             <path className="hero-line" d={drawn.path} />
@@ -226,9 +209,7 @@ function Hero({
 function RuleBoard({ items, tone }: DashboardView['rules']) {
   if (items.length === 0) return null;
   // Closed by default: the worst state's badge, how many need him, and which rules; a tap opens the tiles.
-  const firing = items.filter((item) => item.tone === tone && tone !== 'ok');
-  const count = tone === 'alert' ? `${firing.length} 項需處理` : tone === 'watch' ? `${firing.length} 項注意` : '全部正常';
-  const which = firing.map((item) => `${item.code ? `${item.code} ` : ''}${item.title.zh}`).join(' · ');
+  const { count, which } = ruleHead({ items, tone });
   return (
     <section className="card form rule-board" id="rule-board">
       <details className="rule-fold">
@@ -256,21 +237,17 @@ function RuleBoard({ items, tone }: DashboardView['rules']) {
 }
 
 function MonteCarloUpdate({ run, today }: { run: NonNullable<Awaited<ReturnType<typeof loadLastRun>>>; today: string }) {
-  if (run.runDate <= addDays(today, -7)) return null;
-  const mark = run.marks[run.marks.length - 1];
-  if (!mark) return null;
+  const line = monteCarloLine(run, today);
+  if (!line) return null;
   return (
     <section className="card form" id="dashboard-monte-carlo">
       <h2>
-        <Bi en="Monte Carlo, re-run this month" zh="蒙地卡羅，本月重跑" />
+        <Bi {...line.title} />
       </h2>
       <p>
-        <Bi
-          en={`Year ${mark.year} median ${twd(mark.realMedian)} in today's money${mark.reaching === null ? '' : `; ${percent(mark.reaching, 0)} of paths reach the goal`}.`}
-          zh={`第 ${mark.year} 年中位數 ${twd(mark.realMedian)}（今天幣值）${mark.reaching === null ? '' : `；${percent(mark.reaching, 0)} 的路徑達成目標`}。`}
-        />{' '}
+        <Bi {...line.text} />{' '}
         <Link href="/monte-carlo">
-          <Bi {...LABELS.monteCarlo} />
+          <Bi {...line.link} />
         </Link>
       </p>
     </section>
@@ -279,19 +256,17 @@ function MonteCarloUpdate({ run, today }: { run: NonNullable<Awaited<ReturnType<
 
 /** N2's monthly run, in the week it updates only (PRD Section 5): the month's effects, level 1. */
 function AttributionUpdate({ last, today }: { last: NonNullable<Awaited<ReturnType<typeof loadLastAttribution>>>; today: string }) {
-  if (last.savedAt.slice(0, 10) <= addDays(today, -7)) return null;
+  const line = attributionLine(last, today);
+  if (!line) return null;
   return (
     <section className="card form" id="dashboard-attribution">
       <h2>
-        <Bi en="Attribution, updated this month" zh="績效歸因，本月更新" />
+        <Bi {...line.title} />
       </h2>
       <p>
-        <Bi
-          en={`${last.periodEnd.slice(0, 7)} against the benchmark: allocation ${signedPercent(last.allocation, 2)}, selection ${signedPercent(last.selection, 2)}, interaction ${signedPercent(last.interaction, 2)}, currency ${signedPercent(last.fx, 2)}.`}
-          zh={`${last.periodEnd.slice(0, 7)} 相對基準：配置 ${signedPercent(last.allocation, 2)}、選擇 ${signedPercent(last.selection, 2)}、交互 ${signedPercent(last.interaction, 2)}、匯率 ${signedPercent(last.fx, 2)}。`}
-        />{' '}
+        <Bi {...line.text} />{' '}
         <Link href="/attribution">
-          <Bi {...LABELS.attribution} />
+          <Bi {...line.link} />
         </Link>
       </p>
     </section>
@@ -331,30 +306,16 @@ function Watchlist({ data, flags }: { data: WorkbenchData; flags: RedFlagData | 
       ) : (
         <ul className="summary-lines">
           {watched.map((bench) => {
-            const saved = savedFor(bench.saved, bench.security.ticker, bench.assumed.model)[0];
-            const price = bench.series.closes[bench.series.closes.length - 1];
-            const buy = bench.watch?.buy ?? data.rules.buy;
-            const trim = bench.watch?.trim ?? data.rules.trim;
-            if (!saved || !price || buy === null || trim === null) {
-              return (
-                <li key={bench.security.ticker}>
-                  <Bi en={`${bench.security.ticker}: no saved value yet`} zh={`${bench.security.ticker}：尚無已儲存的估值`} /> {light(bench.security.ticker)}
-                </li>
-              );
-            }
-            const zone = zoneOf(price.close, saved.base, { buy, trim });
-            const where =
-              zone.zone === 'buy'
-                ? { en: 'in the buy zone', zh: '在買入區' }
-                : zone.zone === 'trim'
-                  ? { en: 'in the trim zone', zh: '在減碼區' }
-                  : { en: `${percent(zone.toBuy)} above the buy zone, ${percent(zone.toTrim)} below the trim zone`, zh: `距買入區 ${percent(zone.toBuy)}、距減碼區 ${percent(zone.toTrim)}` };
-            const margin = signedPercent(marginOfSafety(saved.base, price.close));
+            const ticker = bench.security.ticker;
+            const { linked, text } = watchLine(bench, data.rules);
             return (
-              <li key={bench.security.ticker}>
-                <Link href={`/valuation?t=${encodeURIComponent(bench.security.ticker)}`}>{bench.security.ticker}</Link>{' '}
-                <Bi en={`${money(price.close, bench.security.currency)} vs ${money(saved.base, bench.security.currency)} (${margin}): ${where.en}`} zh={`${money(price.close, bench.security.currency)} 對 ${money(saved.base, bench.security.currency)}（${margin}）：${where.zh}`} />{' '}
-                {light(bench.security.ticker)}
+              <li key={ticker}>
+                {linked && (
+                  <>
+                    <Link href={`/valuation?t=${encodeURIComponent(ticker)}`}>{ticker}</Link>{' '}
+                  </>
+                )}
+                <Bi {...text} /> {light(ticker)}
               </li>
             );
           })}
@@ -367,10 +328,7 @@ function Watchlist({ data, flags }: { data: WorkbenchData; flags: RedFlagData | 
 function Unavailable({ what, error }: { what: Bilingual; error: DataError }) {
   return (
     <p className="banner info" role="status">
-      <Bi
-        en={`Could not read ${what.en} (${error.table}: ${error.detail}); if the app was just updated, run npx supabase db push.`}
-        zh={`無法讀取${what.zh}（${error.table}：${error.detail}）；如果剛更新過程式，請執行 npx supabase db push。`}
-      />
+      <Bi {...unavailableText(what, error)} />
     </p>
   );
 }
@@ -409,10 +367,8 @@ function Donut({ split }: { split: DashboardView['split'] }) {
 
 /** 5. The windfall: what is invested, what still waits as cash, and where the tranche plan stands (F3). */
 function Windfall({ portfolio, plan, today }: { portfolio: Portfolio; plan: WindfallPlanRecord | undefined | DataError; today: string }) {
-  const windfall = portfolio.holdings.filter((holding) => holding.pool === 'windfall' && holding.valueTwd !== null);
-  const waiting = windfall.filter((holding) => holding.ticker === null && holding.productType === 'cash_mmf').reduce((sum, holding) => sum + (holding.valueTwd ?? 0), 0);
-  const total = windfall.reduce((sum, holding) => sum + (holding.valueTwd ?? 0), 0);
-  const deployed = total - waiting;
+  const split = windfallSplit(portfolio.holdings);
+  const { total, deployed } = split;
   return (
     <section className="card form">
       <div className="row spread">
@@ -432,12 +388,7 @@ function Windfall({ portfolio, plan, today }: { portfolio: Portfolio; plan: Wind
           <div className="meter" role="img" aria-label={`Deployed ${percent(deployed / total)} 已投入 ${percent(deployed / total)}`}>
             <span style={{ width: `${Math.max(0, Math.min(100, (deployed / total) * 100))}%` }} />
           </div>
-          <Facts
-            facts={[
-              { label: { en: 'Deployed', zh: '已投入' }, value: twd(deployed), note: { en: percent(deployed / total), zh: percent(deployed / total) } },
-              { label: { en: 'Waiting as cash', zh: '等待中的現金' }, value: twd(waiting) },
-            ]}
-          />
+          <Facts facts={windfallFacts(split)} />
         </>
       )}
       {plan instanceof DataError ? <Unavailable what={{ en: 'the windfall plan', zh: '大額資金計畫' }} error={plan} /> : <PlanStatus plan={plan} today={today} />}
@@ -454,22 +405,9 @@ function PlanStatus({ plan, today }: { plan: WindfallPlanRecord | undefined; tod
       </p>
     );
   }
-  const left = plan.tranches.filter((tranche) => tranche.status === 'scheduled');
-  const pulled = plan.tranches.filter((tranche) => tranche.status === 'accelerated').length;
-  const overdue = left.filter((tranche) => tranche.dueDate <= today).length;
-  const next = left.find((tranche) => tranche.dueDate > today);
-  const pace: Bilingual =
-    left.length === 0
-      ? { en: 'every tranche is in', zh: '所有批次都已投入' }
-      : pulled > 0 || plan.tiersFired.length > 0
-        ? { en: `accelerated${pulled > 0 ? ` (${pulled} pulled forward)` : ''}`, zh: `已加速${pulled > 0 ? `（${pulled} 批提前投入）` : ''}` }
-        : { en: 'on schedule', zh: '依排程進行' };
   return (
     <p className="small">
-      <Bi
-        en={`Plan ${plan.tranches.length - left.length}/${plan.tranches.length} · ${pace.en}${overdue > 0 ? ` · ${overdue} due now` : ''}${next ? ` · next ${next.dueDate}` : ''}`}
-        zh={`計畫 ${plan.tranches.length - left.length}/${plan.tranches.length} · ${pace.zh}${overdue > 0 ? ` · ${overdue} 批到期` : ''}${next ? ` · 下一批 ${next.dueDate}` : ''}`}
-      />
+      <Bi {...planStatus(plan, today)} />
     </p>
   );
 }
@@ -533,19 +471,8 @@ function AgainstPlan({ saved, rows }: DashboardView['planRows']) {
         </p>
       ) : (
         <>
-          <Facts
-            facts={[
-              { label: { en: `Actual ${latest.date}`, zh: `實際 ${latest.date}` }, value: twd(latest.actual) },
-              { label: { en: 'Plan', zh: '計畫' }, value: twd(latest.planned) },
-              {
-                label: { en: 'Gap', zh: '差距' },
-                value: signedTwd(gap(latest).total),
-                note: { en: `put in ${signedTwd(gap(latest).contributed)} · growth ${signedTwd(gap(latest).growth)}`, zh: `投入 ${signedTwd(gap(latest).contributed)} · 成長 ${signedTwd(gap(latest).growth)}` },
-                tone: gap(latest).total >= 0 ? 'ok' : 'watch',
-              },
-            ]}
-          />
-          <AgainstPlanChart rows={rows} label={{ en: `${PLAN_SERIES.actual.en} and ${PLAN_SERIES.planned.en.toLowerCase()} at each month end; the calculator page lists every month.`, zh: `每個月底的${PLAN_SERIES.actual.zh}與${PLAN_SERIES.planned.zh}；複利計算機頁列出每個月。` }} />
+          <Facts facts={planFacts(latest)} />
+          <AgainstPlanChart rows={rows} label={PLAN_CHART_LABEL} />
         </>
       )}
     </section>

@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { percent, signedPercent, twd } from '@/lib/format';
 import { bi, type Bilingual } from '@/lib/i18n';
 import type { Bin, VarPoint } from '@/lib/models/risk';
-import type { Horizon } from '@/lib/risk-text';
+import { sparklineCaption, sparklineSummary, type Horizon } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { chartText, axisPercent, dataIndex, Legend, mount, tooltip, tooltipStyle, type Colors, type Option } from './echarts';
@@ -69,24 +69,19 @@ function Sparkline({ points, scale, label, daily }: { points: readonly VarPoint[
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => mount(ref.current, (colors) => sparklineOption(points, scale, label, colors)), [points, scale, label]);
   const first = points[0];
-  const last = points[points.length - 1];
-  const high = points.reduce<VarPoint | undefined>((top, point) => (!top || point.valueAtRisk > top.valueAtRisk ? point : top), undefined);
-  if (!first || !last || points.length < 2) {
+  const summary = sparklineSummary(points, scale, label, daily);
+  if (!first || !summary) {
     return (
       <p className="muted small">
         <Bi en="The 52-week line fills in nightly." zh="近 52 週走勢將每夜累積。" />
       </p>
     );
   }
-  const summary: Bilingual = {
-    en: `${label.en} each ${daily ? 'day' : 'week'} since ${first.date}: from ${twd(first.valueAtRisk * scale)} to ${twd(last.valueAtRisk * scale)}, highest ${twd((high?.valueAtRisk ?? 0) * scale)} on ${high?.date}.`,
-    zh: `${first.date} 起每${daily ? '日' : '週'}的${label.zh}：從 ${twd(first.valueAtRisk * scale)} 到 ${twd(last.valueAtRisk * scale)}，最高 ${twd((high?.valueAtRisk ?? 0) * scale)}（${high?.date}）。`,
-  };
   return (
     <figure className="chart-figure">
       <div ref={ref} className="chart sparkline" data-native-chart="var" role="img" aria-label={bi(summary)} />
       <figcaption className="muted small">
-        {daily ? <Bi en={`The last 4 weeks, day by day, since ${first.date}`} zh={`近 4 週每日（${first.date} 起）`} /> : <Bi en={`The last 52 weeks, since ${first.date}`} zh={`近 52 週（${first.date} 起）`} />}
+        <Bi {...sparklineCaption(first, daily)} />
       </figcaption>
     </figure>
   );

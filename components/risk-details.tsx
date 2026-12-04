@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { percent, signedPercent, twd } from '@/lib/format';
 import { LABELS, type Bilingual } from '@/lib/i18n';
 import { histogram, overWeeks, weeksBeyond, type MeasuredHolding, type RiskReport, type VarPoint } from '@/lib/models/risk';
-import { confidenceText, riskHorizons } from '@/lib/risk-text';
+import { confidenceText, distribution, riskHorizons, weekLabel } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { Facts } from './facts';
@@ -44,42 +44,25 @@ export function RiskDetails({ report, line }: { report: RiskReport | undefined; 
   );
 }
 
-/** "95% 1-week VaR", whatever the card's own horizon: the histogram is of weekly returns. */
-function weekLabel(report: RiskReport): Bilingual {
-  const level = confidenceText(report.settings.confidence);
-  return { en: `${level} 1-week VaR`, zh: `${level} 一週風險值` };
-}
-
 function Distribution({ report }: { report: RiskReport }) {
-  const cutoff = report.z * (report.sigma ?? 0);
-  const returns = report.mixReturns;
-  const { bins } = histogram(returns, 24, -cutoff);
-  const beyond = weeksBeyond(returns, cutoff);
-  const expected = Math.round(returns.length * (1 - report.settings.confidence) * 10) / 10;
+  const { cutoff, beyond, weeks, title, facts, info } = distribution(report);
+  const { bins } = histogram(report.mixReturns, 24, -cutoff);
   return (
     <div className="form risk-part">
       <h3>
-        <Bi en={`Where the VaR sits among the last ${returns.length} weeks`} zh={`風險值在過去 ${returns.length} 週報酬中的位置`} />
+        <Bi {...title} />
       </h3>
-      <Facts
-        facts={[
-          { label: { en: 'Weeks beyond the VaR', zh: '損失超過風險值的週數' }, value: `${beyond} / ${returns.length}`, note: { en: `≈ ${expected} expected`, zh: `預期約 ${expected}` }, tone: beyond > expected * 1.5 ? 'watch' : 'ok' },
-          { label: weekLabel(report), value: signedPercent(-cutoff) },
-        ]}
-      />
+      <Facts facts={facts} />
       <Info>
-        <Bi
-          en={`Each bar counts the weeks in which today's mix, held through the last ${returns.length} weeks, gained or lost that much in TWD. In ${beyond} of them (${percent(beyond / returns.length)}) it lost more than the 1-week VaR of ${percent(cutoff)}; at ${confidenceText(report.settings.confidence)}, about ${expected} would. The VaR assumes weekly returns follow a normal curve; real ones have fatter tails, so more weeks beyond the line than that is the usual way it errs.`}
-          zh={`每根長條是今天的持股組合若在過去 ${returns.length} 週一直持有，各週台幣報酬落在該區間的週數。其中有 ${beyond} 週（${percent(beyond / returns.length)}）損失超過 ${percent(cutoff)} 的一週風險值；在 ${confidenceText(report.settings.confidence)} 信賴水準下，預期約 ${expected} 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。`}
-        />
+        <Bi {...info} />
       </Info>
       <ReturnHistogram
         bins={bins}
         cutoff={cutoff}
         cutoffLabel={weekLabel(report)}
         label={{
-          en: `Histogram of today's mix's weekly returns over the last ${returns.length} weeks, with the 1-week VaR at ${signedPercent(-cutoff)}; ${beyond} weeks lost more. The table below lists every bar.`,
-          zh: `今天持股組合過去 ${returns.length} 週週報酬的分布圖，一週風險值位於 ${signedPercent(-cutoff)}；有 ${beyond} 週損失超過。下方表格列出每根長條。`,
+          en: `Histogram of today's mix's weekly returns over the last ${weeks} weeks, with the 1-week VaR at ${signedPercent(-cutoff)}; ${beyond} weeks lost more. The table below lists every bar.`,
+          zh: `今天持股組合過去 ${weeks} 週週報酬的分布圖，一週風險值位於 ${signedPercent(-cutoff)}；有 ${beyond} 週損失超過。下方表格列出每根長條。`,
         }}
       />
       <details>

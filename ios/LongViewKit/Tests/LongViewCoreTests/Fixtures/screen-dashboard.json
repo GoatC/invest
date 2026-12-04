@@ -1,0 +1,720 @@
+{
+  "v": 1,
+  "screen": "dashboard",
+  "path": "/",
+  "at": "2026-01-01T00:00:00.000Z",
+  "shell": {
+    "tab": "/",
+    "top": {
+      "title": null,
+      "statusBar": "dark",
+      "back": false,
+      "actions": [
+        {
+          "key": "account",
+          "symbol": "person.crop.circle",
+          "label": "帳號 Account",
+          "sheet": "/account?sheet=account",
+          "placement": "leading"
+        },
+        {
+          "key": "search",
+          "symbol": "magnifyingglass",
+          "label": "搜尋 Search",
+          "sheet": "/search?sheet=search"
+        },
+        {
+          "key": "notifications",
+          "symbol": "bell",
+          "label": "推播 Notifications"
+        },
+        {
+          "key": "refresh",
+          "symbol": "arrow.clockwise",
+          "label": "更新最新資料 Refresh the latest data"
+        }
+      ],
+      "segments": {
+        "labels": [
+          "本週",
+          "波動警報"
+        ],
+        "current": 0
+      }
+    },
+    "next": null
+  },
+  "body": {
+    "poster": {
+      "date": "2026 年 12 月 3 日 · 週四",
+      "label": "總市值",
+      "a11y": "總市值",
+      "value": {
+        "currency": "NT$",
+        "whole": "2,345,678",
+        "decimals": ".90",
+        "a11y": "NT$2,345,678.90"
+      },
+      "week": {
+        "mark": "▲",
+        "change": "1.23%",
+        "text": "+NT$12,346 · 近 7 天",
+        "tone": "up",
+        "a11y": "▲ 1.23% +NT$12,346 · 近 7 天"
+      },
+      "glow": {
+        "tone": "up",
+        "k": 0.6
+      },
+      "ring": {
+        "step": 2300000
+      },
+      "chart": "poster",
+      "chartA11y": "Rise and fall of both pools since 2026-11-20, now +4.80% 兩個資金池自 2026-11-20 起的漲跌幅，目前 +4.80%"
+    },
+    "rules": {
+      "title": "規則",
+      "a11y": "Rules 規則",
+      "tone": "alert",
+      "count": "2 項需處理",
+      "which": "NVDA · 個股上限 · 戰略現金偏離",
+      "tiles": {
+        "tone": "alert",
+        "items": [
+          {
+            "key": "R1:NVDA",
+            "tone": "alert",
+            "code": null,
+            "title": "NVDA · 個股上限",
+            "a11y": "NVDA · single-stock cap NVDA · 個股上限",
+            "value": "20.0%",
+            "gauge": {
+              "value": 0.2,
+              "limit": 0.05
+            },
+            "chips": [
+              {
+                "label": "上限",
+                "a11y": "Cap",
+                "value": "5%"
+              },
+              {
+                "label": "賣出",
+                "a11y": "Sell",
+                "value": "≈NT$150,000"
+              }
+            ],
+            "link": {
+              "label": "NVDA · 個股上限",
+              "a11y": "NVDA · single-stock cap NVDA · 個股上限",
+              "href": "/holdings#rules-status"
+            }
+          },
+          {
+            "key": "R2",
+            "tone": "ok",
+            "code": null,
+            "title": "衛星部位上限",
+            "a11y": "Satellite cap 衛星部位上限",
+            "value": "20.0%",
+            "gauge": {
+              "value": 0.2,
+              "limit": 0.25,
+              "target": 0.2
+            },
+            "chips": [
+              {
+                "label": "觸發",
+                "a11y": "Trigger",
+                "value": "25%"
+              }
+            ],
+            "link": {
+              "label": "衛星部位上限",
+              "a11y": "Satellite cap 衛星部位上限",
+              "href": "/holdings#rules-status"
+            }
+          },
+          {
+            "key": "F8",
+            "tone": "alert",
+            "code": null,
+            "title": "戰略現金偏離",
+            "a11y": "Strategic cash drift 戰略現金偏離",
+            "value": "−3.1 pp",
+            "gauge": {
+              "value": 0.031,
+              "limit": 0.02
+            },
+            "chips": [
+              {
+                "label": "再平衡門檻",
+                "a11y": "F8 band",
+                "value": "2.0 pp"
+              }
+            ],
+            "link": {
+              "label": "戰略現金偏離",
+              "a11y": "Strategic cash drift 戰略現金偏離",
+              "href": "/allocation"
+            }
+          }
+        ]
+      },
+      "link": {
+        "label": "規則警示與建議",
+        "a11y": "規則警示與建議",
+        "href": "/proposals"
+      }
+    },
+    "risk": {
+      "title": "風險值（整個投資組合）",
+      "a11y": "Value at Risk, whole portfolio 風險值（整個投資組合）",
+      "notice": null,
+      "horizons": [
+        {
+          "key": "1 week",
+          "tab": "1 週",
+          "tabA11y": "1 week 1 週",
+          "label": "95% 一週風險值",
+          "value": "NT$38,000",
+          "share": "（投資組合的 1.9%）",
+          "note": "每 20 週約有 1 週，損失可能超過此金額。",
+          "a11y": "95% 1-week VaR 95% 一週風險值 NT$38,000 （投資組合的 1.9%） 每 20 週約有 1 週，損失可能超過此金額。",
+          "chart": {
+            "chart": "var",
+            "a11y": "2026-11-26 起每日的95% 一週風險值：從 NT$37,000 到 NT$38,700，最高 NT$39,700（2026-12-01）。"
+          },
+          "caption": "近 4 週每日（2026-11-26 起）"
+        },
+        {
+          "key": "1 month",
+          "tab": "1 個月",
+          "tabA11y": "1 month 1 個月",
+          "label": "95% 一個月風險值",
+          "value": "NT$79,073",
+          "share": "（投資組合的 4.0%）",
+          "note": "每 20 個月約有 1 個月，損失可能超過此金額。",
+          "a11y": "95% 1-month VaR 95% 一個月風險值 NT$79,073 （投資組合的 4.0%） 每 20 個月約有 1 個月，損失可能超過此金額。",
+          "chart": {
+            "chart": "var",
+            "a11y": "2026-11-26 起每週的95% 一個月風險值：從 NT$74,911 到 NT$78,449，最高 NT$80,529（2026-12-01）。"
+          },
+          "caption": "近 52 週（2026-11-26 起）"
+        }
+      ],
+      "info": {
+        "text": "週報酬期間 2025-12-05 至 2026-12-04；投資組合（兩個資金池）以最新收盤價計：NT$2,000,000。",
+        "a11y": "週報酬期間 2025-12-05 至 2026-12-04；投資組合（兩個資金池）以最新收盤價計：NT$2,000,000。"
+      },
+      "details": {
+        "summary": "分布圖與組成",
+        "a11y": "Distribution and make-up 分布圖與組成",
+        "beyond": "52 週中 2 週超過風險值",
+        "title": "風險值在過去 52 週報酬中的位置",
+        "facts": [
+          {
+            "label": "損失超過風險值的週數",
+            "value": "2 / 52",
+            "note": "預期約 2.6",
+            "tone": "ok",
+            "a11y": "Weeks beyond the VaR 損失超過風險值的週數 2 / 52 預期約 2.6"
+          },
+          {
+            "label": "95% 一週風險值",
+            "value": "−3.8%",
+            "note": null,
+            "tone": "none",
+            "a11y": "95% 1-week VaR 95% 一週風險值 −3.8%"
+          }
+        ],
+        "info": {
+          "text": "每根長條是今天的持股組合若在過去 52 週一直持有，各週台幣報酬落在該區間的週數。其中有 2 週（3.8%）損失超過 3.8% 的一週風險值；在 95% 信賴水準下，預期約 2.6 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。",
+          "a11y": "每根長條是今天的持股組合若在過去 52 週一直持有，各週台幣報酬落在該區間的週數。其中有 2 週（3.8%）損失超過 3.8% 的一週風險值；在 95% 信賴水準下，預期約 2.6 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。"
+        }
+      }
+    },
+    "watchlist": {
+      "title": "觀察清單",
+      "a11y": "Watchlist 觀察清單",
+      "link": {
+        "label": "估值",
+        "a11y": "Valuation 估值",
+        "href": "/holdings#valuation"
+      },
+      "empty": null,
+      "rows": [
+        {
+          "key": "2330",
+          "ticker": "2330",
+          "href": "/valuation?t=2330",
+          "text": "850.00 TWD 對 900.00 TWD（+5.6%）：距買入區 15.3%、距減碼區 27.1%",
+          "a11y": "850.00 TWD 對 900.00 TWD（+5.6%）：距買入區 15.3%、距減碼區 27.1%",
+          "light": {
+            "text": "綠燈，覆蓋 88%",
+            "a11y": "綠燈，覆蓋 88%",
+            "href": "/red-flags?t=2330",
+            "icon": "✓",
+            "tone": "ok"
+          }
+        },
+        {
+          "key": "2454",
+          "ticker": null,
+          "href": null,
+          "text": "2454：尚無已儲存的估值",
+          "a11y": "2454：尚無已儲存的估值",
+          "light": null
+        }
+      ]
+    },
+    "week": {
+      "title": "下週事件",
+      "a11y": "Coming week 下週事件",
+      "empty": null,
+      "events": [
+        {
+          "key": "2026-12-08US CPI",
+          "when": "2026-12-08 21:30",
+          "text": "美國 CPI",
+          "a11y": "US CPI 美國 CPI"
+        },
+        {
+          "key": "2026-12-10DCA debit",
+          "when": "2026-12-10",
+          "text": "定期定額扣款",
+          "a11y": "DCA debit 定期定額扣款"
+        }
+      ],
+      "dca": null
+    },
+    "donut": {
+      "title": "資產配置（一般資金池）",
+      "a11y": "Allocation, regular pool 資產配置（一般資金池）",
+      "link": {
+        "label": "其他資金池與表格",
+        "a11y": "Other pools and the table 其他資金池與表格",
+        "href": "/allocation"
+      },
+      "empty": null,
+      "chart": {
+        "a11y": "一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。",
+        "lenses": [
+          {
+            "key": "product",
+            "label": "產品類別",
+            "a11y": "Product type 產品類別",
+            "chartA11y": "一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。 · Product type 產品類別",
+            "ringNote": null,
+            "slices": [
+              {
+                "key": "equity_etf",
+                "label": "股票 ETF",
+                "a11y": "Equity ETF 股票 ETF",
+                "line": "equity_etf",
+                "share": "46.7%",
+                "weight": 0.467,
+                "value": "NT$467,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:VT",
+                    "ticker": "VT",
+                    "label": "Vanguard Total World Stock ETF",
+                    "share": "70.9%",
+                    "fraction": 0.708779443254818,
+                    "value": "NT$331,000"
+                  },
+                  {
+                    "key": "regular:0050",
+                    "ticker": "0050",
+                    "label": "元大台灣50",
+                    "share": "29.1%",
+                    "fraction": 0.291220556745182,
+                    "value": "NT$136,000"
+                  }
+                ]
+              },
+              {
+                "key": "bond_etf",
+                "label": "債券 ETF",
+                "a11y": "Bond ETF 債券 ETF",
+                "line": "bond_etf",
+                "share": "21.0%",
+                "weight": 0.21,
+                "value": "NT$210,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:BND",
+                    "ticker": "BND",
+                    "label": "Vanguard Total Bond Market ETF",
+                    "share": "100.0%",
+                    "fraction": 1,
+                    "value": "NT$210,000"
+                  }
+                ]
+              },
+              {
+                "key": "gold",
+                "label": "黃金（ETF 與實體）",
+                "a11y": "Gold (ETF and physical) 黃金（ETF 與實體）",
+                "line": "gold",
+                "share": "7.4%",
+                "weight": 0.074,
+                "value": "NT$74,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:GLD",
+                    "ticker": "GLD",
+                    "label": "SPDR Gold Shares",
+                    "share": "100.0%",
+                    "fraction": 1,
+                    "value": "NT$74,000"
+                  }
+                ]
+              },
+              {
+                "key": "cash_mmf",
+                "label": "現金與貨幣基金",
+                "a11y": "Cash & money-market 現金與貨幣基金",
+                "line": "cash_mmf",
+                "share": "4.9%",
+                "weight": 0.049,
+                "value": "NT$49,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:cash",
+                    "ticker": null,
+                    "label": "台幣活存",
+                    "share": "100.0%",
+                    "fraction": 1,
+                    "value": "NT$49,000"
+                  }
+                ]
+              },
+              {
+                "key": "stock",
+                "label": "個股",
+                "a11y": "Individual stocks 個股",
+                "line": "stock",
+                "share": "20.0%",
+                "weight": 0.2,
+                "value": "NT$200,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:NVDA",
+                    "ticker": "NVDA",
+                    "label": "NVIDIA",
+                    "share": "100.0%",
+                    "fraction": 1,
+                    "value": "NT$200,000"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "country",
+            "label": "上市國家",
+            "a11y": "Listing country 上市國家",
+            "chartA11y": "一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。 · Listing country 上市國家",
+            "ringNote": null,
+            "slices": [
+              {
+                "key": "US",
+                "label": "美國",
+                "a11y": "US 美國",
+                "line": "US",
+                "share": "81.5%",
+                "weight": 0.815,
+                "value": "NT$815,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:VT",
+                    "ticker": "VT",
+                    "label": "Vanguard Total World Stock ETF",
+                    "share": "40.6%",
+                    "fraction": 0.40613496932515336,
+                    "value": "NT$331,000"
+                  },
+                  {
+                    "key": "regular:BND",
+                    "ticker": "BND",
+                    "label": "Vanguard Total Bond Market ETF",
+                    "share": "25.8%",
+                    "fraction": 0.25766871165644173,
+                    "value": "NT$210,000"
+                  },
+                  {
+                    "key": "regular:NVDA",
+                    "ticker": "NVDA",
+                    "label": "NVIDIA",
+                    "share": "24.5%",
+                    "fraction": 0.24539877300613497,
+                    "value": "NT$200,000"
+                  },
+                  {
+                    "key": "regular:GLD",
+                    "ticker": "GLD",
+                    "label": "SPDR Gold Shares",
+                    "share": "9.1%",
+                    "fraction": 0.09079754601226994,
+                    "value": "NT$74,000"
+                  }
+                ]
+              },
+              {
+                "key": "TW",
+                "label": "台灣",
+                "a11y": "Taiwan 台灣",
+                "line": "TW",
+                "share": "13.6%",
+                "weight": 0.136,
+                "value": "NT$136,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:0050",
+                    "ticker": "0050",
+                    "label": "元大台灣50",
+                    "share": "100.0%",
+                    "fraction": 1,
+                    "value": "NT$136,000"
+                  }
+                ]
+              },
+              {
+                "key": "unlisted",
+                "label": "非上市",
+                "a11y": "Not listed 非上市",
+                "line": "unlisted",
+                "share": "4.9%",
+                "weight": 0.049,
+                "value": "NT$49,000",
+                "target": null,
+                "targetWeight": null,
+                "holdings": [
+                  {
+                    "key": "regular:cash",
+                    "ticker": null,
+                    "label": "台幣活存",
+                    "share": "100.0%",
+                    "fraction": 1,
+                    "value": "NT$49,000"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "sleeve",
+            "label": "主動與被動",
+            "a11y": "Active vs passive 主動與被動",
+            "chartA11y": "一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。 · Active vs passive 主動與被動",
+            "ringNote": "外圈為實際比例，內圈為 SAA 目標。",
+            "slices": [
+              {
+                "key": "core",
+                "label": "被動核心",
+                "a11y": "Passive core 被動核心",
+                "line": "core",
+                "share": "80.0%",
+                "weight": 0.8,
+                "value": "NT$800,000",
+                "target": "80.0%",
+                "targetWeight": 0.7999999999999999,
+                "holdings": [
+                  {
+                    "key": "regular:VT",
+                    "ticker": "VT",
+                    "label": "Vanguard Total World Stock ETF",
+                    "share": "41.4%",
+                    "fraction": 0.41375,
+                    "value": "NT$331,000"
+                  },
+                  {
+                    "key": "regular:BND",
+                    "ticker": "BND",
+                    "label": "Vanguard Total Bond Market ETF",
+                    "share": "26.3%",
+                    "fraction": 0.2625,
+                    "value": "NT$210,000"
+                  },
+                  {
+                    "key": "regular:0050",
+                    "ticker": "0050",
+                    "label": "元大台灣50",
+                    "share": "17.0%",
+                    "fraction": 0.17,
+                    "value": "NT$136,000"
+                  },
+                  {
+                    "key": "regular:GLD",
+                    "ticker": "GLD",
+                    "label": "SPDR Gold Shares",
+                    "share": "9.3%",
+                    "fraction": 0.0925,
+                    "value": "NT$74,000"
+                  },
+                  {
+                    "key": "regular:cash",
+                    "ticker": null,
+                    "label": "台幣活存",
+                    "share": "6.1%",
+                    "fraction": 0.06125,
+                    "value": "NT$49,000"
+                  }
+                ]
+              },
+              {
+                "key": "satellite",
+                "label": "主動衛星",
+                "a11y": "Active satellite 主動衛星",
+                "line": "satellite",
+                "share": "20.0%",
+                "weight": 0.2,
+                "value": "NT$200,000",
+                "target": "20.0%",
+                "targetWeight": 0.2,
+                "holdings": [
+                  {
+                    "key": "regular:NVDA",
+                    "ticker": "NVDA",
+                    "label": "NVIDIA",
+                    "share": "100.0%",
+                    "fraction": 1,
+                    "value": "NT$200,000"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "columns": {
+          "actual": "實際",
+          "target": "目標",
+          "value": "市值（台幣）"
+        },
+        "hint": "點選區塊或列 → 持股。",
+        "holdingsEmpty": "目前沒有持有。"
+      }
+    },
+    "windfall": {
+      "title": "大額資金進度",
+      "a11y": "Windfall progress 大額資金進度",
+      "link": {
+        "label": "大額資金",
+        "a11y": "Windfall 大額資金",
+        "href": "/windfall"
+      },
+      "empty": null,
+      "meter": {
+        "fraction": 0.4,
+        "a11y": "Deployed 40.0% 已投入 40.0%"
+      },
+      "facts": [
+        {
+          "label": "已投入",
+          "value": "NT$400,000",
+          "note": "40.0%",
+          "tone": "none",
+          "a11y": "Deployed 已投入 NT$400,000 40.0%"
+        },
+        {
+          "label": "等待中的現金",
+          "value": "NT$600,000",
+          "note": null,
+          "tone": "none",
+          "a11y": "Waiting as cash 等待中的現金 NT$600,000"
+        }
+      ],
+      "plan": {
+        "text": "計畫 2/4 · 依排程進行 · 下一批 2027-03-01",
+        "a11y": "計畫 2/4 · 依排程進行 · 下一批 2027-03-01"
+      }
+    },
+    "plan": {
+      "title": "實際與計畫對照",
+      "a11y": "Actual vs plan 實際與計畫對照",
+      "link": {
+        "label": "複利計算機",
+        "a11y": "Calculator 複利計算機",
+        "href": "/plan#actual-vs-plan"
+      },
+      "empty": null,
+      "facts": [
+        {
+          "label": "實際 2026-11-30",
+          "value": "NT$2,246,000",
+          "note": null,
+          "tone": "none",
+          "a11y": "Actual 2026-11-30 實際 2026-11-30 NT$2,246,000"
+        },
+        {
+          "label": "計畫",
+          "value": "NT$2,120,000",
+          "note": null,
+          "tone": "none",
+          "a11y": "Plan 計畫 NT$2,120,000"
+        },
+        {
+          "label": "差距",
+          "value": "+NT$126,000",
+          "note": "投入 +NT$20,000 · 成長 +NT$106,000",
+          "tone": "ok",
+          "a11y": "Gap 差距 +NT$126,000 投入 +NT$20,000 · 成長 +NT$106,000"
+        }
+      ],
+      "chart": {
+        "chart": "against-plan",
+        "a11y": "每個月底的實際與計畫；複利計算機頁列出每個月。"
+      },
+      "legend": [
+        {
+          "label": "實際",
+          "a11y": "Actual 實際",
+          "line": "actual"
+        },
+        {
+          "label": "計畫",
+          "a11y": "Plan 計畫",
+          "line": "planned"
+        }
+      ]
+    },
+    "updates": {
+      "monteCarlo": {
+        "title": "蒙地卡羅，本月重跑",
+        "text": "第 10 年中位數 NT$8,400,000（今天幣值）；62% 的路徑達成目標。",
+        "a11y": "Monte Carlo, re-run this month 蒙地卡羅，本月重跑 第 10 年中位數 NT$8,400,000（今天幣值）；62% 的路徑達成目標。",
+        "link": {
+          "label": "蒙地卡羅",
+          "a11y": "Monte Carlo 蒙地卡羅",
+          "href": "/monte-carlo"
+        }
+      },
+      "attribution": {
+        "title": "績效歸因，本月更新",
+        "text": "2026-11 相對基準：配置 +0.12%、選擇 −0.08%、交互 +0.01%、匯率 +0.19%。",
+        "a11y": "Attribution, updated this month 績效歸因，本月更新 2026-11 相對基準：配置 +0.12%、選擇 −0.08%、交互 +0.01%、匯率 +0.19%。",
+        "link": {
+          "label": "績效歸因",
+          "a11y": "Attribution 績效歸因",
+          "href": "/attribution"
+        }
+      }
+    }
+  }
+}

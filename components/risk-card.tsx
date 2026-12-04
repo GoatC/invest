@@ -1,34 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { twd } from '@/lib/format';
-import type { Bilingual } from '@/lib/i18n';
 import type { RiskReport, VarPoint } from '@/lib/models/risk';
-import { riskHorizons } from '@/lib/risk-text';
+import { blocker, riskHorizons } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { Info } from './info';
 import { VarFigure } from './risk-charts';
-
-/** Why there is no VaR to show, in the order they are checked. */
-function blocker(report: RiskReport): Bilingual | undefined {
-  if (report.measured.valueTwd <= 0) return { en: 'Nothing priced is held yet, so nothing is at risk.', zh: '目前沒有已計價的持有，因此沒有風險值。' };
-  if (report.missing.length > 0) {
-    const names = report.missing.join(', ');
-    return {
-      en: `The VaR needs ${report.window.weeks} weeks of closes for each proxy, and the closes of ${names} do not reach back that far yet. The nightly job loads them; see Data status.`,
-      zh: `風險值需要每檔代理 ETF ${report.window.weeks} 週的收盤價，${report.missing.join('、')} 的資料還不夠久。每夜排程會載入，請見資料狀態。`,
-    };
-  }
-  const orphans = report.measured.unmeasured.filter((holding) => holding.proxy === null);
-  if (orphans.length > 0) {
-    const names = orphans.map((holding) => holding.ticker ?? holding.label);
-    return {
-      en: `No proxy measures ${names.join(', ')}: its asset class has no benchmark ETF. Set one on Allocation → Edit targets.`,
-      zh: `${names.join('、')} 沒有代理 ETF：所屬資產類別未設定基準 ETF，請到「資產配置 → 修改目標權重」設定。`,
-    };
-  }
-  return undefined;
-}
 
 /**
  * The N4 card: today's VaR of the whole portfolio with its toggle and line (4 weeks daily, or 52 weeks), or why there
