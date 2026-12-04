@@ -135,10 +135,10 @@
 - Produces: `loadDashboardView(supabase: SupabaseClient, today: string): Promise<DashboardView | DataError>`, where `DashboardView` holds every value `app/page.tsx` now computes before its JSX (the allocation data and portfolio, the total, the value line and glow, the milestone, the rule board items and tone, the risk report or its DataError, the workbench and flags, the coming week, the donut split, the windfall plan, the plan rows, the last simulation and attribution). Each section keeps its own DataError as the page does now.
 - The page becomes: `requireSession`, `loadDashboardView`, then the same JSX reading from the view. Nothing it renders changes.
 
-- [ ] **Step 1:** `ios/tests/fidelity.sh measure / dashboard` before the change (Task 4's run counts if nothing changed since).
-- [ ] **Step 2: Move** the loads and derivations into `lib/views/dashboard.ts`; the page reads the view.
-- [ ] **Step 3: Verify** `npm test`, `npm run typecheck`; measure again: every `dump-*.json` equal to Step 1's apart from `at` (`diff` prints nothing else) and the screenshots equal (`swift ios/tests/diff.swift` score 0 on each pair; for a pair over 0, check out Step 1's commit and measure it a second time: a block that also differs between those two runs is the glass's highlight, not a change).
-- [ ] **Step 4: Commit** `Dashboard: one view loader for the page and its screen model`.
+- [x] **Step 1:** `ios/tests/fidelity.sh measure / dashboard` before the change (Task 4's run counts if nothing changed since).
+- [x] **Step 2: Move** the loads and derivations into `lib/views/dashboard.ts`; the page reads the view.
+- [x] **Step 3: Verify** `npm test`, `npm run typecheck`; measure again: every `dump-*.json` equal to Step 1's apart from `at` (`diff` prints nothing else) and the screenshots equal (`swift ios/tests/diff.swift` score 0 on each pair; for a pair over 0, check out Step 1's commit and measure it a second time: a block that also differs between those two runs is the glass's highlight, not a change).
+- [x] **Step 4: Commit** `Dashboard: one view loader for the page and its screen model`.
 
 ### Task 6: R3 The dashboard's screen model [Sonnet]
 
