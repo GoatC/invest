@@ -11,6 +11,7 @@ import type { ComposeOption, ECharts } from 'echarts/core';
 
 import { swiftCharts } from '@/lib/chart-shell';
 import { nativeShape, readouts, type NativeShape, type NativeSpec } from '@/lib/native-chart';
+import { axisPercent } from '@/lib/format';
 import { type Bilingual, zh } from '@/lib/i18n';
 
 import { Bi } from './bi';
@@ -224,11 +225,7 @@ function nativeSpec(chart: Chart, option: Option, colors: Colors): NativeSpec | 
   return { v: 1, ...shape, xTicks, y, readouts: readouts(raw, shape, (index) => String(shape.x.values[index] ?? '')) };
 }
 
-/** Axis ticks: whole percentages where the range allows, e.g. "−5%", "12.5%". */
-export function axisPercent(value: number): string {
-  const text = `${Number((Math.abs(value) * 100).toFixed(2))}%`;
-  return value < 0 ? `−${text}` : text;
-}
+export { axisPercent };
 
 export type Key = { color: string; shape: 'line' | 'rect' | 'dot' };
 

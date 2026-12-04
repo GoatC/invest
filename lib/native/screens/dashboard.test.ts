@@ -65,8 +65,9 @@ describe('the dashboard screen model (R3)', () => {
   it('shows Chinese only: no English word on screen, only tickers and units', () => {
     const strings = displayStrings(body);
     assert.ok(strings.length > 60);
-    // The units the page shows beside figures (pp, in rule chips) stay; tickers are upper case.
-    for (const text of strings) assert.ok(!/[a-z]/.test(text.replace(/\bpp\b/g, '')), `English on screen: ${text}`);
+    // What the page shows beside figures stays: the unit pp in rule chips, the formula's symbols (w_i, wᵀΣw, z, h); tickers are upper case.
+    const symbols = /\bpp\b|w_i|\(Σw\)_i|wᵀΣw|σ_p|√h|\bz\b|\bh\b|\bconfig\b|\bvar\b/g;
+    for (const text of strings) assert.ok(!/[a-z]/.test(text.replace(symbols, '')), `English on screen: ${text}`);
     for (const text of ['總市值', '規則', '風險值（整個投資組合）', '觀察清單', '下週事件', '資產配置（一般資金池）', '大額資金進度', '實際與計畫對照', '蒙地卡羅，本月重跑', '績效歸因，本月更新']) assert.ok(strings.includes(text), text);
   });
 
@@ -93,15 +94,52 @@ describe('the dashboard screen model (R3)', () => {
     assert.equal(risk.horizons[0]?.caption, '近 4 週每日（2026-11-26 起）');
     assert.equal(risk.horizons[1]?.caption, '近 52 週（2026-11-26 起）');
     assert.match(risk.horizons[0]?.a11y ?? '', /^95% 1-week VaR 95% 一週風險值 NT\$38,000/);
-    assert.ok(risk.details && /^\d+ \/ 52$/.test(risk.details.facts[0]?.value ?? ''));
+    assert.ok(/^\d+ \/ 52$/.test(risk.details.distribution?.facts[0]?.value ?? ''));
     assert.equal(risk.details?.summary, '分布圖與組成');
+  });
+
+  it('carries the whole details fold: the histogram as data, every nested fold and the method', () => {
+    const details = shown(body.risk).details;
+    assert.equal(details.beyond, '52 週中 2 週超過風險值');
+    const histogram = details.distribution?.histogram;
+    assert.ok(histogram);
+    assert.equal(histogram.cutoffLabel, '風險值 −3.8%');
+    assert.deepEqual(histogram.legend.map((entry) => [entry.label, entry.shape, entry.line]), [['損失超過風險值', 'rect', 'accent'], ['其他週', 'rect', 'context'], ['95% 一週風險值', 'line', 'text']]);
+    assert.equal(histogram.bins.reduce((sum, bin) => sum + bin.count, 0), 52);
+    assert.deepEqual(histogram.bins[0]?.tip, { title: '−5.80% → −5.30%', value: '1', label: '週，損失超過風險值', a11y: '週，損失超過風險值' });
+    assert.equal(histogram.ticks.length, histogram.bins.length + 1);
+    assert.deepEqual(histogram.ticks[0], { value: histogram.bins[0]?.from, text: '−5.8%' });
+    // The returns table: two columns, no cards; the beyond bins carry the page's note.
+    const returns = details.distribution?.returns;
+    assert.deepEqual([returns?.summary, returns?.content.cards, returns?.content.columns.map((column) => [column.label, column.align])], ['以表格顯示', false, [['週報酬', 'start'], ['週數', 'end']]]);
+    assert.equal(returns?.content.rows.filter((row) => row.cells[0]?.note === '超過風險值').length, histogram.bins.filter((bin) => bin.beyond).length);
+    // The make-up table: five columns, so a card per row; its footer is the portfolio.
+    const inputs = details.inputs;
+    assert.deepEqual([inputs?.table.cards, inputs?.table.columns.map((column) => column.label)], [true, ['代理 ETF', '衡量的持有', '權重', '週波動度（台幣）', '占風險值比例']]);
+    assert.deepEqual(inputs?.table.rows[0]?.cells.map((c) => [c.text, c.align, c.strong, c.small]), [['VT', 'start', true, false], ['VT, NVDA', 'start', false, true], ['62.0%', 'end', false, false], ['2.41%', 'end', false, false], ['78.0%', 'end', false, false]]);
+    assert.deepEqual(inputs?.table.rows[3]?.cells.map((c) => c.text), ['台幣餘額', '台幣活存', '2.5%', '0.00%', '0.0%']);
+    assert.deepEqual(inputs?.table.foot[0]?.cells.map((c) => c.text), ['投資組合', 'NT$2,000,000', '100.0%', '2.31%', '100.0%']);
+    assert.equal(inputs?.standIns?.text, '主題 ETF 自身的收盤價未滿 52 週前，暫以代理 ETF 衡量：NVDA 以 VT 代替。');
+    // Correlations: a null reads as a dash; the corner header is unnamed.
+    const correlations = inputs?.correlations;
+    assert.deepEqual([correlations?.summary, correlations?.content.columns.map((column) => column.label)], ['代理 ETF 週報酬的相關係數', ['', 'VT', '0050', 'BND']]);
+    assert.deepEqual(correlations?.content.rows[1]?.cells.map((c) => c.text), ['0050', '0.62', '1.00', '—']);
+    assert.equal(correlations?.content.cards, true);
+    assert.equal(details.formula?.label, '公式與今天的數值');
+    assert.equal(details.formula?.lines.length, 4);
+    // The weekly table lists the line newest first.
+    assert.deepEqual([details.weekly?.summary, details.weekly?.content.rows[0]?.key, details.weekly?.content.rows[0]?.cells.map((c) => c.text)], ['以表格顯示近 52 週', '2026-12-03', ['2026-12-03', 'NT$37,700', '3.8%']]);
+    assert.equal(details.method.summary, '計算方式');
+    assert.equal(details.method.notes.length, 7);
+    assert.deepEqual(details.method.link, { label: '代理 ETF：基準 ETF', a11y: 'Proxies: benchmark ETFs 代理 ETF：基準 ETF', href: '/allocation/targets' });
   });
 
   it('says why a VaR has no figure, as the card does', () => {
     const nothing = shown(buildDashboard({ ...DEMO_DASHBOARD_VIEW, risk: { ...(DEMO_DASHBOARD_VIEW.risk as { report: never; line: never; recent: never }), report: undefined as never } }).risk);
     assert.equal(nothing.notice?.tone, 'watch');
     assert.deepEqual(nothing.horizons, []);
-    assert.equal(nothing.details, null);
+    assert.deepEqual([nothing.details.beyond, nothing.details.distribution, nothing.details.inputs, nothing.details.formula, nothing.details.weekly], [null, null, null, null, null]);
+    assert.equal(nothing.details.method.summary, '計算方式');
   });
 
   it('gives a section the page shows as Unavailable the page\'s wording', () => {

@@ -30,14 +30,34 @@ import {
 import { percent, twd } from '@/lib/format';
 import { bi, LABELS, LENS, PLAN_SERIES, SLICE, zh, type Bilingual } from '@/lib/i18n';
 import type { Glow } from '@/lib/models/glow';
+import type { RiskReport, VarPoint } from '@/lib/models/risk';
 import { LENSES, type Lens } from '@/lib/models/allocation';
 import { LIGHT_ICON, lightText } from '@/lib/red-flag-text';
-import { blocker, distribution, riskHorizons, sparklineCaption, sparklineSummary } from '@/lib/risk-text';
+import {
+  BEYOND,
+  binRange,
+  binTicks,
+  binTip,
+  blocker,
+  distribution,
+  isBeyond,
+  OTHER,
+  RETURNS_TABLE,
+  riskFormula,
+  riskHorizons,
+  riskInputs,
+  riskMethod,
+  sparklineCaption,
+  sparklineSummary,
+  cutoffText,
+  weekLabel,
+  weeklyTable,
+} from '@/lib/risk-text';
 import type { ShellAction, ShellTop } from '@/lib/shell';
 import { loadDashboardView, type DashboardView } from '@/lib/views/dashboard';
 
 import type { NativeScreenDef } from '../registry';
-import { alertTiles, fact, info, link, say, unavailable, type AlertTilesModel, type FactModel, type InfoModel, type LinkModel, type Section } from './parts';
+import { alertTiles, cell, fact, info, link, say, table, unavailable, type AlertTilesModel, type FactModel, type InfoModel, type LinkModel, type Section, type TableModel } from './parts';
 
 /** A chart the page hands to the shell, by its `data-native-chart` key (components/native-charts.ts). */
 export interface ChartRef {
@@ -87,6 +107,55 @@ export interface VarHorizon {
   caption: string;
 }
 
+/** The VaR histogram, drawn natively from these (the page's own chart is not handed over): bars by bin, the cutoff, the legend and the axis. */
+export interface Histogram {
+  a11y: string;
+  /** The cutoff as a positive share of the value: the line stands at its negative. */
+  cutoff: number;
+  /** The cutoff line's label. */
+  cutoffLabel: string;
+  /** The legend: bars beyond the VaR (accent), other weeks (context), the cutoff line (text). */
+  legend: Array<{ label: string; a11y: string; shape: 'rect' | 'line'; line: 'accent' | 'context' | 'text' }>;
+  bins: Array<{ from: number; to: number; count: number; beyond: boolean; tip: { title: string; value: string; label: string; a11y: string } }>;
+  /** The x axis's labels, at the bins' edges; a chart thins them where they crowd. */
+  ticks: Array<{ value: number; text: string }>;
+}
+
+/** A fold inside the details: its summary line and what opens. */
+export interface Fold<T> {
+  summary: string;
+  a11y: string;
+  content: T;
+}
+
+export interface RiskDetails {
+  summary: string;
+  a11y: string;
+  /** The summary's second part ("52 週中 3 週超過風險值"); null until a VaR is worked out. */
+  beyond: string | null;
+  /** Where the VaR sits among the past weeks; null until a VaR is worked out. */
+  distribution: {
+    title: string;
+    facts: FactModel[];
+    info: InfoModel;
+    histogram: Histogram;
+    returns: Fold<TableModel>;
+  } | null;
+  /** What the VaR is made of; null until a VaR is worked out. */
+  inputs: {
+    title: string;
+    info: InfoModel;
+    table: TableModel;
+    standIns: { text: string; a11y: string } | null;
+    correlations: Fold<TableModel>;
+  } | null;
+  /** The formula with today's numbers, an ⓘ fold with its own name. */
+  formula: { label: string; a11y: string; lines: Array<{ text: string; a11y: string }> } | null;
+  /** The 52-week line as a table; null while it has a single point. */
+  weekly: Fold<TableModel> | null;
+  method: { summary: string; a11y: string; notes: Array<{ text: string; a11y: string }>; link: LinkModel };
+}
+
 export interface RiskCard {
   title: string;
   a11y: string;
@@ -94,8 +163,8 @@ export interface RiskCard {
   notice: { text: string; a11y: string; tone: 'watch' | 'info' } | null;
   horizons: VarHorizon[];
   info: InfoModel | null;
-  /** The fold under the card; null until a VaR is worked out. */
-  details: { summary: string; a11y: string; beyond: string; title: string; facts: FactModel[]; info: InfoModel } | null;
+  /** The fold under the card, as the page's RiskDetails draws it. */
+  details: RiskDetails;
 }
 
 export interface WatchRow {
@@ -256,6 +325,100 @@ function rules(view: DashboardView): RulesCard | null {
   };
 }
 
+const named = (text: Bilingual) => ({ label: zh(text), a11y: bi(text, true) });
+
+function riskDetails(report: RiskReport | undefined, line: readonly VarPoint[]): RiskDetails {
+  const ready = report && report.weekVar !== null && report.sigma !== null && report.measured.exposures.length > 0;
+  const figures = ready ? distribution(report) : null;
+  const inputs = ready ? riskInputs(report) : null;
+  const formula = ready ? riskFormula(report) : null;
+  const weekly = ready && line.length > 1 ? weeklyTable(line) : null;
+  const method = riskMethod(report);
+  const fold = <T>(summary: Bilingual, content: T): Fold<T> => ({ summary: zh(summary), a11y: bi(summary), content });
+  return {
+    summary: '分布圖與組成',
+    a11y: 'Distribution and make-up 分布圖與組成',
+    beyond: figures ? `${figures.weeks} 週中 ${figures.beyond} 週超過風險值` : null,
+    distribution:
+      ready && figures
+        ? {
+            title: zh(figures.title),
+            facts: figures.facts.map(fact),
+            info: info(figures.info),
+            histogram: {
+              a11y: bi(figures.chartLabel),
+              cutoff: figures.cutoff,
+              cutoffLabel: cutoffText(figures.cutoff),
+              legend: [
+                { ...named(BEYOND), shape: 'rect', line: 'accent' },
+                { ...named(OTHER), shape: 'rect', line: 'context' },
+                { ...named(weekLabel(report)), shape: 'line', line: 'text' },
+              ],
+              bins: figures.bins.map((bin) => {
+                const tip = binTip(bin, figures.cutoff);
+                return { from: bin.from, to: bin.to, count: bin.count, beyond: isBeyond(bin, figures.cutoff), tip: { title: tip.title, value: tip.value, label: zh(tip.label), a11y: bi(tip.label) } };
+              }),
+              ticks: binTicks(figures.bins),
+            },
+            returns: fold(
+              RETURNS_TABLE.summary,
+              table(
+                [{ label: RETURNS_TABLE.columns[0]! }, { label: RETURNS_TABLE.columns[1]!, end: true }],
+                figures.bins.map((bin) => ({
+                  key: String(bin.from),
+                  cells: [cell(binRange(bin), { nowrap: true, note: isBeyond(bin, figures.cutoff) ? zh(RETURNS_TABLE.beyond) : null }), cell(String(bin.count), { align: 'end' })],
+                })),
+              ),
+            ),
+          }
+        : null,
+    inputs:
+      ready && inputs
+        ? {
+            title: zh(inputs.title),
+            info: info(inputs.info),
+            table: table(
+              inputs.columns.map((label, index) => ({ label, end: index > 1 })),
+              [
+                ...inputs.rows.map((row) => ({
+                  key: row.proxy,
+                  cells: [cell(row.proxy, { strong: true }), cell(row.names, { small: true }), cell(row.weight, { align: 'end' }), cell(row.sigma, { align: 'end' }), cell(row.share, { align: 'end' })],
+                })),
+                ...(inputs.cash
+                  ? [{ key: 'cash', cells: [cell(zh(inputs.cash.label)), cell(inputs.cash.names, { small: true }), cell(inputs.cash.weight, { align: 'end' }), cell(inputs.cash.sigma, { align: 'end' }), cell(inputs.cash.share, { align: 'end' })] }]
+                  : []),
+              ],
+              [
+                {
+                  key: 'total',
+                  cells: [cell(zh(inputs.total.label), { strong: true }), cell(inputs.total.value, { small: true }), cell(inputs.total.weight, { align: 'end' }), cell(inputs.total.sigma, { align: 'end', strong: true }), cell(inputs.total.share, { align: 'end' })],
+                },
+              ],
+            ),
+            standIns: inputs.standIns ? say(inputs.standIns) : null,
+            correlations: fold(
+              inputs.correlations.summary,
+              table(
+                [{ label: null }, ...inputs.correlations.proxies.map((proxy) => ({ label: { en: proxy, zh: proxy }, end: true }))],
+                inputs.correlations.proxies.map((proxy, i) => ({ key: proxy, cells: [cell(proxy, { strong: true }), ...(inputs.correlations.rows[i] ?? []).map((value) => cell(value, { align: 'end' }))] })),
+              ),
+            ),
+          }
+        : null,
+    formula: formula ? { label: zh(formula.label), a11y: bi(formula.label), lines: formula.lines.map((text) => say(text)) } : null,
+    weekly: weekly
+      ? fold(
+          weekly.summary,
+          table(
+            weekly.columns.map((label, index) => ({ label, end: index > 0 })),
+            weekly.rows.map((row) => ({ key: row.date, cells: [cell(row.date, { nowrap: true }), cell(row.value, { align: 'end' }), cell(row.share, { align: 'end' })] })),
+          ),
+        )
+      : null,
+    method: { summary: zh(method.summary), a11y: bi(method.summary), notes: method.notes.map((note) => say(note)), link: link(method.link.label, method.link.href) },
+  };
+}
+
 function risk(view: DashboardView): Section<RiskCard> {
   if (view.risk instanceof DataError) return unavailable(unavailableText({ en: 'Value at Risk', zh: '風險值' }, view.risk));
   const { report, line, recent } = view.risk;
@@ -293,8 +456,6 @@ function risk(view: DashboardView): Section<RiskCard> {
         };
       })
     : [];
-  const ready = report && report.weekVar !== null && report.sigma !== null && report.measured.exposures.length > 0;
-  const figures = ready ? distribution(report) : null;
   const unpriced = report?.unpriced ?? [];
   return {
     ...TITLE({ en: 'Value at Risk, whole portfolio', zh: '風險值（整個投資組合）' }),
@@ -307,16 +468,7 @@ function risk(view: DashboardView): Section<RiskCard> {
             zh: `週報酬期間 ${report.window.from} 至 ${report.window.to}；投資組合（兩個資金池）以最新收盤價計：${twd(report.measured.valueTwd)}。${unpriced.length > 0 ? ` 尚未計價，暫不列入：${unpriced.map((holding) => holding.ticker ?? holding.label).join('、')}。` : ''}`,
           })
         : null,
-    details: figures
-      ? {
-          summary: '分布圖與組成',
-          a11y: 'Distribution and make-up 分布圖與組成',
-          beyond: `${figures.weeks} 週中 ${figures.beyond} 週超過風險值`,
-          title: zh(figures.title),
-          facts: figures.facts.map(fact),
-          info: info(figures.info),
-        }
-      : null,
+    details: riskDetails(report, line),
   };
 }
 

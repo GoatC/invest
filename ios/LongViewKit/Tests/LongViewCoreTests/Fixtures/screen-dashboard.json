@@ -211,26 +211,1424 @@
         "summary": "分布圖與組成",
         "a11y": "Distribution and make-up 分布圖與組成",
         "beyond": "52 週中 2 週超過風險值",
-        "title": "風險值在過去 52 週報酬中的位置",
-        "facts": [
-          {
-            "label": "損失超過風險值的週數",
-            "value": "2 / 52",
-            "note": "預期約 2.6",
-            "tone": "ok",
-            "a11y": "Weeks beyond the VaR 損失超過風險值的週數 2 / 52 預期約 2.6"
+        "distribution": {
+          "title": "風險值在過去 52 週報酬中的位置",
+          "facts": [
+            {
+              "label": "損失超過風險值的週數",
+              "value": "2 / 52",
+              "note": "預期約 2.6",
+              "tone": "ok",
+              "a11y": "Weeks beyond the VaR 損失超過風險值的週數 2 / 52 預期約 2.6"
+            },
+            {
+              "label": "95% 一週風險值",
+              "value": "−3.8%",
+              "note": null,
+              "tone": "none",
+              "a11y": "95% 1-week VaR 95% 一週風險值 −3.8%"
+            }
+          ],
+          "info": {
+            "text": "每根長條是今天的持股組合若在過去 52 週一直持有，各週台幣報酬落在該區間的週數。其中有 2 週（3.8%）損失超過 3.8% 的一週風險值；在 95% 信賴水準下，預期約 2.6 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。",
+            "a11y": "每根長條是今天的持股組合若在過去 52 週一直持有，各週台幣報酬落在該區間的週數。其中有 2 週（3.8%）損失超過 3.8% 的一週風險值；在 95% 信賴水準下，預期約 2.6 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。"
           },
-          {
-            "label": "95% 一週風險值",
-            "value": "−3.8%",
-            "note": null,
-            "tone": "none",
-            "a11y": "95% 1-week VaR 95% 一週風險值 −3.8%"
+          "histogram": {
+            "a11y": "今天持股組合過去 52 週週報酬的分布圖，一週風險值位於 −3.8%；有 2 週損失超過。下方表格列出每根長條。",
+            "cutoff": 0.0379995,
+            "cutoffLabel": "風險值 −3.8%",
+            "legend": [
+              {
+                "label": "損失超過風險值",
+                "a11y": "Lost more than the VaR 損失超過風險值",
+                "shape": "rect",
+                "line": "accent"
+              },
+              {
+                "label": "其他週",
+                "a11y": "Other weeks 其他週",
+                "shape": "rect",
+                "line": "context"
+              },
+              {
+                "label": "95% 一週風險值",
+                "a11y": "95% 1-week VaR 95% 一週風險值",
+                "shape": "line",
+                "line": "text"
+              }
+            ],
+            "bins": [
+              {
+                "from": -0.0579995,
+                "to": -0.0529995,
+                "count": 1,
+                "beyond": true,
+                "tip": {
+                  "title": "−5.80% → −5.30%",
+                  "value": "1",
+                  "label": "週，損失超過風險值",
+                  "a11y": "週，損失超過風險值"
+                }
+              },
+              {
+                "from": -0.0529995,
+                "to": -0.0479995,
+                "count": 0,
+                "beyond": true,
+                "tip": {
+                  "title": "−5.30% → −4.80%",
+                  "value": "0",
+                  "label": "週，損失超過風險值",
+                  "a11y": "週，損失超過風險值"
+                }
+              },
+              {
+                "from": -0.0479995,
+                "to": -0.0429995,
+                "count": 0,
+                "beyond": true,
+                "tip": {
+                  "title": "−4.80% → −4.30%",
+                  "value": "0",
+                  "label": "週，損失超過風險值",
+                  "a11y": "週，損失超過風險值"
+                }
+              },
+              {
+                "from": -0.0429995,
+                "to": -0.0379995,
+                "count": 1,
+                "beyond": true,
+                "tip": {
+                  "title": "−4.30% → −3.80%",
+                  "value": "1",
+                  "label": "週，損失超過風險值",
+                  "a11y": "週，損失超過風險值"
+                }
+              },
+              {
+                "from": -0.0379995,
+                "to": -0.0329995,
+                "count": 0,
+                "beyond": false,
+                "tip": {
+                  "title": "−3.80% → −3.30%",
+                  "value": "0",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": -0.0329995,
+                "to": -0.0279995,
+                "count": 5,
+                "beyond": false,
+                "tip": {
+                  "title": "−3.30% → −2.80%",
+                  "value": "5",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": -0.0279995,
+                "to": -0.0229995,
+                "count": 6,
+                "beyond": false,
+                "tip": {
+                  "title": "−2.80% → −2.30%",
+                  "value": "6",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": -0.0229995,
+                "to": -0.0179995,
+                "count": 4,
+                "beyond": false,
+                "tip": {
+                  "title": "−2.30% → −1.80%",
+                  "value": "4",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": -0.0179995,
+                "to": -0.0129995,
+                "count": 3,
+                "beyond": false,
+                "tip": {
+                  "title": "−1.80% → −1.30%",
+                  "value": "3",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": -0.0129995,
+                "to": -0.0079995,
+                "count": 2,
+                "beyond": false,
+                "tip": {
+                  "title": "−1.30% → −0.80%",
+                  "value": "2",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": -0.0079995,
+                "to": -0.0029995,
+                "count": 4,
+                "beyond": false,
+                "tip": {
+                  "title": "−0.80% → −0.30%",
+                  "value": "4",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": -0.0029995,
+                "to": 0.0020005,
+                "count": 3,
+                "beyond": false,
+                "tip": {
+                  "title": "−0.30% → +0.20%",
+                  "value": "3",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": 0.0020005,
+                "to": 0.0070005,
+                "count": 3,
+                "beyond": false,
+                "tip": {
+                  "title": "+0.20% → +0.70%",
+                  "value": "3",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": 0.0070005,
+                "to": 0.0120005,
+                "count": 3,
+                "beyond": false,
+                "tip": {
+                  "title": "+0.70% → +1.20%",
+                  "value": "3",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": 0.0120005,
+                "to": 0.0170005,
+                "count": 3,
+                "beyond": false,
+                "tip": {
+                  "title": "+1.20% → +1.70%",
+                  "value": "3",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": 0.0170005,
+                "to": 0.0220005,
+                "count": 2,
+                "beyond": false,
+                "tip": {
+                  "title": "+1.70% → +2.20%",
+                  "value": "2",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": 0.0220005,
+                "to": 0.0270005,
+                "count": 6,
+                "beyond": false,
+                "tip": {
+                  "title": "+2.20% → +2.70%",
+                  "value": "6",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              },
+              {
+                "from": 0.0270005,
+                "to": 0.0320005,
+                "count": 6,
+                "beyond": false,
+                "tip": {
+                  "title": "+2.70% → +3.20%",
+                  "value": "6",
+                  "label": "週",
+                  "a11y": "weeks 週"
+                }
+              }
+            ],
+            "ticks": [
+              {
+                "value": -0.0579995,
+                "text": "−5.8%"
+              },
+              {
+                "value": -0.0529995,
+                "text": "−5.3%"
+              },
+              {
+                "value": -0.0479995,
+                "text": "−4.8%"
+              },
+              {
+                "value": -0.0429995,
+                "text": "−4.3%"
+              },
+              {
+                "value": -0.0379995,
+                "text": "−3.8%"
+              },
+              {
+                "value": -0.0329995,
+                "text": "−3.3%"
+              },
+              {
+                "value": -0.0279995,
+                "text": "−2.8%"
+              },
+              {
+                "value": -0.0229995,
+                "text": "−2.3%"
+              },
+              {
+                "value": -0.0179995,
+                "text": "−1.8%"
+              },
+              {
+                "value": -0.0129995,
+                "text": "−1.3%"
+              },
+              {
+                "value": -0.0079995,
+                "text": "−0.8%"
+              },
+              {
+                "value": -0.0029995,
+                "text": "−0.3%"
+              },
+              {
+                "value": 0.0020005,
+                "text": "0.2%"
+              },
+              {
+                "value": 0.0070005,
+                "text": "0.7%"
+              },
+              {
+                "value": 0.0120005,
+                "text": "1.2%"
+              },
+              {
+                "value": 0.0170005,
+                "text": "1.7%"
+              },
+              {
+                "value": 0.0220005,
+                "text": "2.2%"
+              },
+              {
+                "value": 0.0270005,
+                "text": "2.7%"
+              },
+              {
+                "value": 0.0320005,
+                "text": "3.2%"
+              }
+            ]
+          },
+          "returns": {
+            "summary": "以表格顯示",
+            "a11y": "Show as a table 以表格顯示",
+            "content": {
+              "columns": [
+                {
+                  "label": "週報酬",
+                  "a11y": "Weekly return 週報酬",
+                  "align": "start"
+                },
+                {
+                  "label": "週數",
+                  "a11y": "Weeks 週數",
+                  "align": "end"
+                }
+              ],
+              "rows": [
+                {
+                  "key": "-0.0579995",
+                  "cells": [
+                    {
+                      "text": "−5.80% → −5.30%",
+                      "note": "超過風險值",
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "1",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0529995",
+                  "cells": [
+                    {
+                      "text": "−5.30% → −4.80%",
+                      "note": "超過風險值",
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "0",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0479995",
+                  "cells": [
+                    {
+                      "text": "−4.80% → −4.30%",
+                      "note": "超過風險值",
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "0",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0429995",
+                  "cells": [
+                    {
+                      "text": "−4.30% → −3.80%",
+                      "note": "超過風險值",
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "1",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0379995",
+                  "cells": [
+                    {
+                      "text": "−3.80% → −3.30%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "0",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0329995",
+                  "cells": [
+                    {
+                      "text": "−3.30% → −2.80%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "5",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0279995",
+                  "cells": [
+                    {
+                      "text": "−2.80% → −2.30%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "6",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0229995",
+                  "cells": [
+                    {
+                      "text": "−2.30% → −1.80%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "4",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0179995",
+                  "cells": [
+                    {
+                      "text": "−1.80% → −1.30%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "3",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0129995",
+                  "cells": [
+                    {
+                      "text": "−1.30% → −0.80%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "2",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0079995",
+                  "cells": [
+                    {
+                      "text": "−0.80% → −0.30%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "4",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "-0.0029995",
+                  "cells": [
+                    {
+                      "text": "−0.30% → +0.20%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "3",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "0.0020005",
+                  "cells": [
+                    {
+                      "text": "+0.20% → +0.70%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "3",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "0.0070005",
+                  "cells": [
+                    {
+                      "text": "+0.70% → +1.20%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "3",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "0.0120005",
+                  "cells": [
+                    {
+                      "text": "+1.20% → +1.70%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "3",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "0.0170005",
+                  "cells": [
+                    {
+                      "text": "+1.70% → +2.20%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "2",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "0.0220005",
+                  "cells": [
+                    {
+                      "text": "+2.20% → +2.70%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "6",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "0.0270005",
+                  "cells": [
+                    {
+                      "text": "+2.70% → +3.20%",
+                      "note": null,
+                      "align": "start",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": true
+                    },
+                    {
+                      "text": "6",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                }
+              ],
+              "foot": [],
+              "cards": false
+            }
           }
-        ],
-        "info": {
-          "text": "每根長條是今天的持股組合若在過去 52 週一直持有，各週台幣報酬落在該區間的週數。其中有 2 週（3.8%）損失超過 3.8% 的一週風險值；在 95% 信賴水準下，預期約 2.6 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。",
-          "a11y": "每根長條是今天的持股組合若在過去 52 週一直持有，各週台幣報酬落在該區間的週數。其中有 2 週（3.8%）損失超過 3.8% 的一週風險值；在 95% 信賴水準下，預期約 2.6 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。"
+        },
+        "inputs": {
+          "title": "風險值的組成",
+          "info": {
+            "text": "權重＝各代理 ETF 衡量的市值 ÷ 投資組合。占風險值比例＝它對組合變異數的貢獻 w_i (Σw)_i ÷ wᵀΣw；各比例合計 100%，與其他資產反向變動的代理 ETF 可能為負值。",
+            "a11y": "權重＝各代理 ETF 衡量的市值 ÷ 投資組合。占風險值比例＝它對組合變異數的貢獻 w_i (Σw)_i ÷ wᵀΣw；各比例合計 100%，與其他資產反向變動的代理 ETF 可能為負值。"
+          },
+          "table": {
+            "columns": [
+              {
+                "label": "代理 ETF",
+                "a11y": "Proxy 代理 ETF",
+                "align": "start"
+              },
+              {
+                "label": "衡量的持有",
+                "a11y": "Measures 衡量的持有",
+                "align": "start"
+              },
+              {
+                "label": "權重",
+                "a11y": "Weight 權重",
+                "align": "end"
+              },
+              {
+                "label": "週波動度（台幣）",
+                "a11y": "Weekly σ (TWD) 週波動度（台幣）",
+                "align": "end"
+              },
+              {
+                "label": "占風險值比例",
+                "a11y": "Share of the VaR 占風險值比例",
+                "align": "end"
+              }
+            ],
+            "rows": [
+              {
+                "key": "VT",
+                "cells": [
+                  {
+                    "text": "VT",
+                    "note": null,
+                    "align": "start",
+                    "strong": true,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "VT, NVDA",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": true,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "62.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "2.41%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "78.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "0050",
+                "cells": [
+                  {
+                    "text": "0050",
+                    "note": null,
+                    "align": "start",
+                    "strong": true,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "0050",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": true,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "20.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "2.63%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "19.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "BND",
+                "cells": [
+                  {
+                    "text": "BND",
+                    "note": null,
+                    "align": "start",
+                    "strong": true,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "BND",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": true,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "15.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "0.52%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "3.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "cash",
+                "cells": [
+                  {
+                    "text": "台幣餘額",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "台幣活存",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": true,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "2.5%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "0.00%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "0.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              }
+            ],
+            "foot": [
+              {
+                "key": "total",
+                "cells": [
+                  {
+                    "text": "投資組合",
+                    "note": null,
+                    "align": "start",
+                    "strong": true,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "NT$2,000,000",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": true,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "100.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "2.31%",
+                    "note": null,
+                    "align": "end",
+                    "strong": true,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "100.0%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              }
+            ],
+            "cards": true
+          },
+          "standIns": {
+            "text": "主題 ETF 自身的收盤價未滿 52 週前，暫以代理 ETF 衡量：NVDA 以 VT 代替。",
+            "a11y": "主題 ETF 自身的收盤價未滿 52 週前，暫以代理 ETF 衡量：NVDA 以 VT 代替。"
+          },
+          "correlations": {
+            "summary": "代理 ETF 週報酬的相關係數",
+            "a11y": "代理 ETF 週報酬的相關係數",
+            "content": {
+              "columns": [
+                {
+                  "label": "",
+                  "a11y": "",
+                  "align": "start"
+                },
+                {
+                  "label": "VT",
+                  "a11y": "VT",
+                  "align": "end"
+                },
+                {
+                  "label": "0050",
+                  "a11y": "0050",
+                  "align": "end"
+                },
+                {
+                  "label": "BND",
+                  "a11y": "BND",
+                  "align": "end"
+                }
+              ],
+              "rows": [
+                {
+                  "key": "VT",
+                  "cells": [
+                    {
+                      "text": "VT",
+                      "note": null,
+                      "align": "start",
+                      "strong": true,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "1.00",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "0.62",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "0.11",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "0050",
+                  "cells": [
+                    {
+                      "text": "0050",
+                      "note": null,
+                      "align": "start",
+                      "strong": true,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "0.62",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "1.00",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "—",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                },
+                {
+                  "key": "BND",
+                  "cells": [
+                    {
+                      "text": "BND",
+                      "note": null,
+                      "align": "start",
+                      "strong": true,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "0.11",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "—",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    },
+                    {
+                      "text": "1.00",
+                      "note": null,
+                      "align": "end",
+                      "strong": false,
+                      "small": false,
+                      "nowrap": false
+                    }
+                  ]
+                }
+              ],
+              "foot": [],
+              "cards": true
+            }
+          }
+        },
+        "formula": {
+          "label": "公式與今天的數值",
+          "a11y": "The formula with today's numbers 公式與今天的數值",
+          "lines": [
+            {
+              "text": "σ_p = √(wᵀΣw) = 每週 2.31%：上表權重搭配代理 ETF 52 週週報酬的共變異數矩陣 Σ。",
+              "a11y": "σ_p = √(wᵀΣw) = 每週 2.31%：上表權重搭配代理 ETF 52 週週報酬的共變異數矩陣 Σ。"
+            },
+            {
+              "text": "95% 一週風險值 = z × σ_p × √h × V = 1.645 × 2.31% × √1 × NT$2,000,000 = NT$38,000。",
+              "a11y": "95% 一週風險值 = z × σ_p × √h × V = 1.645 × 2.31% × √1 × NT$2,000,000 = NT$38,000。"
+            },
+            {
+              "text": "95% 一個月風險值：一週風險值 × √4.33（一個月的週數）= NT$79,073。",
+              "a11y": "95% 一個月風險值：一週風險值 × √4.33（一個月的週數）= NT$79,073。"
+            },
+            {
+              "text": "z = 1.645：95% 單尾的標準常態分位數，依 z 表取到小數第三位。",
+              "a11y": "z = 1.645：95% 單尾的標準常態分位數，依 z 表取到小數第三位。"
+            }
+          ]
+        },
+        "weekly": {
+          "summary": "以表格顯示近 52 週",
+          "a11y": "以表格顯示近 52 週",
+          "content": {
+            "columns": [
+              {
+                "label": "日期",
+                "a11y": "Date 日期",
+                "align": "start"
+              },
+              {
+                "label": "一週風險值",
+                "a11y": "1-week VaR 一週風險值",
+                "align": "end"
+              },
+              {
+                "label": "占投資組合",
+                "a11y": "Share of the portfolio 占投資組合",
+                "align": "end"
+              }
+            ],
+            "rows": [
+              {
+                "key": "2026-12-03",
+                "cells": [
+                  {
+                    "text": "2026-12-03",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": true
+                  },
+                  {
+                    "text": "NT$37,700",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "3.8%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "2026-12-02",
+                "cells": [
+                  {
+                    "text": "2026-12-02",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": true
+                  },
+                  {
+                    "text": "NT$38,200",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "3.8%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "2026-12-01",
+                "cells": [
+                  {
+                    "text": "2026-12-01",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": true
+                  },
+                  {
+                    "text": "NT$38,700",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "3.9%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "2026-11-30",
+                "cells": [
+                  {
+                    "text": "2026-11-30",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": true
+                  },
+                  {
+                    "text": "NT$35,000",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "3.5%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "2026-11-27",
+                "cells": [
+                  {
+                    "text": "2026-11-27",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": true
+                  },
+                  {
+                    "text": "NT$35,500",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "3.5%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              },
+              {
+                "key": "2026-11-26",
+                "cells": [
+                  {
+                    "text": "2026-11-26",
+                    "note": null,
+                    "align": "start",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": true
+                  },
+                  {
+                    "text": "NT$36,000",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  },
+                  {
+                    "text": "3.6%",
+                    "note": null,
+                    "align": "end",
+                    "strong": false,
+                    "small": false,
+                    "nowrap": false
+                  }
+                ]
+              }
+            ],
+            "foot": [],
+            "cards": false
+          }
+        },
+        "method": {
+          "summary": "計算方式",
+          "a11y": "How these are worked out 計算方式",
+          "notes": [
+            {
+              "text": "參數法（變異數–共變異數法）風險值：假設週報酬呈常態分布，因此每 20 週約有 1 週會超過的損失為 1.645 個標準差。信賴水準、期間、一個月的週數與歷史年數存在 config 表的 var，不寫在程式中。",
+              "a11y": "參數法（變異數–共變異數法）風險值：假設週報酬呈常態分布，因此每 20 週約有 1 週會超過的損失為 1.645 個標準差。信賴水準、期間、一個月的週數與歷史年數存在 config 表的 var，不寫在程式中。"
+            },
+            {
+              "text": "Σ 為各代理 ETF 最近 52 週週報酬的樣本共變異數：以週五收盤價計算（週五休市則取前一個收盤價），股利再投入，並以每個週五的臺灣銀行匯率換算台幣，因此匯率變動也計入。",
+              "a11y": "Σ 為各代理 ETF 最近 52 週週報酬的樣本共變異數：以週五收盤價計算（週五休市則取前一個收盤價），股利再投入，並以每個週五的臺灣銀行匯率換算台幣，因此匯率變動也計入。"
+            },
+            {
+              "text": "每檔持股以所屬資產類別的代理 ETF 衡量，即「資產配置 → 修改目標權重」中的基準 ETF：VT、0050、BNDW、GLDM（金價）、BIL、VOO。主題 ETF 有完整期間的自身價格後改用自身價格，在此之前用 VT。刻意不計個別股票自身的風險，因此集中的衛星部位看起來會比實際低。",
+              "a11y": "每檔持股以所屬資產類別的代理 ETF 衡量，即「資產配置 → 修改目標權重」中的基準 ETF：VT、0050、BNDW、GLDM（金價）、BIL、VOO。主題 ETF 有完整期間的自身價格後改用自身價格，在此之前用 VT。刻意不計個別股票自身的風險，因此集中的衛星部位看起來會比實際低。"
+            },
+            {
+              "text": "台幣餘額（活存，或以餘額登錄的貨幣基金）以台幣計價不會波動：計入投資組合市值，但不增加風險。以上市 ETF 持有的戰略現金（例如 BIL）則以其台幣價格衡量，包含美元匯率的變動。",
+              "a11y": "台幣餘額（活存，或以餘額登錄的貨幣基金）以台幣計價不會波動：計入投資組合市值，但不增加風險。以上市 ETF 持有的戰略現金（例如 BIL）則以其台幣價格衡量，包含美元匯率的變動。"
+            },
+            {
+              "text": "投資組合包含兩個資金池，估值方式與持倉頁相同；尚未計價的持有暫不列入。一個月以 4.33 週計，風險隨時間的平方根增加。",
+              "a11y": "投資組合包含兩個資金池，估值方式與持倉頁相同；尚未計價的持有暫不列入。一個月以 4.33 週計，風險隨時間的平方根增加。"
+            },
+            {
+              "text": "今天的數值在開啟頁面時直接計算，新增交易後立即反映。每夜排程會把每一天的一週風險值與淨值快照一起存下；近 52 週的線取自這些紀錄，每週一點。",
+              "a11y": "今天的數值在開啟頁面時直接計算，新增交易後立即反映。每夜排程會把每一天的一週風險值與淨值快照一起存下；近 52 週的線取自這些紀錄，每週一點。"
+            },
+            {
+              "text": "這只是參考指標，不是保證：不利的一週損失可能超過風險值，平均每 20 週約有 1 週如此。分布圖顯示今天的持股組合過去發生的次數。",
+              "a11y": "這只是參考指標，不是保證：不利的一週損失可能超過風險值，平均每 20 週約有 1 週如此。分布圖顯示今天的持股組合過去發生的次數。"
+            }
+          ],
+          "link": {
+            "label": "代理 ETF：基準 ETF",
+            "a11y": "Proxies: benchmark ETFs 代理 ETF：基準 ETF",
+            "href": "/allocation/targets"
+          }
         }
       }
     },

@@ -11,13 +11,13 @@
 import type { BarSeriesOption, LineSeriesOption, ScatterSeriesOption } from 'echarts/charts';
 import { useEffect, useRef, useState } from 'react';
 
-import { percent, signedPercent, twd } from '@/lib/format';
+import { percent, twd } from '@/lib/format';
 import { bi, type Bilingual } from '@/lib/i18n';
 import type { Bin, VarPoint } from '@/lib/models/risk';
-import { sparklineCaption, sparklineSummary, type Horizon } from '@/lib/risk-text';
+import { BEYOND, binTip, cutoffText, isBeyond, OTHER, sparklineCaption, sparklineSummary, type Horizon } from '@/lib/risk-text';
 
 import { Bi } from './bi';
-import { chartText, axisPercent, dataIndex, Legend, mount, tooltip, tooltipStyle, type Colors, type Option } from './echarts';
+import { axisPercent, dataIndex, Legend, mount, tooltip, tooltipStyle, type Colors, type Option } from './echarts';
 
 // ---------------------------------------------------------------------------
 // The figure: VaR, share of the portfolio, toggle, 52-week line
@@ -125,11 +125,7 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
 // Where the VaR sits among the weekly returns
 // ---------------------------------------------------------------------------
 
-const BEYOND: Bilingual = { en: 'Lost more than the VaR', zh: '損失超過風險值' };
-const OTHER: Bilingual = { en: 'Other weeks', zh: '其他週' };
-
 function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): Option {
-  const isBeyond = (bin: Bin) => bin.to <= -cutoff + 1e-12;
   const bars: BarSeriesOption = {
     type: 'bar',
     // A histogram's bins touch, as the returns run on; the 1px edge in the surface colour leaves
@@ -139,7 +135,7 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
     emphasis: { itemStyle: { opacity: 0.8 } },
     data: bins.map((bin) => ({
       value: [(bin.from + bin.to) / 2, bin.count],
-      itemStyle: { color: isBeyond(bin) ? colors.slots[0] : colors.context, borderRadius: [4, 4, 0, 0] },
+      itemStyle: { color: isBeyond(bin, cutoff) ? colors.slots[0] : colors.context, borderRadius: [4, 4, 0, 0] },
     })),
     markLine: {
       silent: true,
@@ -147,7 +143,7 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
       animation: false,
       lineStyle: { color: colors.ink, width: 2, type: 'solid' },
       // Short beside the line; the legend names it in full.
-      label: { show: true, position: 'end', color: colors.ink, fontFamily: colors.font, fontSize: 12, formatter: `${chartText({ en: 'VaR', zh: '風險值' })} ${signedPercent(-cutoff)}` },
+      label: { show: true, position: 'end', color: colors.ink, fontFamily: colors.font, fontSize: 12, formatter: cutoffText(cutoff) },
       data: [{ xAxis: -cutoff }],
     },
   };
@@ -161,14 +157,8 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
       formatter: (params) => {
         const bin = bins[dataIndex(params) ?? -1];
         if (!bin) return '';
-        const weeks = { en: bin.count === 1 ? 'week' : 'weeks', zh: '週' };
-        return tooltip(`${signedPercent(bin.from, 2)} → ${signedPercent(bin.to, 2)}`, [
-          {
-            value: String(bin.count),
-            label: isBeyond(bin) ? { en: `${weeks.en}, ${BEYOND.en.toLowerCase()}`, zh: `${weeks.zh}，${BEYOND.zh}` } : weeks,
-            key: { color: isBeyond(bin) ? colors.slots[0] : colors.context, shape: 'rect' },
-          },
-        ]);
+        const tip = binTip(bin, cutoff);
+        return tooltip(tip.title, [{ value: tip.value, label: tip.label, key: { color: isBeyond(bin, cutoff) ? colors.slots[0] : colors.context, shape: 'rect' } }]);
       },
     },
     xAxis: {

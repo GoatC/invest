@@ -1,5 +1,5 @@
 /** Keys whose strings never show on screen: VoiceOver names (`a11y`, `tabA11y`…) and identifiers (lib/native/contract.ts). */
-const NOT_SHOWN = new Set(['a11y', 'id', 'key', 'href', 'symbol', 'tone', 'kind', 'line', 'chart']);
+const NOT_SHOWN = new Set(['a11y', 'id', 'key', 'href', 'symbol', 'tone', 'kind', 'line', 'chart', 'align', 'shape']);
 
 /**
  * Every word a screen model puts on screen, once each, in order: the parity check (gate F4) finds

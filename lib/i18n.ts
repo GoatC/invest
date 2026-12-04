@@ -52,6 +52,9 @@ export function bi(text: Bilingual, label = false): string {
   return mode === 'zh' ? text.zh : `${text.en} ${text.zh}`;
 }
 
+/** The fold that lists a page's method notes (components/info.tsx MethodDetails). */
+export const METHOD_LABEL: Bilingual = { en: 'How these are worked out', zh: '計算方式' };
+
 export const LABELS = {
   appName: { en: 'Long-View Invest', zh: '長期投資' },
   holdings: { en: 'Holdings', zh: '持倉' },

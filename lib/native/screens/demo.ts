@@ -39,7 +39,26 @@ const report = {
   sigma: 0.0231,
   weekVar: 38_000,
   window: { from: '2025-12-05', to: '2026-12-04', weeks: 52 },
-  measured: { valueTwd: 2_000_000, unmeasured: [], exposures: [{ proxy: 'VT', holdings: [] }], cash: { valueTwd: 0, holdings: [] } },
+  measured: {
+    valueTwd: 2_000_000,
+    unmeasured: [],
+    exposures: [
+      { proxy: 'VT', holdings: [{ ticker: 'VT', label: 'Vanguard Total World Stock ETF', standIn: false }, { ticker: 'NVDA', label: 'NVIDIA', standIn: true }] },
+      { proxy: '0050', holdings: [{ ticker: '0050', label: '元大台灣50', standIn: false }] },
+      { proxy: 'BND', holdings: [{ ticker: 'BND', label: 'Vanguard Total Bond Market ETF', standIn: false }] },
+    ],
+    cash: { valueTwd: 49_000, holdings: [{ ticker: null, label: '台幣活存', standIn: false }] },
+  },
+  proxies: [
+    { proxy: 'VT', weight: 0.62, weeklySigma: 0.0241, share: 0.78 },
+    { proxy: '0050', weight: 0.2, weeklySigma: 0.0263, share: 0.19 },
+    { proxy: 'BND', weight: 0.15, weeklySigma: 0.0052, share: 0.03 },
+  ],
+  correlations: [
+    [1, 0.62, 0.11],
+    [0.62, 1, null],
+    [0.11, null, 1],
+  ],
   unpriced: [],
   missing: [],
   mixReturns: MIX,

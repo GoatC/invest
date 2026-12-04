@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { Bilingual } from '@/lib/i18n';
+import { METHOD_LABEL, type Bilingual } from '@/lib/i18n';
 
 import { Bi } from './bi';
 
@@ -19,14 +19,12 @@ export function Info({ children, label = HOW, id }: { children: ReactNode; label
   );
 }
 
-const METHOD: Bilingual = { en: 'How these are worked out', zh: '計算方式' };
-
 /** A page's method notes, folded: one line each (PRD principle 6 keeps them out of sight until asked for). */
 export function MethodDetails({ notes }: { notes: readonly Bilingual[] }) {
   return (
     <details>
       <summary>
-        <Bi {...METHOD} />
+        <Bi {...METHOD_LABEL} />
       </summary>
       <ul>
         {notes.map((note) => (

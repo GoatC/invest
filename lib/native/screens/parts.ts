@@ -98,3 +98,51 @@ export function fact(entry: { label: Bilingual; value: string; note?: Bilingual;
     a11y: `${bi(entry.label, true)} ${entry.value}${entry.note ? ` ${bi(entry.note)}` : ''}`,
   };
 }
+
+/** One cell of a table, with the styling the page's cell has: `end` is its `num` class, `strong` a <strong> or <th>, `small` its `small` class. */
+export interface TableCell {
+  text: string;
+  /** A muted small note after the text on the same line (the returns table's 超過風險值). */
+  note: string | null;
+  align: 'start' | 'end';
+  strong: boolean;
+  small: boolean;
+  nowrap: boolean;
+}
+
+export interface TableColumn {
+  label: string;
+  a11y: string;
+  align: 'start' | 'end';
+}
+
+export interface TableRow {
+  key: string;
+  cells: TableCell[];
+}
+
+/**
+ * A table of the page. `cards`: more than three columns, which a phone shows as a card per row (globals.css
+ * "Row cards"): the first cell is the card's title, every other cell sits under its column's `label`; the
+ * head is then hidden. `foot` rows are the page's <tfoot>, drawn after the rows the same way.
+ */
+export interface TableModel {
+  columns: TableColumn[];
+  rows: TableRow[];
+  foot: TableRow[];
+  cards: boolean;
+}
+
+export const cell = (text: string, style: Partial<Omit<TableCell, 'text'>> = {}): TableCell => ({ text, note: null, align: 'start', strong: false, small: false, nowrap: false, ...style });
+
+/** A column named by a bilingual label (or unnamed, as the correlations' corner), `end` for the page's `num` columns. */
+export type ColumnSpec = { label: Bilingual | null; end?: boolean };
+
+export function table(columns: readonly ColumnSpec[], rows: readonly TableRow[], foot: readonly TableRow[] = []): TableModel {
+  return {
+    columns: columns.map((column) => ({ label: column.label ? zh(column.label) : '', a11y: column.label ? bi(column.label, true) : '', align: column.end ? ('end' as const) : ('start' as const) })),
+    rows: [...rows],
+    foot: [...foot],
+    cards: columns.length > 3,
+  };
+}
