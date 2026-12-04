@@ -1,6 +1,8 @@
 /**
- * The VaR histogram's axis labels, read from ECharts' own scale: the labels the web chart
- * (components/risk-charts.tsx) prints for the same bins, so the native chart draws no tick of its own.
+ * The VaR histogram's axis ticks and labels, read from ECharts' own scale: the values and the labels the web
+ * chart (components/risk-charts.tsx) works out for the same bins, so the native chart draws no tick of its own.
+ * ECharts may then hide some of them where they crowd (`hideOverlap`, at a narrow width): that is layout, which the
+ * native chart does the same way at its own width.
  * The scale is worked out from the axes the page sets (lib/risk-text.ts histogramAxes) and the bars' data,
  * with no renderer: the tick values depend on the data's range alone, not on the chart's size.
  */

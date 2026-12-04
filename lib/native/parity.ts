@@ -13,7 +13,8 @@ export function displayStrings(value: unknown): string[] {
   const walk = (node: unknown) => {
     if (typeof node === 'string') found.add(node);
     else if (Array.isArray(node)) node.forEach(walk);
-    else if (node && typeof node === 'object') for (const [key, child] of Object.entries(node)) if (!NOT_SHOWN.has(key)) walk(child);
+    // Only a string under a skipped key is skipped: an object there (a handed-over chart) is still walked.
+    else if (node && typeof node === 'object') for (const [key, child] of Object.entries(node)) if (!(NOT_SHOWN.has(key) && typeof child === 'string')) walk(child);
   };
   walk(value);
   return [...found];

@@ -12,6 +12,7 @@ import type { WindfallPlanRecord } from './data/windfall';
 import { addDays } from './dates';
 import { money, percent, signedPercent, signedTwd, twd } from './format';
 import { LABELS, PLAN_SERIES, type Bilingual } from './i18n';
+import { lightText } from './red-flag-text';
 import { marginOfSafety, zoneOf } from './models/intrinsic';
 import type { Glow } from './models/glow';
 import { gap, type PlanRow } from './models/projection';
@@ -144,6 +145,22 @@ export function windfallFacts({ total, waiting, deployed }: { total: number; wai
     { label: { en: 'Deployed', zh: '已投入' }, value: twd(deployed), note: { en: percent(deployed / total), zh: percent(deployed / total) } },
     { label: { en: 'Waiting as cash', zh: '等待中的現金' }, value: twd(waiting) },
   ];
+}
+
+/** The windfall meter: how much of the pool is invested, a share kept between 0 and 1 (its bar's width), and its accessible name. */
+export function windfallMeter({ total, deployed }: { total: number; deployed: number }): { fraction: number; a11y: string } {
+  const share = percent(deployed / total);
+  return { fraction: Math.max(0, Math.min(1, deployed / total)), a11y: `Deployed ${share} 已投入 ${share}` };
+}
+
+/** A watched stock's red-flag light in words: its colour and how much of the checks it covers. */
+export function watchLight(assessment: { light: Parameters<typeof lightText>[0]; coverage: number }): Bilingual {
+  return { en: `${lightText(assessment.light).en}, ${Math.round(assessment.coverage)}% covered`, zh: `${lightText(assessment.light).zh}，覆蓋 ${Math.round(assessment.coverage)}%` };
+}
+
+/** A coming-week event's date, with its time after a space when it has one. */
+export function eventWhen(event: { date: string; time?: string }): string {
+  return `${event.date}${event.time ? ` ${event.time}` : ''}`;
 }
 
 /** The tranche plan in one line: how far along, on schedule or accelerated, and the next date. */

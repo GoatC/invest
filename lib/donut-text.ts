@@ -2,9 +2,9 @@
  * The allocation donut's words (components/allocation-charts.tsx), shared with the dashboard's screen
  * model (lib/native/screens/dashboard.ts) so the page and the native screen print the same.
  */
-import { percent } from './format';
+import { percent, twd } from './format';
 import { bi, LENS, SLICE, type Bilingual } from './i18n';
-import type { Lens, Slice } from './models/allocation';
+import type { Lens, Slice, SliceHolding } from './models/allocation';
 
 export const sliceLabel = (key: string): Bilingual => SLICE[key] ?? { en: key, zh: key };
 
@@ -25,3 +25,12 @@ export const CLOSE_NAME = 'Close 關閉';
 
 /** A slice's target as the table prints it: a dash where its lens has none. */
 export const sliceTarget = (slice: Pick<Slice, 'target'>): string => (slice.target === null ? '—' : percent(slice.target));
+
+/** The mark on a slice card's close button, beside its name. */
+export const CLOSE_GLYPH = '✕';
+
+/** A holding's share of its slice (not of the whole pool): the figure and the width of its bar. */
+export const holdingShare = (slice: Pick<Slice, 'valueTwd'>, holding: Pick<SliceHolding, 'valueTwd'>): number => (slice.valueTwd > 0 ? holding.valueTwd / slice.valueTwd : 0);
+
+/** A slice card's head line after its name: the slice's share of the pool and its value. */
+export const sliceHead = (slice: Pick<Slice, 'weight' | 'valueTwd'>): string => `${percent(slice.weight)} · ${twd(slice.valueTwd)}`;

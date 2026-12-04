@@ -163,7 +163,8 @@ def walk(n):
         for x in n: walk(x)
     elif isinstance(n, dict):
         for k, v in n.items():
-            if k not in NOT_SHOWN: walk(v)
+            # Only a string under a skipped key is skipped (lib/native/parity.ts): an object there is still walked.
+            if not (k in NOT_SHOWN and isinstance(v, str)): walk(v)
 model = json.load(open(out + "/native/model-light-large.json"))
 walk(model["body"])
 text = "\n".join(b["text"] for b in json.load(open(out + "/web/dump-light-large.json"))["boxes"] if b["text"])

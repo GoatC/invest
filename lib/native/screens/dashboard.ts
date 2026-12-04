@@ -14,6 +14,7 @@ import { DataError } from '@/lib/data/core';
 import {
   attributionLine,
   dataProblemText,
+  eventWhen,
   longDate,
   monteCarloLine,
   PLAN_CHART_LABEL,
@@ -24,18 +25,20 @@ import {
   ruleHead,
   TEXT,
   unavailableText,
+  watchLight,
   watchLine,
   weekMove,
   windfallFacts,
+  windfallMeter,
   windfallSplit,
 } from '@/lib/dashboard-text';
-import { CLOSE_NAME, donutChartName, DONUT_COLUMNS, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
+import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, DONUT_COLUMNS, holdingShare, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceHead, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
 import { bi, LABELS, LENS, PLAN_SERIES, zh, type Bilingual } from '@/lib/i18n';
 import { percent, twd } from '@/lib/format';
 import { LENSES, type Lens } from '@/lib/models/allocation';
 import type { Glow } from '@/lib/models/glow';
 import type { RiskReport, VarPoint } from '@/lib/models/risk';
-import { LIGHT_ICON, lightText } from '@/lib/red-flag-text';
+import { LIGHT_ICON } from '@/lib/red-flag-text';
 import {
   BEYOND,
   binRange,
@@ -234,7 +237,7 @@ export interface DonutSlice extends Named {
   target: string;
   targetWeight: number | null;
   /** The card a tap on the slice opens: its holdings. */
-  card: { a11y: string; holdings: Array<{ key: string; ticker: string | null; label: string; share: string; fraction: number; value: string }> };
+  card: { a11y: string; /** The line after the name: "46.7% · NT$467,000". */ head: string; holdings: Array<{ key: string; ticker: string | null; label: string; share: string; fraction: number; value: string }> };
 }
 
 export interface DonutLens {
@@ -513,9 +516,7 @@ function watchlist(view: DashboardView): Section<WatchlistCard> {
       const { linked, text } = watchLine(bench, data.rules);
       const assessment = lightOf.get(ticker);
       const icon = LIGHT_ICON[assessment?.light ?? 'none'];
-      const lightWords: Bilingual | null = assessment
-        ? { en: `${lightText(assessment.light).en}, ${Math.round(assessment.coverage)}% covered`, zh: `${lightText(assessment.light).zh}，覆蓋 ${Math.round(assessment.coverage)}%` }
-        : null;
+      const lightWords = assessment ? watchLight(assessment) : null;
       return {
         key: ticker,
         ticker: linked ? ticker : null,
@@ -532,7 +533,7 @@ function week(view: DashboardView): WeekCard {
   return {
     ...TITLE(TEXT.comingWeek),
     empty: events.length === 0 ? zh(TEXT.nothingScheduled) : null,
-    events: events.map((event) => ({ key: `${event.date}${event.what.en}`, when: `${event.date}${event.time ? ` ${event.time}` : ''}`, ...say(event.what) })),
+    events: events.map((event) => ({ key: `${event.date}${event.what.en}`, when: eventWhen(event), ...say(event.what) })),
     dca: dcaDaySet ? null : { ...say(TEXT.dcaNotSet), link: link(LABELS.rules, '/rules#settings') },
   };
 }
@@ -571,8 +572,9 @@ function donut(view: DashboardView): DonutCard {
                     targetWeight: slice.target,
                     card: {
                       a11y: sliceCardName(slice.key),
+                      head: sliceHead(slice),
                       holdings: slice.holdings.map((holding) => {
-                        const fraction = slice.valueTwd > 0 ? holding.valueTwd / slice.valueTwd : 0;
+                        const fraction = holdingShare(slice, holding);
                         return { key: holding.key, ticker: holding.ticker, label: holding.label, share: percent(fraction), fraction, value: twd(holding.valueTwd) };
                       }),
                     },
@@ -582,7 +584,7 @@ function donut(view: DashboardView): DonutCard {
             },
             hint: say(TAP_HINT),
             nothingHeld: say(NOTHING_HELD),
-            close: { label: '✕', a11y: CLOSE_NAME },
+            close: { label: CLOSE_GLYPH, a11y: CLOSE_NAME },
           },
   };
 }
@@ -590,12 +592,11 @@ function donut(view: DashboardView): DonutCard {
 function windfall(view: DashboardView): WindfallCard {
   const split = windfallSplit(view.portfolio.holdings);
   const plan = view.windfall;
-  const fraction = split.total > 0 ? Math.max(0, Math.min(1, split.deployed / split.total)) : 0;
   return {
     ...TITLE(TEXT.windfall),
     link: link(LABELS.windfall, '/windfall'),
     empty: split.total <= 0 ? zh(TEXT.windfallNone) : null,
-    meter: split.total > 0 ? { fraction, a11y: `Deployed ${percent(split.deployed / split.total)} 已投入 ${percent(split.deployed / split.total)}` } : null,
+    meter: split.total > 0 ? windfallMeter(split) : null,
     facts: split.total > 0 ? windfallFacts(split).map(fact) : [],
     plan: plan instanceof DataError ? unavailable(unavailableText(TEXT.what.windfallPlan, plan)) : say(plan ? planStatus(plan, view.today) : TEXT.noTranchePlan),
   };

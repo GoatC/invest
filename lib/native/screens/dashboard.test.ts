@@ -65,19 +65,28 @@ describe('the dashboard screen model (R3)', () => {
     }
   });
 
-  it('shows Chinese only, by the e2e step\'s own rule: no English word before Chinese (a translation pair), but names and tickers', () => {
+  it('shows Chinese only, by the e2e step\'s own rule and a strict one: no English word before Chinese, no Latin word but a holding\'s name or a ticker', () => {
     const drive = readFileSync(join(ROOT, 'tests', 'e2e', 'drive.mjs'), 'utf8');
-    const names = JSON.parse((/const NAMES = (\[[^\]]*\])/.exec(drive)?.[1] ?? '[]').replace(/'/g, '"')) as string[];
-    const both = new RegExp(/const both = \/(.*)\/;/.exec(drive)?.[1] ?? '$^');
+    const namesList = /const NAMES = (\[[^\]]*\])/.exec(drive)?.[1];
+    const bothSource = /const both = \/(.*)\/;/.exec(drive)?.[1];
+    assert.ok(namesList && bothSource, 'the e2e step\'s NAMES and `both` are found in tests/e2e/drive.mjs');
+    const names = JSON.parse(namesList.replace(/'/g, '"')) as string[];
     const strings = displayStrings(body);
     assert.ok(strings.length > 200);
     // The donut, the histogram and every table are among them (a key named `chart` once hid the donut).
     for (const text of ['產品類別', '股票 ETF', '點選區塊或列 → 持股。', '外圈為實際比例，內圈為 SAA 目標。', '−4%', '以表格顯示', '計算方式', '說明']) assert.ok(strings.includes(text), text);
-    // The words the page itself prints in a sentence about its settings table (the method's notes).
-    const code = ['config', 'var'];
+    // The e2e step's rule, on every match in a string: an English word, a space, then Chinese is a translation pair.
+    for (const text of strings)
+      for (const hit of text.matchAll(new RegExp(bothSource, 'g'))) assert.ok(names.includes(hit[1] ?? '') || hit[1] === 'config', `English before Chinese on screen: ${text}`);
+    // The strict rule: a Latin word of two letters or more is only a holding's name or ticker (the demo's), an all-capital
+    // code (ETF, TWD, SAA, CPI, NT), the unit pp, the formula's symbols, or the settings table the method's note names.
+    const held = DEMO_DASHBOARD_VIEW.portfolio.holdings.flatMap((holding) => [holding.label, holding.ticker ?? '']).filter(Boolean);
+    const stock = (DEMO_DASHBOARD_VIEW.workbench as { stocks: Array<{ security: { ticker: string; name: string } }> }).stocks.flatMap((entry) => [entry.security.ticker, entry.security.name]);
+    const allowed = [...held, ...stock, 'config 表的 var', '(Σw)_i', 'wᵀΣw', 'σ_p', 'w_i', '√h'].sort((a, b) => b.length - a.length);
     for (const text of strings) {
-      const hit = both.exec(text);
-      assert.ok(!hit || names.includes(hit[1] ?? '') || code.includes(hit[1] ?? ''), `English before Chinese on screen: ${text}`);
+      let rest = text;
+      for (const word of allowed) rest = rest.split(word).join(' ');
+      for (const word of rest.match(/[A-Za-z]{2,}/g) ?? []) assert.ok(/^[A-Z]+$/.test(word) || word === 'pp' || word === 'config', `Latin word on screen: ${word} in ${text}`);
     }
     for (const text of ['總市值', '規則', '風險值（整個投資組合）', '觀察清單', '下週事件', '資產配置（一般資金池）', '大額資金進度', '實際與計畫對照', '蒙地卡羅，本月重跑', '績效歸因，本月更新']) assert.ok(strings.includes(text), text);
   });
@@ -191,7 +200,7 @@ describe('the dashboard screen model (R3)', () => {
     assert.match(product?.a11y ?? '', /^一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。 · Product type 產品類別$/);
     const slice = product?.slices[0];
     assert.deepEqual([slice?.key, slice?.label, slice?.line, slice?.share, slice?.value], ['equity_etf', '股票 ETF', 'equity_etf', '46.7%', 'NT$467,000']);
-    assert.equal(slice?.card.a11y, 'Equity ETF 股票 ETF 成分');
+    assert.deepEqual([slice?.card.a11y, slice?.card.head], ['Equity ETF 股票 ETF 成分', '46.7% · NT$467,000']);
     assert.deepEqual(body.donut.figure?.close, { label: '✕', a11y: 'Close 關閉' });
     assert.equal(slice?.target, '—');
   });

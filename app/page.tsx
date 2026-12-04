@@ -20,15 +20,14 @@ import { loadLastRun } from '@/lib/data/planning';
 import type { RedFlagData } from '@/lib/data/red-flags';
 import type { WorkbenchData } from '@/lib/data/valuation';
 import type { WindfallPlanRecord } from '@/lib/data/windfall';
-import { attributionLine, longDate, monteCarloLine, PLAN_CHART_LABEL, planFacts, planStatus, posterChartLabel, posterValue, ruleHead, TEXT, unavailableText, watchLine, weekMove, windfallFacts, windfallSplit } from '@/lib/dashboard-text';
+import { attributionLine, eventWhen, longDate, monteCarloLine, PLAN_CHART_LABEL, planFacts, planStatus, posterChartLabel, posterValue, ruleHead, TEXT, unavailableText, watchLight, watchLine, weekMove, windfallFacts, windfallMeter, windfallSplit } from '@/lib/dashboard-text';
 import { taipeiToday } from '@/lib/dates';
-import { percent } from '@/lib/format';
 import { LABELS, type Bilingual } from '@/lib/i18n';
 import { linePath, type Gain, type ValueLine } from '@/lib/models/value-line';
 import type { Glow } from '@/lib/models/glow';
 import type { Portfolio } from '@/lib/models/portfolio';
 import { loadDashboardView, type DashboardView, type RiskView } from '@/lib/views/dashboard';
-import { LIGHT_ICON, lightText } from '@/lib/red-flag-text';
+import { LIGHT_ICON } from '@/lib/red-flag-text';
 
 import { Banners } from './banner';
 
@@ -285,7 +284,7 @@ function Watchlist({ data, flags }: { data: WorkbenchData; flags: RedFlagData | 
         <span className={`status-icon ${icon.className}`} aria-hidden="true">
           {icon.icon}
         </span>
-        <Bi en={`${lightText(assessment.light).en}, ${Math.round(assessment.coverage)}% covered`} zh={`${lightText(assessment.light).zh}，覆蓋 ${Math.round(assessment.coverage)}%`} />
+        <Bi {...watchLight(assessment)} />
       </Link>
     );
   };
@@ -368,7 +367,8 @@ function Donut({ split }: { split: DashboardView['split'] }) {
 /** 5. The windfall: what is invested, what still waits as cash, and where the tranche plan stands (F3). */
 function Windfall({ portfolio, plan, today }: { portfolio: Portfolio; plan: WindfallPlanRecord | undefined | DataError; today: string }) {
   const split = windfallSplit(portfolio.holdings);
-  const { total, deployed } = split;
+  const { total } = split;
+  const meter = windfallMeter(split);
   return (
     <section className="card form">
       <div className="row spread">
@@ -385,8 +385,8 @@ function Windfall({ portfolio, plan, today }: { portfolio: Portfolio; plan: Wind
         </p>
       ) : (
         <>
-          <div className="meter" role="img" aria-label={`Deployed ${percent(deployed / total)} 已投入 ${percent(deployed / total)}`}>
-            <span style={{ width: `${Math.max(0, Math.min(100, (deployed / total) * 100))}%` }} />
+          <div className="meter" role="img" aria-label={meter.a11y}>
+            <span style={{ width: `${meter.fraction * 100}%` }} />
           </div>
           <Facts facts={windfallFacts(split)} />
         </>
@@ -428,8 +428,7 @@ function ComingWeek({ events, dcaDaySet }: { events: DashboardView['coming']['ev
           {events.map((event) => (
             <li key={`${event.date}${event.what.en}`}>
               <span className="nowrap">
-                {event.date}
-                {event.time ? ` ${event.time}` : ''}
+                {eventWhen(event)}
               </span>{' '}
               <Bi {...event.what} />
             </li>

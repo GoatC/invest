@@ -13,7 +13,7 @@ import type { PieSeriesOption } from 'echarts/charts';
 import { useEffect, useRef, useState } from 'react';
 
 import { percent, twd } from '@/lib/format';
-import { donutChartName, DONUT_COLUMNS, CLOSE_NAME, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
+import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, DONUT_COLUMNS, holdingShare, sliceHead, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
 import { LENS, type Bilingual } from '@/lib/i18n';
 import { LENSES, type Lens, type Slice } from '@/lib/models/allocation';
 
@@ -234,9 +234,9 @@ function SliceCard({ slice, onClose }: { slice: Slice; onClose: () => void }) {
         <strong>
           <Bi {...name} />
         </strong>
-        <span className="muted small">{`${percent(slice.weight)} · ${twd(slice.valueTwd)}`}</span>
+        <span className="muted small">{sliceHead(slice)}</span>
         <button type="button" className="slice-card-close" aria-label={CLOSE_NAME} onClick={onClose}>
-          ✕
+          {CLOSE_GLYPH}
         </button>
       </div>
       {slice.holdings.length === 0 ? (
@@ -246,7 +246,7 @@ function SliceCard({ slice, onClose }: { slice: Slice; onClose: () => void }) {
       ) : (
         <ul className="slice-holdings">
           {slice.holdings.map((holding) => {
-            const share = slice.valueTwd > 0 ? holding.valueTwd / slice.valueTwd : 0;
+            const share = holdingShare(slice, holding);
             return (
               <li key={holding.key}>
                 <span className="slice-holding-name">

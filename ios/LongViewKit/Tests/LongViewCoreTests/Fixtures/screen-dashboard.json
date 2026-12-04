@@ -1731,6 +1731,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "Equity ETF 股票 ETF 成分",
+                    "head": "46.7% · NT$467,000",
                     "holdings": [
                       {
                         "key": "regular:VT",
@@ -1763,6 +1764,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "Bond ETF 債券 ETF 成分",
+                    "head": "21.0% · NT$210,000",
                     "holdings": [
                       {
                         "key": "regular:BND",
@@ -1787,6 +1789,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "Gold (ETF and physical) 黃金（ETF 與實體） 成分",
+                    "head": "7.4% · NT$74,000",
                     "holdings": [
                       {
                         "key": "regular:GLD",
@@ -1811,6 +1814,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "Cash & money-market 現金與貨幣基金 成分",
+                    "head": "4.9% · NT$49,000",
                     "holdings": [
                       {
                         "key": "regular:cash",
@@ -1835,6 +1839,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "Individual stocks 個股 成分",
+                    "head": "20.0% · NT$200,000",
                     "holdings": [
                       {
                         "key": "regular:NVDA",
@@ -1888,6 +1893,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "US 美國 成分",
+                    "head": "81.5% · NT$815,000",
                     "holdings": [
                       {
                         "key": "regular:VT",
@@ -1936,6 +1942,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "Taiwan 台灣 成分",
+                    "head": "13.6% · NT$136,000",
                     "holdings": [
                       {
                         "key": "regular:0050",
@@ -1960,6 +1967,7 @@
                   "targetWeight": null,
                   "card": {
                     "a11y": "Not listed 非上市 成分",
+                    "head": "4.9% · NT$49,000",
                     "holdings": [
                       {
                         "key": "regular:cash",
@@ -2021,6 +2029,7 @@
                   "targetWeight": 0.7999999999999999,
                   "card": {
                     "a11y": "Passive core 被動核心 成分",
+                    "head": "80.0% · NT$800,000",
                     "holdings": [
                       {
                         "key": "regular:VT",
@@ -2077,6 +2086,7 @@
                   "targetWeight": 0.2,
                   "card": {
                     "a11y": "Active satellite 主動衛星 成分",
+                    "head": "20.0% · NT$200,000",
                     "holdings": [
                       {
                         "key": "regular:NVDA",
