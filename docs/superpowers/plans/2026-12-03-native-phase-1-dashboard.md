@@ -178,11 +178,11 @@
 - Consumes: `DashboardBody` (Task 6), the fixture `screen-dashboard.json`.
 - Produces: `public struct DashboardBody: Decodable, Equatable, Sendable` and its nested types, field for field with the TypeScript type (optional where it has `| null` or `?`; a section as an enum `Section<T> { case shown(T), unavailable(Unavailable) }` decoded by the presence of `unavailable`); `public struct Problem` for the DataError body.
 
-- [ ] **Step 1: Write the failing test:** `ScreenEnvelope<DashboardBody>` decodes `screen-dashboard.json`; `body.poster.label == "總市值"`; `shell.top.statusBar == "light"`; `body.poster.chart == "poster"`.
-- [ ] **Step 2: Run** `swift test --package-path ios/LongViewKit` → FAIL.
-- [ ] **Step 3: Implement** the types.
-- [ ] **Step 4: Verify** `swift test` passes; push: the core job is green.
-- [ ] **Step 5: Commit** `LongViewCore: the dashboard's model in Swift`.
+- [x] **Step 1: Write the failing test:** `ScreenEnvelope<DashboardBody>` decodes `screen-dashboard.json`; `body.poster.label == "總市值"`; `shell.top.statusBar == "light"`; `body.poster.chart == "poster"`.
+- [x] **Step 2: Run** `swift test --package-path ios/LongViewKit` → FAIL.
+- [x] **Step 3: Implement** the types.
+- [x] **Step 4: Verify** `swift test` passes; push: the core job is green.
+- [x] **Step 5: Commit** `LongViewCore: the dashboard's model in Swift`.
 
 ### Task 8: Shared native components [Sonnet]
 
