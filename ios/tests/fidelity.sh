@@ -191,8 +191,12 @@ record() {
     launch "$arg" "$OPEN; still"
     # Until the look script's `still` step is done (the cover lifted, the page painted, its opening motion over: the time
     # that takes varies with the Mac's load), then a moment more.
-    n=0; while [ ! -f "$LOOK/ready-2" ] && [ "$n" -lt 240 ]; do sleep 0.5; n=$((n + 1)); done
-    [ -f "$LOOK/ready-2" ] || { kill -INT "$rec" 2>/dev/null; die "the page never settled in 120 s ($side)"; }
+    # The handshake as in run(), without screenshots: each step is released as it is ready.
+    for i in 0 1 2; do
+      n=0; while [ ! -f "$LOOK/ready-$i" ] && [ "$n" -lt 240 ]; do sleep 0.5; n=$((n + 1)); done
+      [ -f "$LOOK/ready-$i" ] || { kill -INT "$rec" 2>/dev/null; die "the page never settled in 120 s ($side)"; }
+      touch "$LOOK/shot-$i"
+    done
     sleep "${REC_AFTER:-2}"
     kill -INT "$rec"; wait "$rec" 2>/dev/null || true
     swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.1}"
