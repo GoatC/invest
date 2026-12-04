@@ -47,7 +47,7 @@ LOOK="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/look"
 launch() {
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   rm -rf "${LOOK:?}"; mkdir -p "$LOOK"
-  SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" SIMCTL_CHILD_LOOK_THEME="${THEME:-}" SIMCTL_CHILD_LOOK_FRESH="${FRESH:-}" xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
+  SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" SIMCTL_CHILD_LOOK_THEME="${THEME:-}" SIMCTL_CHILD_LOOK_FRESH="${FRESH:-}" SIMCTL_CHILD_LOOK_NO_ASK=1 xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
 }
 
 # run <native-arg> <steps> <shot-prefix> <screens>: launches, and follows look.sh's handshake. The steps
@@ -189,7 +189,7 @@ record() {
     rec=$!
     sleep 1.5
     if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
-    sleep "${REC_SECONDS:-16}"
+    sleep "${REC_SECONDS:-22}"
     kill -INT "$rec"; wait "$rec" 2>/dev/null || true
     swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.1}"
     for f in "$m/$side-cut"/*.png; do mv "$f" "$m/frames/$side-$(basename "$f")"; done

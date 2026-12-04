@@ -66,6 +66,12 @@ enum Reminders {
     static func schedule(_ items: [Reminder], expiryWanted: Bool) async -> Status {
         let center = UNUserNotificationCenter.current()
         var settings = await center.notificationSettings()
+        #if DEBUG
+        // The fidelity run (ios/tests/fidelity.sh) never answers the system's alert, which would sit over every shot and frame.
+        if settings.authorizationStatus == .notDetermined, ProcessInfo.processInfo.environment["LOOK_NO_ASK"] == "1" {
+            return Status(allowed: false, scheduled: 0, expires: expiry)
+        }
+        #endif
         if settings.authorizationStatus == .notDetermined {
             _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
             settings = await center.notificationSettings()

@@ -24,7 +24,8 @@ func thumb(_ image: CGImage) -> [UInt8] {
 }
 
 func differs(_ a: [UInt8], _ b: [UInt8]) -> Bool {
-    zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) } > 256 * 4
+    // A mean change of 40 of 255: the cover lifting, not the cover's own line and glow growing.
+    zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) } > 256 * 40
 }
 
 /// The PNG names (milliseconds from the start) written for `video`.
@@ -40,7 +41,7 @@ func cut(video: URL, to folder: URL, every: Double, from: Double?, until: Double
     if from == nil {
         // The launch cover is the ink ground (near black) with a small mark. The video may start on the home screen
         // and the app's opening animation, so the cover is found first, then its lifting: the first frame that differs from it.
-        func isCover(_ pixels: [UInt8]) -> Bool { pixels.filter { $0 < 24 }.count >= 200 }
+        func isCover(_ pixels: [UInt8]) -> Bool { pixels.filter { $0 < 24 }.count >= 150 }
         var t = 0.0
         while t < duration, !isCover(thumb(try frame(t))) { t += 0.05 }
         guard t < duration else { throw CocoaError(.fileReadCorruptFile, userInfo: [NSLocalizedDescriptionKey: "the video never shows the launch cover: start recording before the app is launched, or pass --from"]) }
