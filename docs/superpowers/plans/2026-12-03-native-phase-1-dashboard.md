@@ -84,7 +84,7 @@
   5. Foreground after background: `native.resumed(away:)` (refetch every kept model when away ≥ `Timing.resume`).
   6. Unchanged: the bar's buttons, the bell, 稍後再說, segments, sheets and the theme, which keep talking to the page underneath (it is on the same path).
 
-- [ ] **Step 1: Write the failing tests** (`NativeLayerRuleTests`), with `let dashboardOnly = NativeRouter(built: ["dashboard"], screens: [NativeScreenRef(id: "dashboard", pattern: "/")], available: [NativeScreenRef(id: "dashboard", pattern: "/")])`:
+- [x] **Step 1: Write the failing tests** (`NativeLayerRuleTests`), with `let dashboardOnly = NativeRouter(built: ["dashboard"], screens: [NativeScreenRef(id: "dashboard", pattern: "/")], available: [NativeScreenRef(id: "dashboard", pattern: "/")])`:
   - `decide(path: "/holdings", router: dashboardOnly, model: .ready(at: "2026-12-03T01:00:00.000Z"), showing: false) == .web`
   - `decide(path: "/", router: nil, model: .none, showing: false) == .web`
   - `decide(path: "/", router: dashboardOnly, model: .ready(at: "2026-12-03T01:00:00.000Z"), showing: false) == .show(id: "dashboard", params: [:])`
@@ -94,10 +94,10 @@
   - `decide(path: "/", router: dashboardOnly, model: .failed, showing: true) == .web`
   - `canRaiseLate(atTop: true, touching: false, playing: false) == true`; each of the three the other way → `false`
   - `refetch(model: .ready(at: "2026-12-03T01:00:00.000Z"), pageAt: "2026-12-03T01:00:05.000Z") == true`; an equal or older `pageAt` → `false`; `pageAt: nil` → `false`; `model: .loading` → `false`
-- [ ] **Step 2: Run** `swift test --package-path ios/LongViewKit` → FAIL (no `NativeLayerRule`).
-- [ ] **Step 3: Implement** `NativeLayerRule` (compare instants as `Date`s parsed with `ISO8601DateFormatter` with fractional seconds), then the app-target files and the hooks. The native screen is a `UIHostingController` added as a child of the place's `TabHost`, its view over the web view, edge to edge, its background clear; lowering removes it. The data toast shows over the native screen only while one is up (the page's own toast shows on web pages as today).
-- [ ] **Step 4: Verify** `swift test` passes; `ruby ios/project.rb`; push; the workflow's build is green and the look screenshots are unchanged; in the simulator with `next dev`, a debug build launched with `-LVNative all` still shows the web dashboard (nothing is built yet) and logs `native: boot ok, built []`.
-- [ ] **Step 5: Commit** `Shell: the native layer over the web view, switched off until a screen is built`.
+- [x] **Step 2: Run** `swift test --package-path ios/LongViewKit` → FAIL (no `NativeLayerRule`).
+- [x] **Step 3: Implement** `NativeLayerRule` (compare instants as `Date`s parsed with `ISO8601DateFormatter` with fractional seconds), then the app-target files and the hooks. The native screen is a `UIHostingController` added as a child of the place's `TabHost`, its view over the web view, edge to edge, its background clear; lowering removes it. The data toast shows over the native screen only while one is up (the page's own toast shows on web pages as today).
+- [x] **Step 4: Verify** `swift test` passes; `ruby ios/project.rb`; push; the workflow's build is green and the look screenshots are unchanged; in the simulator with `next dev`, a debug build launched with `-LVNative all` still shows the web dashboard (nothing is built yet) and logs `native: boot ok, built []`.
+- [x] **Step 5: Commit** `Shell: the native layer over the web view, switched off until a screen is built`.
 
 ### Task 3: Fidelity tooling [Sonnet]
 
