@@ -159,6 +159,19 @@ function length(token: string): Length | null {
 /** `translate(a, b)`, `translateX(a)`, `translateY(a)` and `scale(a)`, one level of parentheses (a calc()) allowed inside. */
 const TRANSFORM_FN = /(translateX|translateY|translate|scale)\(((?:[^()]|\([^()]*\))*)\)/g;
 
+/** The typed fields one transform function gives, or null when it has none (an argument `length()` or the scale reader refuses). */
+function transformFn(fn: string, arg: string): Pick<MotionFrame, 'translateX' | 'translateY' | 'scale'> | null {
+  if (fn === 'translate') {
+    const at = arg.indexOf(',');
+    if (at < 0) return null;
+    const [x, y] = [length(arg.slice(0, at).trim()), length(arg.slice(at + 1).trim())];
+    return x && y ? { translateX: x, translateY: y } : null;
+  }
+  if (fn === 'scale') return /^[\d.]+$/.test(arg) ? { scale: Number(arg) } : null;
+  const one = length(arg);
+  return one ? { [fn]: one } : null;
+}
+
 function frame(offset: number, declarations: CssDeclaration[]): MotionFrame {
   const out: MotionFrame = { offset, raw: Object.fromEntries(declarations.map((d) => [d.property, d.value])) };
   for (const { property, value } of declarations) {
@@ -170,16 +183,7 @@ function frame(offset: number, declarations: CssDeclaration[]): MotionFrame {
     }
     if (property === 'transform') {
       if (value === 'none') out.identity = true;
-      for (const [, fn, arg] of value.matchAll(TRANSFORM_FN)) {
-        if (fn === 'translate') {
-          const at = arg!.indexOf(',');
-          const [x, y] = at < 0 ? [arg!.trim(), undefined] : [arg!.slice(0, at).trim(), arg!.slice(at + 1).trim()];
-          if (length(x) && y !== undefined && length(y)) (out.translateX = length(x)!), (out.translateY = length(y)!);
-        }
-        if (fn === 'scale' && /^[\d.]+$/.test(arg!)) out.scale = Number(arg);
-        if (fn === 'translateX' && length(arg!)) out.translateX = length(arg!)!;
-        if (fn === 'translateY' && length(arg!)) out.translateY = length(arg!)!;
-      }
+      for (const [, fn, arg] of value.matchAll(TRANSFORM_FN)) Object.assign(out, transformFn(fn!, arg!));
     }
   }
   return out;
@@ -287,7 +291,8 @@ function frameSwift(f: MotionFrame): string {
   if (f.inset !== undefined) typed.push(`inset: ${f.inset}`), used.add('inset');
   if (f.identity) typed.push('identity: true');
   const transform = f.raw.transform;
-  if (transform !== undefined && (f.identity || transform.replace(TRANSFORM_FN, '').trim() === '')) used.add('transform');
+  // A transform leaves `raw` only when every function in it became a typed field; else it stays there, so nothing vanishes silently.
+  if (transform !== undefined && (f.identity || (transform.replace(TRANSFORM_FN, '').trim() === '' && [...transform.matchAll(TRANSFORM_FN)].every(([, fn, arg]) => transformFn(fn!, arg!))))) used.add('transform');
   const rest = Object.entries(f.raw).filter(([property]) => !used.has(property));
   if (rest.length) typed.push(`raw: [${rest.map(([p, v]) => `${JSON.stringify(p)}: ${JSON.stringify(v)}`).join(', ')}]`);
   return `LVFrame(${typed.join(', ')})`;

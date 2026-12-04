@@ -97,3 +97,13 @@ describe('motionSwift', () => {
     assert.match(swift, /"toast-in": \[\n\s+LVFrame\(offset: 0, opacity: 0, translateX: \.percent\(-50\), translateY: \.percent\(-100, plusPt: -24\)\),\n\s+LVFrame\(offset: 1, opacity: 1, translateX: \.percent\(-50\), translateY: \.pt\(0\)\),/);
   });
 });
+
+describe('motionSwift: a transform never vanishes', () => {
+  it('keeps in raw a transform whose functions did not all become typed fields', () => {
+    const css = '.a { animation: k 1s; } @keyframes k { from { transform: translate(12px); } to { transform: translateY(calc(-100% - 1rem)); } }';
+    const out = motionSwift(readMotion(readCss(css)));
+    assert.match(out, /LVFrame\(offset: 0, raw: \["transform": "translate\(12px\)"\]\)/);
+    assert.match(out, /LVFrame\(offset: 1, raw: \["transform": "translateY\(calc\(-100% - 1rem\)\)"\]\)/);
+  });
+});
+
