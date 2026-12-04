@@ -35,3 +35,9 @@ export interface AlertItem {
   /** The tile's id, for a link to it (e.g. proposal-12). */
   anchor?: string;
 }
+
+/** The status icon of each tone, as components/alert-tiles.tsx draws it (and the native tile). */
+export const ALERT_ICON: Record<AlertTone, string> = { alert: '✕', watch: '!', info: 'i', ok: '✓' };
+
+/** The status icon of a fact's tone (components/facts.tsx), empty for none. */
+export const FACT_ICON = { ok: '✓', watch: '!', alert: '✕', none: '' } as const;

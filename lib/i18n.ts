@@ -52,6 +52,9 @@ export function bi(text: Bilingual, label = false): string {
   return mode === 'zh' ? text.zh : `${text.en} ${text.zh}`;
 }
 
+/** The line of an ⓘ fold (components/info.tsx): "ⓘ 說明". */
+export const HOW_LABEL: Bilingual = { en: 'How it works', zh: '說明' };
+
 /** The fold that lists a page's method notes (components/info.tsx MethodDetails). */
 export const METHOD_LABEL: Bilingual = { en: 'How these are worked out', zh: '計算方式' };
 

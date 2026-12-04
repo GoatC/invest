@@ -154,7 +154,7 @@ PY
   python3 - "$OUT" >>"$report" <<'PY'
 import json, sys
 out = sys.argv[1]
-NOT_SHOWN = {"a11y", "id", "key", "href", "symbol", "tone", "kind", "line"}
+NOT_SHOWN = {"a11y", "id", "key", "href", "symbol", "tone", "kind", "line", "chart"}
 found = []
 def walk(n):
     if isinstance(n, str):

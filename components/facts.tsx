@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { FACT_ICON } from '@/lib/alerts';
 import type { Bilingual } from '@/lib/i18n';
 
 import { Bi } from './bi';
@@ -15,7 +16,7 @@ export interface Fact {
   tone?: FactTone;
 }
 
-const ICON: Record<FactTone, string> = { ok: '✓', watch: '!', alert: '✕', none: '' };
+const ICON: Record<FactTone, string> = FACT_ICON;
 
 /** Short labelled figures in place of sentences: a label, the figure, a status icon. */
 export function Facts({ facts }: { facts: readonly Fact[] }) {

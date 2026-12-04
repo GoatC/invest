@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { percent, twd } from '@/lib/format';
 import { bi, type Bilingual } from '@/lib/i18n';
 import type { Bin, VarPoint } from '@/lib/models/risk';
-import { BEYOND, binTip, cutoffText, isBeyond, OTHER, sparklineCaption, sparklineSummary, type Horizon } from '@/lib/risk-text';
+import { BEYOND, binTip, cutoffText, histogramAxes, HORIZON_GROUP_NAME, isBeyond, OTHER, SPARKLINE_FILLS, sparklineCaption, sparklineSummary, varFigure, type Horizon } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { axisPercent, dataIndex, Legend, mount, tooltip, tooltipStyle, type Colors, type Option } from './echarts';
@@ -73,7 +73,7 @@ function Sparkline({ points, scale, label, daily }: { points: readonly VarPoint[
   if (!first || !summary) {
     return (
       <p className="muted small">
-        <Bi en="The 52-week line fills in nightly." zh="近 52 週走勢將每夜累積。" />
+        <Bi {...SPARKLINE_FILLS} />
       </p>
     );
   }
@@ -92,11 +92,10 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
   const horizon = horizons[selected] ?? horizons[0];
   if (!horizon) return null;
   const scale = Math.sqrt(horizon.weeks);
-  const value = weekVar * scale;
-  const share = percent(valueTwd > 0 ? value / valueTwd : null);
+  const { value, share } = varFigure(horizon, weekVar, valueTwd);
   return (
     <div className="form">
-      <div className="segmented" role="group" aria-label="Horizon 期間">
+      <div className="segmented" role="group" aria-label={HORIZON_GROUP_NAME}>
         {horizons.map((option, index) => (
           <button key={option.tab.en} type="button" className={index === selected ? 'tab selected' : 'tab'} aria-pressed={index === selected} onClick={() => setSelected(index)}>
             <Bi {...option.tab} />
@@ -107,9 +106,9 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
         <span className="muted small">
           <Bi {...horizon.label} label />
         </span>
-        <span className="var-value">{twd(value)}</span>
+        <span className="var-value">{value}</span>
         <span>
-          <Bi en={`(${share} of portfolio)`} zh={`（投資組合的 ${share}）`} />
+          <Bi {...share} />
         </span>
       </div>
       <p>
@@ -147,8 +146,6 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
       data: [{ xAxis: -cutoff }],
     },
   };
-  const first = bins[0];
-  const last = bins[bins.length - 1];
   return {
     textStyle: { fontFamily: colors.font },
     grid: { left: 4, right: 16, top: 28, bottom: 4 },
@@ -163,8 +160,7 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
     },
     xAxis: {
       type: 'value',
-      min: first?.from,
-      max: last?.to,
+      ...histogramAxes(bins).x,
       axisLine: { onZero: false, lineStyle: { color: colors.grid } },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -172,7 +168,7 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
     },
     yAxis: {
       type: 'value',
-      minInterval: 1,
+      ...histogramAxes(bins).y,
       axisLabel: { color: colors.muted },
       splitLine: { lineStyle: { color: colors.grid, width: 1, type: 'solid' } },
     },

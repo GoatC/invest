@@ -4,9 +4,9 @@
  * accessible name apart. Mirrored in Swift by LongViewCore; the dashboard's and the data toast's tiles
  * (components/alert-tiles.tsx, components/facts.tsx) are drawn from these.
  */
-import type { AlertGauge, AlertItem, AlertTone } from '@/lib/alerts';
+import { ALERT_ICON, FACT_ICON, type AlertGauge, type AlertItem, type AlertTone } from '@/lib/alerts';
 import type { FactTone } from '@/components/facts';
-import { bi, zh, type Bilingual } from '@/lib/i18n';
+import { bi, HOW_LABEL, zh, type Bilingual } from '@/lib/i18n';
 
 /** A link of the site: its Chinese name and the path it opens. */
 export interface LinkModel {
@@ -38,6 +38,8 @@ export interface AlertChipModel {
 export interface AlertTileModel {
   key: string;
   tone: AlertTone;
+  /** The status icon the tile draws (✕ ! i ✓). */
+  icon: string;
   code: string | null;
   title: string;
   a11y: string;
@@ -58,6 +60,8 @@ export interface FactModel {
   value: string;
   note: string | null;
   tone: FactTone;
+  /** The status icon beside the label (✓ ! ✕), empty for none. */
+  icon: string;
   /** Label, figure and note in one sentence for VoiceOver. */
   a11y: string;
 }
@@ -74,6 +78,7 @@ export function alertTile(item: AlertItem): AlertTileModel {
   return {
     key: item.key,
     tone: item.tone,
+    icon: ALERT_ICON[item.tone],
     code: item.code ?? null,
     title: zh(item.title),
     a11y: bi(item.title, true),
@@ -95,25 +100,48 @@ export function fact(entry: { label: Bilingual; value: string; note?: Bilingual;
     value: entry.value,
     note: entry.note ? zh(entry.note) : null,
     tone: entry.tone ?? 'none',
+    icon: FACT_ICON[entry.tone ?? 'none'],
     a11y: `${bi(entry.label, true)} ${entry.value}${entry.note ? ` ${bi(entry.note)}` : ''}`,
   };
 }
 
-/** One cell of a table, with the styling the page's cell has: `end` is its `num` class, `strong` a <strong> or <th>, `small` its `small` class. */
+/** A name and its VoiceOver name. */
+export interface Named {
+  label: string;
+  a11y: string;
+}
+
+export const named = (text: Bilingual): Named => ({ label: zh(text), a11y: bi(text, true) });
+
+/** A fold: its summary line and what opens. */
+export interface Fold<T> {
+  summary: string;
+  a11y: string;
+  content: T;
+}
+
+export const fold = <T>(summary: Bilingual, content: T): Fold<T> => ({ summary: zh(summary), a11y: bi(summary), content });
+
+/** An ⓘ fold the page shows with its visible line "ⓘ 說明" (components/info.tsx beside a h3, not a card's h2). */
+export const infoFold = (text: Bilingual): Fold<InfoModel> => fold(HOW_LABEL, info(text));
+
+/**
+ * One cell of a table, with the styling the page's cell has: `end` is its `num` class (right-aligned), `strong` a
+ * <strong> or <th>, `small` its `small` class, `nowrap` its `nowrap` class. In a table shown as cards (TableModel.cards)
+ * the page left-aligns and wraps every cell, so `end` and `nowrap` apply to the plain table only.
+ */
 export interface TableCell {
   text: string;
   /** A muted small note after the text on the same line (the returns table's 超過風險值). */
   note: string | null;
-  align: 'start' | 'end';
+  end: boolean;
   strong: boolean;
   small: boolean;
   nowrap: boolean;
 }
 
-export interface TableColumn {
-  label: string;
-  a11y: string;
-  align: 'start' | 'end';
+export interface TableColumn extends Named {
+  end: boolean;
 }
 
 export interface TableRow {
@@ -133,16 +161,13 @@ export interface TableModel {
   cards: boolean;
 }
 
-export const cell = (text: string, style: Partial<Omit<TableCell, 'text'>> = {}): TableCell => ({ text, note: null, align: 'start', strong: false, small: false, nowrap: false, ...style });
+export const cell = (text: string, style: Partial<Omit<TableCell, 'text'>> = {}): TableCell => ({ text, note: null, end: false, strong: false, small: false, nowrap: false, ...style });
 
 /** A column named by a bilingual label (or unnamed, as the correlations' corner), `end` for the page's `num` columns. */
 export type ColumnSpec = { label: Bilingual | null; end?: boolean };
 
-export function table(columns: readonly ColumnSpec[], rows: readonly TableRow[], foot: readonly TableRow[] = []): TableModel {
-  return {
-    columns: columns.map((column) => ({ label: column.label ? zh(column.label) : '', a11y: column.label ? bi(column.label, true) : '', align: column.end ? ('end' as const) : ('start' as const) })),
-    rows: [...rows],
-    foot: [...foot],
-    cards: columns.length > 3,
-  };
+export const columns = (specs: readonly ColumnSpec[]): TableColumn[] => specs.map((column) => ({ label: column.label ? zh(column.label) : '', a11y: column.label ? bi(column.label, true) : '', end: column.end === true }));
+
+export function table(specs: readonly ColumnSpec[], rows: readonly TableRow[], foot: readonly TableRow[] = []): TableModel {
+  return { columns: columns(specs), rows: [...rows], foot: [...foot], cards: specs.length > 3 };
 }

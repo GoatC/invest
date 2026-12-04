@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
-import type { AlertItem, AlertGauge, AlertTone } from '@/lib/alerts';
+import { ALERT_ICON, type AlertItem, type AlertGauge, type AlertTone } from '@/lib/alerts';
 import type { Bilingual } from '@/lib/i18n';
 
 import { Bi } from './bi';
 
-export const ICON: Record<AlertTone, string> = { alert: '✕', watch: '!', info: 'i', ok: '✓' };
+export const ICON = ALERT_ICON;
 const ROLE: Record<AlertTone, 'alert' | 'status'> = { alert: 'alert', watch: 'alert', info: 'status', ok: 'status' };
 
 /** A bar from 0 to a little past the larger of the figure and the limit: the figure fills it, the limit and target are ticks. */

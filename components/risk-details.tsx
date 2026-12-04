@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { weeksBeyond, type RiskReport, type VarPoint } from '@/lib/models/risk';
-import { binRange, distribution, isBeyond, RETURNS_TABLE, riskFormula, riskInputs, riskMethod, weekLabel, weeklyTable } from '@/lib/risk-text';
+import type { RiskReport, VarPoint } from '@/lib/models/risk';
+import { binRange, DETAILS_SUMMARY, detailsBeyond, distribution, isBeyond, RETURNS_TABLE, riskFormula, riskInputs, riskMethod, riskReady, weekLabel, weeklyTable } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { Facts } from './facts';
@@ -14,21 +14,21 @@ import { ReturnHistogram } from './risk-charts';
  * the 52-week line as a table and how it is all worked out.
  */
 export function RiskDetails({ report, line }: { report: RiskReport | undefined; line: readonly VarPoint[] }) {
-  const ready = report && report.weekVar !== null && report.sigma !== null && report.measured.exposures.length > 0;
-  const beyond = ready ? weeksBeyond(report.mixReturns, report.z * (report.sigma ?? 0)) : null;
+  const ready = riskReady(report);
+  const beyond = ready ? detailsBeyond(report) : null;
   return (
     <details className="risk-details" id="risk-details">
       <summary>
-        <Bi en="Distribution and make-up" zh="分布圖與組成" />
-        {ready && beyond !== null && (
+        <Bi {...DETAILS_SUMMARY} />
+        {beyond && (
           <span className="muted">
             {' · '}
-            <Bi en={`${beyond} of ${report.mixReturns.length} weeks beyond the VaR`} zh={`${report.mixReturns.length} 週中 ${beyond} 週超過風險值`} />
+            <Bi {...beyond} />
           </span>
         )}
       </summary>
       <div className="form">
-        {ready && report && (
+        {ready && (
           <>
             <Distribution report={report} />
             <Inputs report={report} />

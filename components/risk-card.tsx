@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { twd } from '@/lib/format';
 import type { RiskReport, VarPoint } from '@/lib/models/risk';
-import { blocker, riskHorizons } from '@/lib/risk-text';
+import { blocker, RISK_CONFIG_MISSING, RISK_TITLE, riskHorizons, riskInfo } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { Info } from './info';
@@ -17,14 +16,11 @@ export function RiskCard({ report, line, recent, children }: { report: RiskRepor
   return (
     <section className="card form" id="value-at-risk">
       <h2>
-        <Bi en="Value at Risk, whole portfolio" zh="風險值（整個投資組合）" />
+        <Bi {...RISK_TITLE} />
       </h2>
       {!report ? (
         <p className="banner warn">
-          <Bi
-            en="The var setting is missing from the config table or not valid: run npx supabase db push, or check its numbers in the Table Editor."
-            zh="config 表中的 var 設定不存在或數值無效：請執行 npx supabase db push，或在 Table Editor 檢查其數值。"
-          />
+          <Bi {...RISK_CONFIG_MISSING} />
         </p>
       ) : why ? (
         <p className="banner info">
@@ -33,24 +29,23 @@ export function RiskCard({ report, line, recent, children }: { report: RiskRepor
       ) : (
         <VarFigure horizons={riskHorizons(report.settings)} weekVar={report.weekVar ?? 0} valueTwd={report.measured.valueTwd} line={line} recent={recent} />
       )}
-      {report && report.measured.valueTwd > 0 && (
-        <Info>
-          <Bi
-            en={`Weekly returns from ${report.window.from} to ${report.window.to}; the portfolio, both pools, at its newest closes: ${twd(report.measured.valueTwd)}.`}
-            zh={`週報酬期間 ${report.window.from} 至 ${report.window.to}；投資組合（兩個資金池）以最新收盤價計：${twd(report.measured.valueTwd)}。`}
-          />
-          {report.unpriced.length > 0 && (
-            <>
-              {' '}
-              <Bi
-                en={`Left out until priced: ${report.unpriced.map((holding) => holding.ticker ?? holding.label).join(', ')}.`}
-                zh={`尚未計價，暫不列入：${report.unpriced.map((holding) => holding.ticker ?? holding.label).join('、')}。`}
-              />
-            </>
-          )}
-        </Info>
-      )}
+      {report && report.measured.valueTwd > 0 && <RiskInfo report={report} />}
       {children}
     </section>
+  );
+}
+
+function RiskInfo({ report }: { report: RiskReport }) {
+  const { window, unpriced } = riskInfo(report);
+  return (
+    <Info>
+      <Bi {...window} />
+      {unpriced && (
+        <>
+          {' '}
+          <Bi {...unpriced} />
+        </>
+      )}
+    </Info>
   );
 }

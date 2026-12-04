@@ -18,6 +18,36 @@ import { gap, type PlanRow } from './models/projection';
 import type { Gain, ValueLine } from './models/value-line';
 import { savedFor } from './models/workbench';
 
+/** The dashboard's fixed words, by where they stand: the page and its screen model both print these. */
+export const TEXT = {
+  portfolioValue: { en: 'Portfolio value', zh: '總市值' },
+  rules: { en: 'Rules', zh: '規則' },
+  rulesMore: '規則警示與建議',
+  watchlist: { en: 'Watchlist', zh: '觀察清單' },
+  valuation: { en: 'Valuation', zh: '估值' },
+  noneWatched: { en: 'No stock watched: add one under Holdings → Valuation.', zh: '尚無觀察中的個股：請在「持倉 → 估值」加入。' },
+  comingWeek: { en: 'Coming week', zh: '下週事件' },
+  nothingScheduled: { en: 'Nothing scheduled in the next seven days.', zh: '未來七天沒有排定的事件。' },
+  dcaNotSet: { en: 'DCA day not set.', zh: '未設定扣款日。' },
+  allocation: { en: 'Allocation, regular pool', zh: '資產配置（一般資金池）' },
+  otherPools: { en: 'Other pools and the table', zh: '其他資金池與表格' },
+  nothingPriced: { en: 'This pool holds nothing priced yet.', zh: '這個資金池目前沒有已計價的持有。' },
+  donutLabel: { en: 'Donut chart of the regular pool’s allocation; the Allocation page lists every slice.', zh: '一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。' },
+  windfall: { en: 'Windfall progress', zh: '大額資金進度' },
+  windfallNone: { en: 'None yet.', zh: '尚無。' },
+  noTranchePlan: { en: 'No tranche plan yet.', zh: '尚無分批計畫。' },
+  actualVsPlan: { en: 'Actual vs plan', zh: '實際與計畫對照' },
+  noPlanSaved: { en: 'No plan saved yet.', zh: '尚未儲存計畫。' },
+  planLater: { en: "Starts after the plan's first month.", zh: '計畫第一個月結束後開始。' },
+  /** What a section is called when it could not be read. */
+  what: {
+    risk: { en: 'Value at Risk', zh: '風險值' },
+    watchlist: { en: 'the watchlist', zh: '觀察清單' },
+    plan: { en: 'the plan', zh: '計畫' },
+    windfallPlan: { en: 'the windfall plan', zh: '大額資金計畫' },
+  },
+} satisfies Record<string, Bilingual | string | Record<string, Bilingual>>;
+
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 /** "2026 年 10 月 29 日 · 週四" for a Taipei date. */

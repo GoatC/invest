@@ -82,7 +82,7 @@ GET /api/native/v1/screen?path=<site path with query>
   sends the shell today; the shell draws its bars from them unchanged.
 - Strings in `body` are final display text in Chinese (zh(), lib/format.ts). Accessible names go in
   fields named `a11y` (bi()). Identifiers go in `id`, `key`, `href`, `symbol`, `tone`, `kind`,
-  `line`; nothing else in a body is a non-display string.
+  `line`, and `chart` (the key of a chart the page hands over); nothing else in a body is a non-display string.
 - A screen's builder is `lib/native/screens/<id>.ts`. When the page and the builder need the same
   derived value, its derivation moves into one shared function both call; nothing is copied.
 - A DataError inside a screen becomes the same data-problem alert tile the page shows, in the body;

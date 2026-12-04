@@ -1,5 +1,8 @@
-/** Keys whose strings never show on screen: VoiceOver names (`a11y`, `tabA11y`…) and identifiers (lib/native/contract.ts). */
-const NOT_SHOWN = new Set(['a11y', 'id', 'key', 'href', 'symbol', 'tone', 'kind', 'line', 'chart', 'align', 'shape']);
+/**
+ * Keys whose strings never show on screen: VoiceOver names and identifiers, exactly the spec's list (docs/prd/12-native-app.md,
+ * "Part 1") with `chart`, the key of a chart the page hands over. ios/tests/fidelity.sh holds the same set (parity.test.ts checks).
+ */
+export const NOT_SHOWN: ReadonlySet<string> = new Set(['a11y', 'id', 'key', 'href', 'symbol', 'tone', 'kind', 'line', 'chart']);
 
 /**
  * Every word a screen model puts on screen, once each, in order: the parity check (gate F4) finds
@@ -10,7 +13,7 @@ export function displayStrings(value: unknown): string[] {
   const walk = (node: unknown) => {
     if (typeof node === 'string') found.add(node);
     else if (Array.isArray(node)) node.forEach(walk);
-    else if (node && typeof node === 'object') for (const [key, child] of Object.entries(node)) if (!NOT_SHOWN.has(key) && !key.endsWith('A11y')) walk(child);
+    else if (node && typeof node === 'object') for (const [key, child] of Object.entries(node)) if (!NOT_SHOWN.has(key)) walk(child);
   };
   walk(value);
   return [...found];

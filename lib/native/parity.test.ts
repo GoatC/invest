@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { displayStrings } from './parity';
+import { displayStrings, NOT_SHOWN } from './parity';
 
 describe('displayStrings: the words a screen model puts on screen (gate F4)', () => {
   it('collects every string but accessible names and identifiers', () => {
@@ -11,8 +13,16 @@ describe('displayStrings: the words a screen model puts on screen (gate F4)', ()
     );
   });
 
-  it('leaves out a name for VoiceOver whatever it is called: a11y, chartA11y', () => {
-    assert.deepEqual(displayStrings({ chart: 'poster', chartA11y: 'Rise 漲', tabA11y: '1 week', tab: '1 週', hintA11y: 'x' }), ['1 週']);
+  it('leaves out a chart\'s key and every name for VoiceOver, and nothing else', () => {
+    assert.deepEqual(displayStrings({ chart: 'poster', a11y: 'Rise 漲', tab: { label: '1 週', a11y: '1 week' }, chartA11y: '顯示' }), ['1 週', '顯示']);
+  });
+
+  it('holds the same keys as the Mac\'s F4 list (ios/tests/fidelity.sh) and the spec', () => {
+    const script = readFileSync(join(import.meta.dirname, '..', '..', 'ios', 'tests', 'fidelity.sh'), 'utf8');
+    const listed = /NOT_SHOWN = \{([^}]*)\}/.exec(script)?.[1]?.match(/"([a-z0-9]+)"/g)?.map((word) => word.slice(1, -1)) ?? [];
+    assert.deepEqual([...NOT_SHOWN].sort(), listed.sort());
+    const spec = readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'prd', '12-native-app.md'), 'utf8');
+    for (const key of NOT_SHOWN) assert.ok(spec.includes(`\`${key}\``), `${key} is in the spec`);
   });
 
   it('keeps each string once, in order', () => {

@@ -7,8 +7,10 @@ import { DataError } from '@/lib/data/core';
 import { nativeOutputs } from '../outputs';
 import { displayStrings } from '../parity';
 import { findScreen } from '../registry';
-import { buildDashboard, dashboardTop, DASHBOARD_ACTIONS, type DashboardBody } from './dashboard';
+import { buildDashboard, dashboardScreen, dashboardTop, DASHBOARD_ACTIONS, type DashboardBody, type DashboardProblemBody } from './dashboard';
 import { DEMO_DASHBOARD_VIEW, DEMO_RISK_FAILED_VIEW } from './demo';
+import { histogram } from '@/lib/models/risk';
+import { histogramTicks } from './histogram-ticks';
 import { alertTile, type Section, type Unavailable } from './parts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -26,14 +28,15 @@ describe('the dashboard screen model (R3)', () => {
     assert.deepEqual(body.poster.week, { mark: '▲', change: '1.23%', text: '+NT$12,346 · 近 7 天', tone: 'up', a11y: '▲ 1.23% +NT$12,346 · 近 7 天' });
     assert.deepEqual(body.poster.glow, { tone: 'up', k: 0.6 });
     assert.deepEqual(body.poster.ring, { step: 2_300_000 });
-    assert.equal(body.poster.chart, 'poster');
+    assert.equal(body.poster.chart?.chart, 'poster');
+    assert.match(body.poster.chart?.a11y ?? '', /^Rise and fall of both pools since 2026-11-20, now \+4.80% 兩個資金池自 2026-11-20 起的漲跌幅，目前 \+4.80%$/);
     assert.equal(body.poster.date, '2026 年 12 月 3 日 · 週四');
   });
 
   it('puts the cents of a negative total after its minus sign', () => {
     const negative = buildDashboard({ ...DEMO_DASHBOARD_VIEW, totalTwd: -1234.5, line: null, milestone: null });
     assert.deepEqual(negative.poster.value, { currency: '−NT$', whole: '1,234', decimals: '.50', a11y: '−NT$1,234.50' });
-    assert.deepEqual([negative.poster.week, negative.poster.ring, negative.poster.chart, negative.poster.chartA11y], [null, null, null, null]);
+    assert.deepEqual([negative.poster.week, negative.poster.ring, negative.poster.chart], [null, null, null]);
   });
 
   it('sends the top the bridge sends on /: the poster is the top, the glass buttons are the hero\'s, the 本週 tab\'s pages are the segments', () => {
@@ -62,12 +65,20 @@ describe('the dashboard screen model (R3)', () => {
     }
   });
 
-  it('shows Chinese only: no English word on screen, only tickers and units', () => {
+  it('shows Chinese only, by the e2e step\'s own rule: no English word before Chinese (a translation pair), but names and tickers', () => {
+    const drive = readFileSync(join(ROOT, 'tests', 'e2e', 'drive.mjs'), 'utf8');
+    const names = JSON.parse((/const NAMES = (\[[^\]]*\])/.exec(drive)?.[1] ?? '[]').replace(/'/g, '"')) as string[];
+    const both = new RegExp(/const both = \/(.*)\/;/.exec(drive)?.[1] ?? '$^');
     const strings = displayStrings(body);
-    assert.ok(strings.length > 60);
-    // What the page shows beside figures stays: the unit pp in rule chips, the formula's symbols (w_i, wᵀΣw, z, h); tickers are upper case.
-    const symbols = /\bpp\b|w_i|\(Σw\)_i|wᵀΣw|σ_p|√h|\bz\b|\bh\b|\bconfig\b|\bvar\b/g;
-    for (const text of strings) assert.ok(!/[a-z]/.test(text.replace(symbols, '')), `English on screen: ${text}`);
+    assert.ok(strings.length > 200);
+    // The donut, the histogram and every table are among them (a key named `chart` once hid the donut).
+    for (const text of ['產品類別', '股票 ETF', '點選區塊或列 → 持股。', '外圈為實際比例，內圈為 SAA 目標。', '−4%', '以表格顯示', '計算方式', '說明']) assert.ok(strings.includes(text), text);
+    // The words the page itself prints in a sentence about its settings table (the method's notes).
+    const code = ['config', 'var'];
+    for (const text of strings) {
+      const hit = both.exec(text);
+      assert.ok(!hit || names.includes(hit[1] ?? '') || code.includes(hit[1] ?? ''), `English before Chinese on screen: ${text}`);
+    }
     for (const text of ['總市值', '規則', '風險值（整個投資組合）', '觀察清單', '下週事件', '資產配置（一般資金池）', '大額資金進度', '實際與計畫對照', '蒙地卡羅，本月重跑', '績效歸因，本月更新']) assert.ok(strings.includes(text), text);
   });
 
@@ -84,8 +95,9 @@ describe('the dashboard screen model (R3)', () => {
     const risk = shown(body.risk);
     assert.equal(risk.title, '風險值（整個投資組合）');
     assert.equal(risk.notice, null);
+    assert.deepEqual([risk.toggle.a11y, risk.horizons[0]?.tab], ['Horizon 期間', { label: '1 週', a11y: '1 week 1 週' }]);
     assert.deepEqual(
-      risk.horizons.map((horizon) => [horizon.tab, horizon.value, horizon.share, horizon.chart?.chart]),
+      risk.horizons.map((horizon) => [horizon.tab.label, horizon.value, horizon.share, horizon.chart?.chart]),
       [
         ['1 週', 'NT$38,000', '（投資組合的 1.9%）', 'var'],
         ['1 個月', 'NT$79,073', '（投資組合的 4.0%）', 'var'],
@@ -104,19 +116,20 @@ describe('the dashboard screen model (R3)', () => {
     const histogram = details.distribution?.histogram;
     assert.ok(histogram);
     assert.equal(histogram.cutoffLabel, '風險值 −3.8%');
-    assert.deepEqual(histogram.legend.map((entry) => [entry.label, entry.shape, entry.line]), [['損失超過風險值', 'rect', 'accent'], ['其他週', 'rect', 'context'], ['95% 一週風險值', 'line', 'text']]);
+    assert.deepEqual(histogram.legend.map((entry) => [entry.label, entry.kind, entry.line]), [['損失超過風險值', 'rect', 'accent'], ['其他週', 'rect', 'context'], ['95% 一週風險值', 'line', 'text']]);
     assert.equal(histogram.bins.reduce((sum, bin) => sum + bin.count, 0), 52);
     assert.deepEqual(histogram.bins[0]?.tip, { title: '−5.80% → −5.30%', value: '1', label: '週，損失超過風險值', a11y: '週，損失超過風險值' });
-    assert.equal(histogram.ticks.length, histogram.bins.length + 1);
-    assert.deepEqual(histogram.ticks[0], { value: histogram.bins[0]?.from, text: '−5.8%' });
+    // The axis labels are the web chart's own (ECharts' ticks, the ends hidden, whole-week counts on y).
+    assert.deepEqual(histogram.xTicks.map((tick) => tick.text), ['−4%', '−2%', '0%', '2%']);
+    assert.deepEqual(histogram.yTicks.map((tick) => tick.text), ['0', '1', '2', '3', '4', '5', '6']);
     // The returns table: two columns, no cards; the beyond bins carry the page's note.
     const returns = details.distribution?.returns;
-    assert.deepEqual([returns?.summary, returns?.content.cards, returns?.content.columns.map((column) => [column.label, column.align])], ['以表格顯示', false, [['週報酬', 'start'], ['週數', 'end']]]);
+    assert.deepEqual([returns?.summary, returns?.content.cards, returns?.content.columns.map((column) => [column.label, column.end])], ['以表格顯示', false, [['週報酬', false], ['週數', true]]]);
     assert.equal(returns?.content.rows.filter((row) => row.cells[0]?.note === '超過風險值').length, histogram.bins.filter((bin) => bin.beyond).length);
     // The make-up table: five columns, so a card per row; its footer is the portfolio.
     const inputs = details.inputs;
     assert.deepEqual([inputs?.table.cards, inputs?.table.columns.map((column) => column.label)], [true, ['代理 ETF', '衡量的持有', '權重', '週波動度（台幣）', '占風險值比例']]);
-    assert.deepEqual(inputs?.table.rows[0]?.cells.map((c) => [c.text, c.align, c.strong, c.small]), [['VT', 'start', true, false], ['VT, NVDA', 'start', false, true], ['62.0%', 'end', false, false], ['2.41%', 'end', false, false], ['78.0%', 'end', false, false]]);
+    assert.deepEqual(inputs?.table.rows[0]?.cells.map((c) => [c.text, c.end, c.strong, c.small]), [['VT', false, true, false], ['VT, NVDA', false, false, true], ['62.0%', true, false, false], ['2.41%', true, false, false], ['78.0%', true, false, false]]);
     assert.deepEqual(inputs?.table.rows[3]?.cells.map((c) => c.text), ['台幣餘額', '台幣活存', '2.5%', '0.00%', '0.0%']);
     assert.deepEqual(inputs?.table.foot[0]?.cells.map((c) => c.text), ['投資組合', 'NT$2,000,000', '100.0%', '2.31%', '100.0%']);
     assert.equal(inputs?.standIns?.text, '主題 ETF 自身的收盤價未滿 52 週前，暫以代理 ETF 衡量：NVDA 以 VT 代替。');
@@ -125,6 +138,8 @@ describe('the dashboard screen model (R3)', () => {
     assert.deepEqual([correlations?.summary, correlations?.content.columns.map((column) => column.label)], ['代理 ETF 週報酬的相關係數', ['', 'VT', '0050', 'BND']]);
     assert.deepEqual(correlations?.content.rows[1]?.cells.map((c) => c.text), ['0050', '0.62', '1.00', '—']);
     assert.equal(correlations?.content.cards, true);
+    // The two ⓘ folds of the details show their line "ⓘ 說明", as the page does under an h3.
+    assert.deepEqual([details.distribution?.info.summary, details.distribution?.info.a11y, details.inputs?.info.summary], ['說明', 'How it works 說明', '說明']);
     assert.equal(details.formula?.label, '公式與今天的數值');
     assert.equal(details.formula?.lines.length, 4);
     // The weekly table lists the line newest first.
@@ -164,10 +179,21 @@ describe('the dashboard screen model (R3)', () => {
   it('lists the coming week and the donut\'s three lenses, each slice with its colour by key', () => {
     assert.deepEqual(body.week.events.map((event) => [event.when, event.text]), [['2026-12-08 21:30', '美國 CPI'], ['2026-12-10', '定期定額扣款']]);
     assert.equal(body.week.dca, null);
-    const chart = body.donut.chart;
-    assert.deepEqual(chart?.lenses.map((lens) => lens.key), ['product', 'country', 'sleeve']);
-    const product = chart?.lenses[0]?.slices[0];
-    assert.deepEqual([product?.key, product?.label, product?.line], ['equity_etf', '股票 ETF', 'equity_etf']);
+    const lenses = body.donut.figure?.lenses;
+    assert.equal(lenses?.a11y, 'Lens 分法');
+    assert.deepEqual(lenses?.items.map((lens) => lens.key), ['product', 'country', 'sleeve']);
+    const product = lenses?.items[0];
+    assert.deepEqual([product?.tab, product?.note, product?.cards, product?.columns.map((column) => column.label)], [{ label: '產品類別', a11y: 'Product type 產品類別' }, null, false, ['產品類別', '實際', '市值（台幣）']]);
+    // The sleeve lens has the SAA target: a fourth column, so a card per row, and the ring's note.
+    const sleeve = lenses?.items[2];
+    assert.deepEqual([sleeve?.note?.text, sleeve?.cards, sleeve?.columns.map((column) => column.label)], ['外圈為實際比例，內圈為 SAA 目標。', true, ['主動與被動', '實際', '目標', '市值（台幣）']]);
+    assert.deepEqual(sleeve?.slices.map((entry) => [entry.label, entry.target]), [['被動核心', '80.0%'], ['主動衛星', '20.0%']]);
+    assert.match(product?.a11y ?? '', /^一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。 · Product type 產品類別$/);
+    const slice = product?.slices[0];
+    assert.deepEqual([slice?.key, slice?.label, slice?.line, slice?.share, slice?.value], ['equity_etf', '股票 ETF', 'equity_etf', '46.7%', 'NT$467,000']);
+    assert.equal(slice?.card.a11y, 'Equity ETF 股票 ETF 成分');
+    assert.deepEqual(body.donut.figure?.close, { label: '✕', a11y: 'Close 關閉' });
+    assert.equal(slice?.target, '—');
   });
 
   it('shows the windfall, the plan and the monthly runs', () => {
@@ -188,6 +214,7 @@ describe('the dashboard screen model (R3)', () => {
       {
         key: 'nightly',
         tone: 'watch',
+        icon: '!',
         code: null,
         title: '每夜價格',
         a11y: 'Nightly prices 每夜價格',
@@ -203,5 +230,28 @@ describe('the dashboard screen model (R3)', () => {
     assert.equal(findScreen('/')?.def.id, 'dashboard');
     const fixture = JSON.parse(nativeOutputs()['ios/LongViewKit/Tests/LongViewCoreTests/Fixtures/screen-dashboard.json'] ?? 'null') as { v: number; screen: string; path: string; at: string; shell: { tab: string; top: unknown; next: unknown }; body: DashboardBody };
     assert.deepEqual(fixture, JSON.parse(JSON.stringify({ v: 1, screen: 'dashboard', path: '/', at: '2026-01-01T00:00:00.000Z', shell: { tab: '/', top: dashboardTop(), next: null }, body })));
+  });
+
+  it('builds the data-problem body, without the glass buttons, when the first read fails', async () => {
+    // A client whose every query answers with an error.
+    const failing = (): unknown => new Proxy(function () {}, { get: (_target, key) => (key === 'then' ? (done: (value: unknown) => void) => done({ data: null, error: { message: 'permission denied', code: '42501' } }) : failing()), apply: () => failing() });
+    const parts = await dashboardScreen.build({ supabase: failing() as never, path: '/', params: {}, query: new URLSearchParams(), today: '2026-12-03' });
+    assert.deepEqual(parts.top, { ...dashboardTop(), actions: [] });
+    const { problem } = parts.body as DashboardProblemBody;
+    assert.match(problem.text, /^無法從資料庫讀取 \S+：permission denied$/);
+    assert.equal(problem.hint.text, '如果剛更新過程式，請執行 npx supabase db push 套用資料庫變更（見 docs/supabase-setup.md 第 3 步）。');
+    assert.equal(problem.a11y, problem.text);
+  });
+
+  it('reads the histogram\'s axis labels from ECharts, as the web chart prints them, for a narrow and a wide range too', () => {
+    const ticks = (returns: number[], cutoff: number) => {
+      const { x, y } = histogramTicks(histogram(returns, 24, -cutoff).bins);
+      return [x.map((tick) => tick.text), y.map((tick) => tick.text)];
+    };
+    const narrow = Array.from({ length: 40 }, (_, i) => Math.round(Math.sin(i) * 35) / 10000);
+    const wide = Array.from({ length: 60 }, (_, i) => Math.round(Math.sin(i * 0.9) * 2800 + (i === 7 ? -2200 : 0)) / 10000);
+    // The labels an ECharts SVG render of the page's own option prints for the same bins (checked when this was written).
+    assert.deepEqual(ticks(narrow, 0.0015), [['−0.2%', '0%', '0.2%', '0.4%'], ['0', '2', '4', '6', '8', '10']]);
+    assert.deepEqual(ticks(wide, 0.12), [['−30%', '−20%', '−10%', '0%', '10%', '20%'], ['0', '3', '6', '9', '12', '15']]);
   });
 });

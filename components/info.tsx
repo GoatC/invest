@@ -1,15 +1,13 @@
 import type { ReactNode } from 'react';
 
-import { METHOD_LABEL, type Bilingual } from '@/lib/i18n';
+import { HOW_LABEL, METHOD_LABEL, type Bilingual } from '@/lib/i18n';
 
 import { Bi } from './bi';
 
-const HOW: Bilingual = { en: 'How it works', zh: '說明' };
-
 /** An explanation folded away until asked for (PRD principle 4 keeps it one tap from every number). */
-export function Info({ children, label = HOW, id }: { children: ReactNode; label?: Bilingual; id?: string }) {
+export function Info({ children, label = HOW_LABEL, id }: { children: ReactNode; label?: Bilingual; id?: string }) {
   return (
-    <details className={label === HOW ? 'info how' : 'info'} id={id}>
+    <details className={label === HOW_LABEL ? 'info how' : 'info'} id={id}>
       <summary>
         <span aria-hidden="true">ⓘ </span>
         <Bi {...label} />

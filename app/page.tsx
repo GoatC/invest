@@ -20,7 +20,7 @@ import { loadLastRun } from '@/lib/data/planning';
 import type { RedFlagData } from '@/lib/data/red-flags';
 import type { WorkbenchData } from '@/lib/data/valuation';
 import type { WindfallPlanRecord } from '@/lib/data/windfall';
-import { attributionLine, longDate, monteCarloLine, PLAN_CHART_LABEL, planFacts, planStatus, posterChartLabel, posterValue, ruleHead, unavailableText, watchLine, weekMove, windfallFacts, windfallSplit } from '@/lib/dashboard-text';
+import { attributionLine, longDate, monteCarloLine, PLAN_CHART_LABEL, planFacts, planStatus, posterChartLabel, posterValue, ruleHead, TEXT, unavailableText, watchLine, weekMove, windfallFacts, windfallSplit } from '@/lib/dashboard-text';
 import { taipeiToday } from '@/lib/dates';
 import { percent } from '@/lib/format';
 import { LABELS, type Bilingual } from '@/lib/i18n';
@@ -54,10 +54,10 @@ export default async function Dashboard() {
       <RuleBoard items={view.rules.items} tone={view.rules.tone} />
       <div className="dash-row">
         <div className="dash-main">
-          {risk instanceof DataError ? <Unavailable what={{ en: 'Value at Risk', zh: '風險值' }} error={risk} /> : <Risk risk={risk} />}
+          {risk instanceof DataError ? <Unavailable what={TEXT.what.risk} error={risk} /> : <Risk risk={risk} />}
         </div>
         <div className="dash-side">
-          {workbench instanceof DataError ? <Unavailable what={{ en: 'the watchlist', zh: '觀察清單' }} error={workbench} /> : <Watchlist data={workbench} flags={flags instanceof DataError ? undefined : flags} />}
+          {workbench instanceof DataError ? <Unavailable what={TEXT.what.watchlist} error={workbench} /> : <Watchlist data={workbench} flags={flags instanceof DataError ? undefined : flags} />}
           <ComingWeek events={view.coming.events} dcaDaySet={view.coming.dcaDaySet} />
         </div>
       </div>
@@ -67,7 +67,7 @@ export default async function Dashboard() {
         </div>
         <div className="dash-side">
           <Windfall portfolio={portfolio} plan={windfall} today={today} />
-          {plan instanceof DataError ? <Unavailable what={{ en: 'the plan', zh: '計畫' }} error={plan} /> : <AgainstPlan saved={view.planRows.saved} rows={view.planRows.rows} />}
+          {plan instanceof DataError ? <Unavailable what={TEXT.what.plan} error={plan} /> : <AgainstPlan saved={view.planRows.saved} rows={view.planRows.rows} />}
         </div>
       </div>
       {!(simulation instanceof DataError) && simulation && <MonteCarloUpdate run={simulation} today={today} />}
@@ -174,7 +174,7 @@ function Hero({
           </span>
         </div>
         <h1>
-          <Zh en="Portfolio value" zh="總市值" />
+          <Zh {...TEXT.portfolioValue} />
         </h1>
         <PosterValue twdValue={totalTwd} ring={milestone?.celebrate === true} />
         <PosterMotion dataDate={line?.points[line.points.length - 1]?.date ?? today} milestone={milestone} />
@@ -220,7 +220,7 @@ function RuleBoard({ items, tone }: DashboardView['rules']) {
           <span className="rule-fold-text">
             <span className="rule-fold-head">
               <h2>
-                <Bi en="Rules" zh="規則" />
+                <Bi {...TEXT.rules} />
               </h2>
               <span className={`rule-fold-count ${tone}`}>{count}</span>
             </span>
@@ -229,7 +229,7 @@ function RuleBoard({ items, tone }: DashboardView['rules']) {
         </summary>
         <AlertTiles items={items} tone={tone} />
         <Link href="/proposals" prefetch className="rule-fold-more">
-          規則警示與建議
+          {TEXT.rulesMore}
         </Link>
       </details>
     </section>
@@ -293,15 +293,15 @@ function Watchlist({ data, flags }: { data: WorkbenchData; flags: RedFlagData | 
     <section className="card form" id="dashboard-watchlist">
       <div className="row spread">
         <h2>
-          <Bi en="Watchlist" zh="觀察清單" />
+          <Bi {...TEXT.watchlist} />
         </h2>
         <Link href="/holdings#valuation">
-          <Bi en="Valuation" zh="估值" />
+          <Bi {...TEXT.valuation} />
         </Link>
       </div>
       {watched.length === 0 ? (
         <p className="muted">
-          <Bi en="No stock watched: add one under Holdings → Valuation." zh="尚無觀察中的個股：請在「持倉 → 估值」加入。" />
+          <Bi {...TEXT.noneWatched} />
         </p>
       ) : (
         <ul className="summary-lines">
@@ -348,18 +348,18 @@ function Donut({ split }: { split: DashboardView['split'] }) {
     <section className="card form">
       <div className="row spread">
         <h2>
-          <Bi en="Allocation, regular pool" zh="資產配置（一般資金池）" />
+          <Bi {...TEXT.allocation} />
         </h2>
         <Link href="/allocation">
-          <Bi en="Other pools and the table" zh="其他資金池與表格" />
+          <Bi {...TEXT.otherPools} />
         </Link>
       </div>
       {split.totalTwd <= 0 ? (
         <p className="muted">
-          <Bi en="This pool holds nothing priced yet." zh="這個資金池目前沒有已計價的持有。" />
+          <Bi {...TEXT.nothingPriced} />
         </p>
       ) : (
-        <AllocationDonut slices={split.slices} withTarget label={{ en: 'Donut chart of the regular pool’s allocation; the Allocation page lists every slice.', zh: '一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。' }} />
+        <AllocationDonut slices={split.slices} withTarget label={TEXT.donutLabel} />
       )}
     </section>
   );
@@ -373,7 +373,7 @@ function Windfall({ portfolio, plan, today }: { portfolio: Portfolio; plan: Wind
     <section className="card form">
       <div className="row spread">
         <h2>
-          <Bi en="Windfall progress" zh="大額資金進度" />
+          <Bi {...TEXT.windfall} />
         </h2>
         <Link href="/windfall">
           <Bi {...LABELS.windfall} />
@@ -381,7 +381,7 @@ function Windfall({ portfolio, plan, today }: { portfolio: Portfolio; plan: Wind
       </div>
       {total <= 0 ? (
         <p className="muted">
-          <Bi en="None yet." zh="尚無。" />
+          <Bi {...TEXT.windfallNone} />
         </p>
       ) : (
         <>
@@ -391,7 +391,7 @@ function Windfall({ portfolio, plan, today }: { portfolio: Portfolio; plan: Wind
           <Facts facts={windfallFacts(split)} />
         </>
       )}
-      {plan instanceof DataError ? <Unavailable what={{ en: 'the windfall plan', zh: '大額資金計畫' }} error={plan} /> : <PlanStatus plan={plan} today={today} />}
+      {plan instanceof DataError ? <Unavailable what={TEXT.what.windfallPlan} error={plan} /> : <PlanStatus plan={plan} today={today} />}
     </section>
   );
 }
@@ -401,7 +401,7 @@ function PlanStatus({ plan, today }: { plan: WindfallPlanRecord | undefined; tod
   if (!plan) {
     return (
       <p className="muted small">
-        <Bi en="No tranche plan yet." zh="尚無分批計畫。" />
+        <Bi {...TEXT.noTranchePlan} />
       </p>
     );
   }
@@ -417,11 +417,11 @@ function ComingWeek({ events, dcaDaySet }: { events: DashboardView['coming']['ev
   return (
     <section className="card form">
       <h2>
-        <Bi en="Coming week" zh="下週事件" />
+        <Bi {...TEXT.comingWeek} />
       </h2>
       {events.length === 0 ? (
         <p className="muted">
-          <Bi en="Nothing scheduled in the next seven days." zh="未來七天沒有排定的事件。" />
+          <Bi {...TEXT.nothingScheduled} />
         </p>
       ) : (
         <ul className="compact-list coming-week">
@@ -438,7 +438,7 @@ function ComingWeek({ events, dcaDaySet }: { events: DashboardView['coming']['ev
       )}
       {!dcaDaySet && (
         <p className="muted small">
-          <Bi en="DCA day not set." zh="未設定扣款日。" />{' '}
+          <Bi {...TEXT.dcaNotSet} />{' '}
           <Link href="/rules#settings">
             <Bi {...LABELS.rules} />
           </Link>
@@ -455,7 +455,7 @@ function AgainstPlan({ saved, rows }: DashboardView['planRows']) {
     <section className="card form">
       <div className="row spread">
         <h2>
-          <Bi en="Actual vs plan" zh="實際與計畫對照" />
+          <Bi {...TEXT.actualVsPlan} />
         </h2>
         <Link href="/plan#actual-vs-plan">
           <Bi {...LABELS.calculator} />
@@ -463,11 +463,11 @@ function AgainstPlan({ saved, rows }: DashboardView['planRows']) {
       </div>
       {!saved ? (
         <p className="muted">
-          <Bi en="No plan saved yet." zh="尚未儲存計畫。" />
+          <Bi {...TEXT.noPlanSaved} />
         </p>
       ) : !latest || latest.index === 0 ? (
         <p className="muted">
-          <Bi en="Starts after the plan's first month." zh="計畫第一個月結束後開始。" />
+          <Bi {...TEXT.planLater} />
         </p>
       ) : (
         <>

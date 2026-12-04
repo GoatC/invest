@@ -13,7 +13,8 @@ import type { PieSeriesOption } from 'echarts/charts';
 import { useEffect, useRef, useState } from 'react';
 
 import { percent, twd } from '@/lib/format';
-import { bi, LENS, SLICE, type Bilingual } from '@/lib/i18n';
+import { donutChartName, DONUT_COLUMNS, CLOSE_NAME, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
+import { LENS, type Bilingual } from '@/lib/i18n';
 import { LENSES, type Lens, type Slice } from '@/lib/models/allocation';
 
 import { Bi } from './bi';
@@ -40,7 +41,6 @@ const SLOT: Record<string, number> = {
 };
 
 const sliceColor = (key: string) => `var(--chart-${(SLOT[key] ?? 0) + 1})`;
-const sliceLabel = (key: string): Bilingual => SLICE[key] ?? { en: key, zh: key };
 
 function donutOption(slices: readonly Slice[], colors: Colors, width: number, withTarget: boolean): Option {
   const narrow = width < NARROW;
@@ -144,7 +144,7 @@ export function AllocationDonut({ slices, withTarget, label }: { slices: Record<
   const chosen = current.find((slice) => slice.key === selected);
   return (
     <figure className="chart-figure">
-      <div className="segmented" role="tablist" aria-label="Lens 分法">
+      <div className="segmented" role="tablist" aria-label={LENS_GROUP_NAME}>
         {LENSES.map((option) => (
           <button
             key={option}
@@ -163,11 +163,11 @@ export function AllocationDonut({ slices, withTarget, label }: { slices: Record<
       </div>
       {ringTarget && (
         <p className="muted small">
-          <Bi en="Outer ring: actual. Inner ring: the SAA target." zh="外圈為實際比例，內圈為 SAA 目標。" />
+          <Bi {...RING_NOTE} />
         </p>
       )}
       <div ref={box} className="donut-box">
-        <div ref={ref} className="chart chart-donut" role="img" aria-label={`${bi(label)} · ${bi(LENS[lens])}`} />
+        <div ref={ref} className="chart chart-donut" role="img" aria-label={donutChartName(label, lens)} />
         {chosen && <SliceCard slice={chosen} onClose={() => choose(null)} />}
       </div>
       <div className="table-wrap">
@@ -178,15 +178,15 @@ export function AllocationDonut({ slices, withTarget, label }: { slices: Record<
                 <Bi {...LENS[lens]} />
               </th>
               <th className="num">
-                <Bi en="Actual" zh="實際" />
+                <Bi {...DONUT_COLUMNS.actual} />
               </th>
               {ringTarget && (
                 <th className="num">
-                  <Bi en="Target" zh="目標" />
+                  <Bi {...DONUT_COLUMNS.target} />
                 </th>
               )}
               <th className="num">
-                <Bi en="Value (TWD)" zh="市值（台幣）" />
+                <Bi {...DONUT_COLUMNS.value} />
               </th>
             </tr>
           </thead>
@@ -200,7 +200,7 @@ export function AllocationDonut({ slices, withTarget, label }: { slices: Record<
                   </button>
                 </td>
                 <td className="num">{percent(slice.weight)}</td>
-                {ringTarget && <td className="num">{slice.target === null ? '—' : percent(slice.target)}</td>}
+                {ringTarget && <td className="num">{sliceTarget(slice)}</td>}
                 <td className="num">{twd(slice.valueTwd)}</td>
               </tr>
             ))}
@@ -209,7 +209,7 @@ export function AllocationDonut({ slices, withTarget, label }: { slices: Record<
       </div>
       {!chosen && (
         <p className="muted small">
-          <Bi en="Tap a slice or row for its holdings." zh="點選區塊或列 → 持股。" />
+          <Bi {...TAP_HINT} />
         </p>
       )}
     </figure>
@@ -228,20 +228,20 @@ function SliceCard({ slice, onClose }: { slice: Slice; onClose: () => void }) {
   }, [onClose]);
   const name = sliceLabel(slice.key);
   return (
-    <div className="slice-card" role="dialog" aria-label={`${bi(name)} 成分`}>
+    <div className="slice-card" role="dialog" aria-label={sliceCardName(slice.key)}>
       <div className="slice-card-head">
         <span className="chart-key rect" style={{ background: sliceColor(slice.key) }} aria-hidden="true" />
         <strong>
           <Bi {...name} />
         </strong>
         <span className="muted small">{`${percent(slice.weight)} · ${twd(slice.valueTwd)}`}</span>
-        <button type="button" className="slice-card-close" aria-label="Close 關閉" onClick={onClose}>
+        <button type="button" className="slice-card-close" aria-label={CLOSE_NAME} onClick={onClose}>
           ✕
         </button>
       </div>
       {slice.holdings.length === 0 ? (
         <p className="muted small">
-          <Bi en="Nothing held here yet." zh="目前沒有持有。" />
+          <Bi {...NOTHING_HELD} />
         </p>
       ) : (
         <ul className="slice-holdings">

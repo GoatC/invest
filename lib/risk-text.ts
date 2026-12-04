@@ -3,7 +3,7 @@
  * the card's horizon and the 1-month toggle (PRD: "95% 1-week VaR: NT$X (Y% of portfolio)" and
  * "In about 1 week in 20, losses could exceed this.").
  */
-import { axisPercent, percent, signedPercent, twd } from './format';
+import { percent, signedPercent, twd } from './format';
 import { LABELS, METHOD_LABEL, zh, type Bilingual } from './i18n';
 import { histogram, oneIn, overWeeks, weeksBeyond, type Bin, type MeasuredHolding, type RiskReport, type RiskSettings, type VarPoint } from './models/risk';
 
@@ -145,10 +145,6 @@ export function binTip(bin: Bin, cutoff: number): { title: string; value: string
   return { title: binRange(bin), value: String(bin.count), label: isBeyond(bin, cutoff) ? { en: `${weeks.en}, ${BEYOND.en.toLowerCase()}`, zh: `${weeks.zh}，${BEYOND.zh}` } : weeks };
 }
 
-/** The x axis's labels: the bins' edges as percentages, which a chart thins out where they crowd. */
-export const binTicks = (bins: readonly Bin[]): Array<{ value: number; text: string }> =>
-  [...bins.map((bin) => bin.from), ...(bins.length > 0 ? [bins[bins.length - 1]!.to] : [])].map((value) => ({ value, text: axisPercent(value) }));
-
 /** The returns as a table, under the histogram. */
 export const RETURNS_TABLE = {
   summary: { en: 'Show as a table', zh: '以表格顯示' } satisfies Bilingual,
@@ -289,3 +285,59 @@ export function riskMethod(report: RiskReport | undefined) {
     link: { label: { en: 'Proxies: benchmark ETFs', zh: '代理 ETF：基準 ETF' } satisfies Bilingual, href: '/allocation/targets' },
   };
 }
+
+// ---------------------------------------------------------------------------
+// The card's own words and figures (components/risk-card.tsx, risk-charts.tsx, risk-details.tsx)
+// ---------------------------------------------------------------------------
+
+/** What the card says while config var is missing or not valid. */
+export const RISK_CONFIG_MISSING: Bilingual = {
+  en: 'The var setting is missing from the config table or not valid: run npx supabase db push, or check its numbers in the Table Editor.',
+  zh: 'config 表中的 var 設定不存在或數值無效：請執行 npx supabase db push，或在 Table Editor 檢查其數值。',
+};
+
+/** The card's ⓘ: the window of weekly returns and the portfolio's value, then what is left out until priced. */
+export function riskInfo(report: RiskReport): { window: Bilingual; unpriced: Bilingual | null } {
+  const names = (separator: string) => report.unpriced.map((holding) => holding.ticker ?? holding.label).join(separator);
+  return {
+    window: {
+      en: `Weekly returns from ${report.window.from} to ${report.window.to}; the portfolio, both pools, at its newest closes: ${twd(report.measured.valueTwd)}.`,
+      zh: `週報酬期間 ${report.window.from} 至 ${report.window.to}；投資組合（兩個資金池）以最新收盤價計：${twd(report.measured.valueTwd)}。`,
+    },
+    unpriced: report.unpriced.length > 0 ? { en: `Left out until priced: ${names(', ')}.`, zh: `尚未計價，暫不列入：${names('、')}。` } : null,
+  };
+}
+
+/** A horizon's VaR in TWD and its share of the portfolio, as the figure prints them. */
+export function varFigure(horizon: Pick<Horizon, 'weeks'>, weekVar: number, valueTwd: number): { value: string; share: Bilingual } {
+  const value = weekVar * Math.sqrt(horizon.weeks);
+  const share = percent(valueTwd > 0 ? value / valueTwd : null);
+  return { value: twd(value), share: { en: `(${share} of portfolio)`, zh: `（投資組合的 ${share}）` } };
+}
+
+/** The sparkline's place while the line has fewer than two points. */
+export const SPARKLINE_FILLS: Bilingual = { en: 'The 52-week line fills in nightly.', zh: '近 52 週走勢將每夜累積。' };
+
+/** The fold under the card: its summary, and whether a VaR is worked out for what is inside. */
+export const DETAILS_SUMMARY: Bilingual = { en: 'Distribution and make-up', zh: '分布圖與組成' };
+
+export function riskReady(report: RiskReport | undefined): report is RiskReport {
+  return report !== undefined && report.weekVar !== null && report.sigma !== null && report.measured.exposures.length > 0;
+}
+
+/** The summary's second part: how many of the past weeks lost more than the VaR. */
+export function detailsBeyond(report: RiskReport): Bilingual {
+  const beyond = weeksBeyond(report.mixReturns, report.z * (report.sigma ?? 0));
+  return { en: `${beyond} of ${report.mixReturns.length} weeks beyond the VaR`, zh: `${report.mixReturns.length} 週中 ${beyond} 週超過風險值` };
+}
+
+/** The histogram's axes as the page sets them: the x range is the bins', the y axis counts whole weeks. */
+export function histogramAxes(bins: readonly Bin[]) {
+  return { x: { min: bins[0]?.from, max: bins[bins.length - 1]?.to }, y: { minInterval: 1 } };
+}
+
+/** The card's title. */
+export const RISK_TITLE: Bilingual = { en: 'Value at Risk, whole portfolio', zh: '風險值（整個投資組合）' };
+
+/** The row of horizon buttons' accessible name. */
+export const HORIZON_GROUP_NAME = 'Horizon 期間';
