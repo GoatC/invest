@@ -116,9 +116,9 @@
   - Every screenshot and dump waits for a still page, the same wait for both drawers: the cover lifted, the data toast gone, no running animation (`document.getAnimations()` on the web, the screen's own motion finished natively), the streamed parts arrived; so two measures of an unchanged page match.
   - It builds the Debug app with `SITE_HOST="${SITE_HOST:-localhost:3000}"` (the Mac's `next dev`), keeps one iPhone 17 Pro simulator named `fidelity` between runs (so the sign-in made once by hand in it lasts), sets `xcrun simctl ui <udid> appearance light|dark` and `content_size large|accessibility-extra-extra-extra-large`, and follows look.sh's ready/shot handshake.
 
-- [ ] **Step 1: Implement** the steps, the dump script, fidelity.sh and frames.swift (with its `--self-test`, added to the workflow's core job; fidelity.sh's own check is Step 2).
-- [ ] **Step 2: Verify** on the Mac: `npm run dev` in one terminal; sign in once inside the `fidelity` simulator; `ios/tests/fidelity.sh measure / dashboard` writes the screenshots and a dump whose boxes include `總市值` with its font size; `bash ios/tests/scripts.sh` still passes; push: build green, look screenshots unchanged.
-- [ ] **Step 3: Commit** `Fidelity: measure a page in the simulator, compare its native screen, record both`.
+- [x] **Step 1: Implement** the steps, the dump script, fidelity.sh and frames.swift (with its `--self-test`, added to the workflow's core job; fidelity.sh's own check is Step 2).
+- [x] **Step 2: Verify** on the Mac: `npm run dev` in one terminal; sign in once inside the `fidelity` simulator; `ios/tests/fidelity.sh measure / dashboard` writes the screenshots and a dump whose boxes include `總市值` with its font size; `bash ios/tests/scripts.sh` still passes; push: build green, look screenshots unchanged.
+- [x] **Step 3: Commit** `Fidelity: measure a page in the simulator, compare its native screen, record both`.
 
 ### Task 4: R1 Measure the dashboard [Haiku]
 
