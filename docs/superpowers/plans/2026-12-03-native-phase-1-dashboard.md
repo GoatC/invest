@@ -158,16 +158,16 @@
   - the alert tiles as components/alert-tiles.tsx receives them (`items`, `tone`), with zh strings; facts as components/facts.tsx receives them (`label`, `value`, `note`, `tone`), with zh strings.
 - The in-page banners are not in the body: inside the shell the page hides them (`html[data-shell-next] .guide`) and the bell carries them.
 
-- [ ] **Step 1: Write the failing tests** with the demo view:
+- [x] **Step 1: Write the failing tests** with the demo view:
   - `buildDashboard(DEMO_DASHBOARD_VIEW).poster.label === '總市值'`, and its `value.whole` and `value.decimals` are what `PosterValue` prints for the demo total;
   - `dashboardTop()` deep-equals `{ title: null, statusBar: 'light', back: false, actions: [account, search, notifications, refresh], segments: null }`, each action as the bridge reads it off the hero (`key`, `symbol`, `label` = the aria-label, `sheet` for account and search, `placement: 'leading'` for account);
   - every string in `displayStrings(body)` has no Latin letters except tickers and units the page shows (the 'Chinese only' rule);
   - a view whose risk is a DataError gives `risk: { unavailable: { text: '風險值…' } }` with the page's wording;
   - the fixture: `nativeOutputs()['ios/LongViewKit/Tests/LongViewCoreTests/Fixtures/screen-dashboard.json']` is the envelope of the demo body with `at: '2026-01-01T00:00:00.000Z'` and `shell.top` equal to `dashboardTop()`.
-- [ ] **Step 2: Run** `npm test` → FAIL.
-- [ ] **Step 3: Implement** the builder and the registry entry; `npm run native:gen`.
-- [ ] **Step 4: Verify** `npm test` (the drift test included), `npm run typecheck`; with `next dev` and the simulator signed in, a debug build launched with `-LVNative all` logs `native: model dashboard ok` (the screen is not built yet, so the web page still shows).
-- [ ] **Step 5: Commit** `Native: the dashboard's screen model`.
+- [x] **Step 2: Run** `npm test` → FAIL.
+- [x] **Step 3: Implement** the builder and the registry entry; `npm run native:gen`.
+- [x] **Step 4: Verify** `npm test` (the drift test included), `npm run typecheck`; with `next dev` and the simulator signed in, a debug build launched with `-LVNative all` logs `native: model dashboard ok` (the screen is not built yet, so the web page still shows).
+- [x] **Step 5: Commit** `Native: the dashboard's screen model`.
 
 ### Task 7: R4 The dashboard's Swift model [Sonnet]
 
