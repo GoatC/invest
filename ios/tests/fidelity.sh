@@ -189,7 +189,7 @@ record() {
     rec=$!
     sleep 1.5
     if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
-    sleep "${REC_SECONDS:-22}"
+    sleep "${REC_SECONDS:-32}"
     kill -INT "$rec"; wait "$rec" 2>/dev/null || true
     swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.1}"
     for f in "$m/$side-cut"/*.png; do mv "$f" "$m/frames/$side-$(basename "$f")"; done
