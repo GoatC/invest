@@ -3,7 +3,10 @@
 /// page. It waits for a still page, then returns JSON: every box under `main` with its own text, type,
 /// colours, radii, padding and motion, in document coordinates (CSS px = pt), and the animations seen.
 enum SpecDump {
-    static let script = """
+    /// Hides Next's dev indicator (the site's `next dev` draws it over the page, a native screen never has it),
+    /// then waits for a still page: no running animation and the page's text and elements unchanged for a second.
+    /// The animations seen on the way are kept for the dump.
+    static let still = """
     const pause = ms => new Promise(r => setTimeout(r, ms));
     const root = document.querySelector('main') || document.body;
     const sel = el => {
@@ -14,6 +17,12 @@ enum SpecDump {
       }
       return parts.join(' > ');
     };
+    if (!document.getElementById('lv-fidelity')) {
+      const style = document.createElement('style');
+      style.id = 'lv-fidelity';
+      style.textContent = 'nextjs-portal{display:none!important}';
+      document.head.appendChild(style);
+    }
     const seen = new Map();
     const note = () => {
       for (const a of document.getAnimations()) {
@@ -35,6 +44,10 @@ enum SpecDump {
       await pause(250);
     }
     note();
+    """
+
+    /// The page's spec after `still`.
+    static let script = still + """
     const px = v => parseFloat(v) || 0;
     const boxes = [];
     for (const el of root.querySelectorAll('*')) {

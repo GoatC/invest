@@ -777,6 +777,7 @@ extension ShellViewController {
                 if parts.count == 2, parts[0] == "open" { self?.open(path: parts[1]) }
                 if parts.count == 2, parts[0] == "scroll", let y = Double(parts[1]) { self?.lookScroll(to: y) }
                 if parts.count == 2, parts[0] == "wait", let seconds = Double(parts[1]) { try? await Task.sleep(for: .seconds(seconds)) }
+                if step == "still" { await self?.lookStill() }
                 if step == "dump" { await self?.lookDump(folder, index) }
                 // A pull down past the top and let go, as a finger gives it (the rubber band).
                 if parts.count == 2, parts[0] == "pull", let depth = Double(parts[1]), let scroll = self?.web.scrollView {
@@ -804,15 +805,22 @@ extension ShellViewController {
         }
     }
 
-    /// Waits for a still screen (cover lifted, data toast gone; the page's own animations are waited for
-    /// in the dump script), then writes the screen model it shows (`model-N.json`) when a native screen is
-    /// up, else the page's spec (`dump-N.json`). Dump and model are told apart by the file's name.
-    func lookDump(_ folder: URL, _ index: Int) async {
+    /// Waits for a still screen, the same wait for the page and a native screen: the cover lifted, the data
+    /// toast gone, the page's animations finished and its parts arrived (SpecDump.still, which also hides
+    /// Next's dev indicator), and a native screen's own motion.
+    func lookStill() async {
         for _ in 0..<150 where cover.superview != nil || state?.toast != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        _ = try? await web.callAsyncJavaScript(SpecDump.still, contentWorld: .page)
+        // shortcut: a fixed wait for the screen's own motion, as no screen reports it done yet; upgrade when Task 9's screen can say so.
+        if native?.scrollView != nil { try? await Task.sleep(for: .seconds(2)) }
+    }
+
+    /// Writes the screen model it shows (`model-N.json`) when a native screen is up, else the page's spec
+    /// (`dump-N.json`), after a still wait. Dump and model are told apart by the file's name.
+    func lookDump(_ folder: URL, _ index: Int) async {
+        await lookStill()
         let name = { (kind: String) in folder.appendingPathComponent("\(kind)-\(index).json") }
         if let native, native.scrollView != nil, let model = await native.shownModel() {
-            // shortcut: a fixed wait for the screen's own motion, as no screen reports it done yet; upgrade when Task 9's screen can say so.
-            try? await Task.sleep(for: .seconds(2))
             try? model.write(to: name("model"))
         } else if let json = try? await web.callAsyncJavaScript(SpecDump.script, contentWorld: .page) as? String {
             try? json.write(to: name("dump"), atomically: true, encoding: .utf8)

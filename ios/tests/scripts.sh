@@ -9,7 +9,7 @@ echo "bash: $BASH_VERSION"
 for file in setup.sh install.sh 重新安裝.command tests/scripts.sh tests/fidelity.sh; do bash -n "$file" || fail "$file does not parse"; done
 
 # A name followed straight by a Chinese character: the bash on a Mac reads both as one name.
-if perl -ne 'print "$ARGV:$.: $_" if /\$[A-Za-z_]\w*[^\x00-\x7f]/' setup.sh install.sh 重新安裝.command | grep .; then
+if perl -ne 'print "$ARGV:$.: $_" if /\$[A-Za-z_]\w*[^\x00-\x7f]/' setup.sh install.sh 重新安裝.command tests/fidelity.sh | grep .; then
   fail "a variable name runs into Chinese text: write it as \${name}"
 fi
 

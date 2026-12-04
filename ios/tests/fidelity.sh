@@ -50,8 +50,9 @@ launch() {
   SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
 }
 
-# run <native-arg> <steps> <shot-prefix> <first> <last>: launches, and follows look.sh's handshake:
-# when step i is ready, screenshots it (<prefix>-<i-first>.png) if first <= i <= last, then releases it.
+# run <native-arg> <steps> <shot-prefix> <screens>: launches, and follows look.sh's handshake. The steps
+# are OPEN, then `still` and each scroll followed by `still`: a screenshot is taken only when a `still`
+# step is ready (step 2, 4, ...), as <prefix>-<screen>.png, so every shot follows a still-wait.
 run() {
   local steps="$2" count i n
   count=$(( $(printf '%s' "$steps" | tr -cd ';' | wc -c) + 2 ))
@@ -61,7 +62,7 @@ run() {
     n=0
     while [ ! -f "$LOOK/ready-$i" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
     [ -f "$LOOK/ready-$i" ] || die "step $i never settled (the app is stuck or the server is down)"
-    if [ "$i" -ge "$4" ] && [ "$i" -le "$5" ]; then xcrun simctl io "$UDID" screenshot --type=png "$3-$((i - $4)).png" >/dev/null 2>&1; fi
+    if [ "$i" -ge 2 ] && [ $((i % 2)) -eq 0 ] && [ "$i" -le $((2 * $4)) ]; then xcrun simctl io "$UDID" screenshot --type=png "$3-$(((i - 2) / 2)).png" >/dev/null 2>&1; fi
     touch "$LOOK/shot-$i"
     i=$((i + 1))
   done
@@ -73,10 +74,10 @@ if [ "$PAGE" = "/" ]; then OPEN="wait 1"; else OPEN="open $PAGE"; fi
 # probe: the page's dump alone, to learn its height and to refuse a page that is not the one asked for.
 probe() {
   local n=0
-  launch web "$OPEN; dump"
-  while [ ! -f "$LOOK/ready-2" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
-  [ -f "$LOOK/dump-2.json" ] || die "no dump: the page never settled"
-  python3 - "$LOOK/dump-2.json" "$PAGE" <<'PY'
+  launch web "$OPEN; still; dump"
+  while [ ! -f "$LOOK/ready-3" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
+  [ -f "$LOOK/dump-3.json" ] || die "no dump: the page never settled"
+  python3 - "$LOOK/dump-3.json" "$PAGE" <<'PY'
 import json, sys
 path = json.load(open(sys.argv[1]))["path"]
 if path.startswith("/login"):
@@ -104,19 +105,19 @@ shoot() {
   if [ "$side" = web ]; then
     arg=web
     probe
-    cp "$LOOK/dump-2.json" "$dest/dump-$theme-$size.json"
+    cp "$LOOK/dump-3.json" "$dest/dump-$theme-$size.json"
   else
     arg="$ID"
     [ -f "$OUT/web/dump-$theme-$size.json" ] || die "no web dump for $theme-$size: run measure first"
   fi
   read -r count height < <(screens "$OUT/web/dump-$theme-$size.json")
-  steps="$OPEN"
-  k=1; while [ "$k" -lt "$count" ]; do steps="$steps; scroll $((k * height))"; k=$((k + 1)); done
-  steps="$steps; scroll 0; dump"
-  run "$arg" "$steps" "$dest/$theme-$size" 1 "$count"
+  steps="$OPEN; still"
+  k=1; while [ "$k" -lt "$count" ]; do steps="$steps; scroll $((k * height)); still"; k=$((k + 1)); done
+  steps="$steps; scroll 0; still; dump"
+  run "$arg" "$steps" "$dest/$theme-$size" "$count"
   if [ "$side" = native ]; then
-    [ -f "$LOOK/model-$((count + 2)).json" ] || die "the native screen for $ID never came up on $PAGE (see: xcrun simctl spawn $UDID log show --last 2m --predicate 'subsystem == \"longview\"')"
-    cp "$LOOK/model-$((count + 2)).json" "$dest/model-$theme-$size.json"
+    [ -f "$LOOK/model-$((2 * count + 3)).json" ] || die "the native screen for $ID never came up on $PAGE (see: xcrun simctl spawn $UDID log show --last 2m --predicate 'subsystem == \"longview\"')"
+    cp "$LOOK/model-$((2 * count + 3)).json" "$dest/model-$theme-$size.json"
   fi
   echo "fidelity: $side $theme $size: $count screens"
 }
@@ -180,15 +181,15 @@ record() {
   xcrun simctl ui "$UDID" content_size large
   for side in web native; do
     arg="$side"; [ "$side" = native ] && arg="$ID"
-    xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+    # Launched first, recorded from the cover: frames.swift cuts from the cover lifting, so web and native
+    # line up there, and refuses a video that does not start on the cover. A page other than the opening
+    # one is opened by the look script once the cover is up (12 s in).
+    if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
     xcrun simctl io "$UDID" recordVideo --codec h264 --force "$m/$side.mp4" >/dev/null 2>&1 &
     rec=$!
-    sleep 2
-    # A page other than the opening one is opened by the look script once the cover is up (12 s in).
-    if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
     sleep "${REC_SECONDS:-16}"
     kill -INT "$rec"; wait "$rec" 2>/dev/null || true
-    swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.2}"
+    swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.1}"
     for f in "$m/$side-cut"/*.png; do mv "$f" "$m/frames/$side-$(basename "$f")"; done
     rmdir "${m:?}/${side:?}-cut"
   done

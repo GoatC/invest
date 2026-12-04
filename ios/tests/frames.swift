@@ -1,8 +1,8 @@
 #!/usr/bin/env swift
 // Cuts a screen recording into one PNG per step, named by its millisecond (gate F3: the judge reads
 // images, not video). AVAssetImageGenerator with zero tolerance, so a frame is the one at that time.
-// Time zero is the first frame that differs from the cover (the launch cover's ink), so a web and a
-// native recording line up from the cover lifting; `--from` sets it by hand.
+// Time zero is the first frame that differs from the cover (the launch cover's ink, which the video
+// must start on), so a web and a native recording line up from the cover lifting; `--from` sets it by hand.
 //
 //   swift ios/tests/frames.swift <video> <out-dir> [--every 0.1] [--from <seconds>] [--until <seconds>]
 //   swift ios/tests/frames.swift --self-test
@@ -39,6 +39,8 @@ func cut(video: URL, to folder: URL, every: Double, from: Double?, until: Double
     var start = from ?? 0
     if from == nil {
         let cover = thumb(try frame(0))
+        // The launch cover is the ink ground (near black) with a small mark: a video that starts on anything else has missed it.
+        guard cover.filter({ $0 < 24 }).count >= 150 else { throw CocoaError(.fileReadCorruptFile, userInfo: [NSLocalizedDescriptionKey: "the video does not start on the launch cover: start recording after the app is launched and before the cover lifts, or pass --from"]) }
         // shortcut: the cover is told by the first frame, so a recording that starts on a page has no lifting to find; the whole video then is cut from 0.
         var t = 0.0
         while t < duration, !differs(cover, thumb(try frame(t))) { t += 0.05 }
@@ -60,8 +62,8 @@ func cut(video: URL, to folder: URL, every: Double, from: Double?, until: Double
     return names
 }
 
-/// A 2-second video at 10 fps: 5 black frames (the cover), then white.
-func makeVideo(at url: URL) throws {
+/// A 2-second video at 10 fps: 5 black frames (the cover), then white; or all white (a video that missed the cover).
+func makeVideo(at url: URL, coverFirst: Bool = true) throws {
     try? FileManager.default.removeItem(at: url)
     let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64])
@@ -74,7 +76,7 @@ func makeVideo(at url: URL) throws {
         CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &buffer)
         guard let buffer else { throw CocoaError(.fileWriteUnknown) }
         CVPixelBufferLockBaseAddress(buffer, [])
-        memset(CVPixelBufferGetBaseAddress(buffer), i < 5 ? 0 : 255, CVPixelBufferGetDataSize(buffer))
+        memset(CVPixelBufferGetBaseAddress(buffer), coverFirst && i < 5 ? 0 : 255, CVPixelBufferGetDataSize(buffer))
         CVPixelBufferUnlockBaseAddress(buffer, [])
         while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.01) }
         adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(i), timescale: 10))
@@ -101,6 +103,10 @@ func selfTest() -> Bool {
         // By hand: 0 to 1 s, every 0.25 s.
         let hand = try cut(video: video, to: dir.appendingPathComponent("b"), every: 0.25, from: 0, until: 1)
         guard hand == ["0.png", "250.png", "500.png", "750.png"] else { print("FAIL by hand: \(hand)"); return false }
+        // A video that missed the cover is refused, not cut from a wrong zero.
+        let late = dir.appendingPathComponent("late.mp4")
+        try makeVideo(at: late, coverFirst: false)
+        guard (try? cut(video: late, to: dir.appendingPathComponent("c"), every: 0.1, from: nil, until: nil)) == nil else { print("FAIL a video without the cover was cut"); return false }
         print("frames self-test ok")
         return true
     } catch {
