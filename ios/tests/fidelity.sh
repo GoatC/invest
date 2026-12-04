@@ -1,0 +1,205 @@
+#!/bin/bash
+# Fidelity tooling for a native screen (docs/prd/12-native-app.md, gates F1-F6), on the Mac, in an
+# iPhone 17 Pro simulator named `fidelity` that is kept between runs (sign in inside it once, by hand:
+# the session lasts). The site is the Mac's `npm run dev` (SITE_HOST, default localhost:3000).
+#
+#   ios/tests/fidelity.sh measure <path> <id>   the web page: screenshots and a spec dump
+#   ios/tests/fidelity.sh compare <path> <id>   the native screen the same way, diffs and report.md
+#   ios/tests/fidelity.sh record  <path> <id>   a cold launch of each, recorded, cut into frames and pairs
+#
+# Everything lands in ios/tests/fidelity/out/<id>/ (git-ignored: it holds real figures).
+# Each screenshot and dump is taken after the app says the screen is still (ShellViewController.runLookScript).
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+MODE="${1:-}"; PAGE="${2:-}"; ID="${3:-}"
+case "$MODE" in measure|compare|record) ;; *) echo "usage: ios/tests/fidelity.sh measure|compare|record <path> <id>" >&2; exit 1 ;; esac
+[ -n "$PAGE" ] && [ -n "$ID" ] || { echo "usage: ios/tests/fidelity.sh $MODE <path> <id>" >&2; exit 1; }
+OUT="ios/tests/fidelity/out/$ID"
+BUILD="ios/build/fidelity"
+COMBOS="light:large dark:large light:ax5"
+size_name() { if [ "$1" = ax5 ]; then echo accessibility-extra-extra-extra-large; else echo large; fi; }
+die() { echo "fidelity: $*" >&2; exit 1; }
+
+# --- The simulator: found by name, created only when it is not there. ---
+UDID="$(xcrun simctl list devices -j | python3 -c 'import json,sys; d=[x["udid"] for r in json.load(sys.stdin)["devices"].values() for x in r if x["name"]=="fidelity"]; print(d[0] if d else "")')"
+if [ -z "$UDID" ]; then
+  RUNTIME="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(sorted(r, key=lambda x: [int(p) for p in x["version"].split(".")])[-1]["identifier"])')"
+  TYPE="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; t=[x["identifier"] for x in json.load(sys.stdin)["devicetypes"] if x["name"]=="iPhone 17 Pro"]; print(t[0] if t else "")')"
+  [ -n "$TYPE" ] || die "this Xcode has no iPhone 17 Pro"
+  UDID="$(xcrun simctl create fidelity "$TYPE" "$RUNTIME")"
+  echo "fidelity: made the simulator; sign in inside it once, by hand"
+fi
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+xcrun simctl status_bar "$UDID" override --time 14:12 --batteryState charged --batteryLevel 100 --cellularBars 4 >/dev/null 2>&1 || true
+
+# --- The Debug app against the Mac's server, installed over the old one (its sign-in stays). ---
+xcodebuild -project ios/LongView.xcodeproj -scheme LongView -configuration Debug -sdk iphonesimulator \
+  -destination "id=$UDID" -derivedDataPath "$BUILD" CODE_SIGNING_ALLOWED=NO SITE_HOST="${SITE_HOST:-localhost:3000}" build >"$BUILD.log" 2>&1 \
+  || { tail -40 "$BUILD.log"; die "the build failed"; }
+APP="$BUILD/Build/Products/Debug-iphonesimulator/LongView.app"
+codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1 || true
+BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
+xcrun simctl install "$UDID" "$APP"
+LOOK="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/look"
+
+# launch <native-arg> [steps]: a cold launch with the look script, in a clean look folder.
+launch() {
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  rm -rf "${LOOK:?}"; mkdir -p "$LOOK"
+  SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
+}
+
+# run <native-arg> <steps> <shot-prefix> <first> <last>: launches, and follows look.sh's handshake:
+# when step i is ready, screenshots it (<prefix>-<i-first>.png) if first <= i <= last, then releases it.
+run() {
+  local steps="$2" count i n
+  count=$(( $(printf '%s' "$steps" | tr -cd ';' | wc -c) + 2 ))
+  launch "$1" "$steps"
+  i=0
+  while [ "$i" -lt "$count" ]; do
+    n=0
+    while [ ! -f "$LOOK/ready-$i" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
+    [ -f "$LOOK/ready-$i" ] || die "step $i never settled (the app is stuck or the server is down)"
+    if [ "$i" -ge "$4" ] && [ "$i" -le "$5" ]; then xcrun simctl io "$UDID" screenshot --type=png "$3-$((i - $4)).png" >/dev/null 2>&1; fi
+    touch "$LOOK/shot-$i"
+    i=$((i + 1))
+  done
+}
+
+# The step that brings the page up: the page's own open, or a short wait on the opening page.
+if [ "$PAGE" = "/" ]; then OPEN="wait 1"; else OPEN="open $PAGE"; fi
+
+# probe: the page's dump alone, to learn its height and to refuse a page that is not the one asked for.
+probe() {
+  local n=0
+  launch web "$OPEN; dump"
+  while [ ! -f "$LOOK/ready-2" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
+  [ -f "$LOOK/dump-2.json" ] || die "no dump: the page never settled"
+  python3 - "$LOOK/dump-2.json" "$PAGE" <<'PY'
+import json, sys
+path = json.load(open(sys.argv[1]))["path"]
+if path.startswith("/login"):
+    sys.exit("fidelity: the page is the sign-in page, not %s: sign in inside the `fidelity` simulator first, then run again" % sys.argv[2])
+PY
+}
+
+# screens <dump>: how many screens tall the page is, and the screen's height, from a dump.
+screens() {
+  python3 - "$1" <<'PY'
+import json, math, sys
+d = json.load(open(sys.argv[1]))
+h = max([b["y"] + b["h"] for b in d["boxes"]] + [1])
+v = d["viewport"]["h"]
+print(min(12, max(1, math.ceil(h / v))), int(v))
+PY
+}
+
+# shoot <web|native> <theme> <size>: one screenshot per screen down the page, then the dump (or the model).
+shoot() {
+  local side="$1" theme="$2" size="$3" dest="$OUT/$1" arg steps k count height
+  mkdir -p "$dest"
+  xcrun simctl ui "$UDID" appearance "$theme"
+  xcrun simctl ui "$UDID" content_size "$(size_name "$size")"
+  if [ "$side" = web ]; then
+    arg=web
+    probe
+    cp "$LOOK/dump-2.json" "$dest/dump-$theme-$size.json"
+  else
+    arg="$ID"
+    [ -f "$OUT/web/dump-$theme-$size.json" ] || die "no web dump for $theme-$size: run measure first"
+  fi
+  read -r count height < <(screens "$OUT/web/dump-$theme-$size.json")
+  steps="$OPEN"
+  k=1; while [ "$k" -lt "$count" ]; do steps="$steps; scroll $((k * height))"; k=$((k + 1)); done
+  steps="$steps; scroll 0; dump"
+  run "$arg" "$steps" "$dest/$theme-$size" 1 "$count"
+  if [ "$side" = native ]; then
+    [ -f "$LOOK/model-$((count + 2)).json" ] || die "the native screen for $ID never came up on $PAGE (see: xcrun simctl spawn $UDID log show --last 2m --predicate 'subsystem == \"longview\"')"
+    cp "$LOOK/model-$((count + 2)).json" "$dest/model-$theme-$size.json"
+  fi
+  echo "fidelity: $side $theme $size: $count screens"
+}
+
+each_combo() { local c; for c in $COMBOS; do "$1" "${c%%:*}" "${c##*:}"; done; }
+measure_one() { shoot web "$1" "$2"; }
+native_one() { shoot native "$1" "$2"; }
+measure() { each_combo measure_one; }
+
+compare() {
+  local report="$OUT/report.md" c theme size png n pair res
+  each_combo native_one
+  echo "# $ID on $PAGE" >"$report"
+  mkdir -p "$OUT/diff"
+  for c in $COMBOS; do
+    theme="${c%%:*}"; size="${c##*:}"
+    for png in "$OUT"/web/"$theme-$size"-*.png; do
+      n="${png##*-}"; n="${n%.png}"; pair="$theme-$size-$n"
+      res=0
+      swift ios/tests/diff.swift "$png" "$OUT/native/$pair.png" "$OUT/diff/$pair" >"$OUT/diff/$pair.json" 2>/dev/null || res=$?
+      python3 - "$OUT/diff/$pair.json" "$pair" "$res" >>"$report" <<'PY'
+import json, sys
+name, code = sys.argv[2], sys.argv[3]
+try:
+    r = json.load(open(sys.argv[1]))
+    worst = ", ".join("(%d,%d) %.1f" % (w["x"], w["y"], w["delta"]) for w in r["worst"][:5])
+    print("- %s: score %s (max %s), %s; worst blocks: %s" % (name, r["score"], r["max"], "pass" if r["pass"] else "FAIL", worst or "none"))
+except Exception:
+    print("- %s: the images could not be compared (diff.swift exit %s)" % (name, code))
+PY
+    done
+  done
+  # F4: the model's display strings (lib/native/parity.ts) that the web dump's texts do not hold.
+  python3 - "$OUT" >>"$report" <<'PY'
+import json, sys
+out = sys.argv[1]
+NOT_SHOWN = {"a11y", "id", "key", "href", "symbol", "tone", "kind", "line"}
+found = []
+def walk(n):
+    if isinstance(n, str):
+        if n not in found: found.append(n)
+    elif isinstance(n, list):
+        for x in n: walk(x)
+    elif isinstance(n, dict):
+        for k, v in n.items():
+            if k not in NOT_SHOWN: walk(v)
+model = json.load(open(out + "/native/model-light-large.json"))
+walk(model["body"])
+text = "\n".join(b["text"] for b in json.load(open(out + "/web/dump-light-large.json"))["boxes"] if b["text"])
+missing = [s for s in found if s not in text]
+print("\n## F4 words\n%d display strings, %d missing from the page's text" % (len(found), len(missing)))
+for s in missing: print("- %s" % s)
+PY
+  echo "fidelity: wrote $report"
+}
+
+record() {
+  local m="$OUT/motion" side arg rec f ms
+  rm -rf "${m:?}"; mkdir -p "$m/frames" "$m/pairs"
+  xcrun simctl ui "$UDID" appearance light
+  xcrun simctl ui "$UDID" content_size large
+  for side in web native; do
+    arg="$side"; [ "$side" = native ] && arg="$ID"
+    xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+    xcrun simctl io "$UDID" recordVideo --codec h264 --force "$m/$side.mp4" >/dev/null 2>&1 &
+    rec=$!
+    sleep 2
+    # A page other than the opening one is opened by the look script once the cover is up (12 s in).
+    if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
+    sleep "${REC_SECONDS:-16}"
+    kill -INT "$rec"; wait "$rec" 2>/dev/null || true
+    swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.2}"
+    for f in "$m/$side-cut"/*.png; do mv "$f" "$m/frames/$side-$(basename "$f")"; done
+    rmdir "${m:?}/${side:?}-cut"
+  done
+  for f in "$m"/frames/web-*.png; do
+    ms="${f##*/web-}"
+    [ -f "$m/frames/native-$ms" ] || continue
+    swift ios/tests/diff.swift "$f" "$m/frames/native-$ms" "$m/pair-tmp" >/dev/null 2>&1 || true
+    [ -f "$m/pair-tmp/side.png" ] && mv "$m/pair-tmp/side.png" "$m/pairs/$ms"
+  done
+  rm -rf "${m:?}/pair-tmp"
+  echo "fidelity: $(ls "$m/frames" | wc -l | tr -d ' ') frames, $(ls "$m/pairs" | wc -l | tr -d ' ') pairs in $m"
+}
+
+"$MODE"

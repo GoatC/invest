@@ -1,0 +1,64 @@
+#if DEBUG
+/// The page's measured spec for the fidelity run (ios/tests/fidelity.sh): the script `dump` runs in the
+/// page. It waits for a still page, then returns JSON: every box under `main` with its own text, type,
+/// colours, radii, padding and motion, in document coordinates (CSS px = pt), and the animations seen.
+enum SpecDump {
+    static let script = """
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    const root = document.querySelector('main') || document.body;
+    const sel = el => {
+      const parts = [];
+      for (let e = el; e && e !== root && e !== document.body; e = e.parentElement) {
+        const c = e.classList && e.classList[0];
+        parts.unshift(e.tagName.toLowerCase() + (c ? '.' + c : ''));
+      }
+      return parts.join(' > ');
+    };
+    const seen = new Map();
+    const note = () => {
+      for (const a of document.getAnimations()) {
+        const t = a.effect && a.effect.getTiming(), n = a.effect && a.effect.target;
+        if (!t || !n) continue;
+        const name = a.animationName || a.transitionProperty || '';
+        const key = sel(n) + '|' + name + '|' + t.duration + '|' + t.delay;
+        seen.set(key, { sel: sel(n), name, duration: t.duration, delay: t.delay, easing: t.easing, fill: t.fill, iterations: t.iterations, playState: a.playState });
+      }
+    };
+    // shortcut: an animation that never ends (a spinner) is waited for 20 s, then dumped as it is; upgrade if a page keeps one.
+    let quiet = 0, last = '';
+    for (let i = 0; i < 80 && quiet < 4; i++) {
+      note();
+      const busy = document.getAnimations().some(a => a.playState === 'running');
+      const signature = root.innerText.length + ':' + root.getElementsByTagName('*').length;
+      quiet = !busy && signature === last ? quiet + 1 : 0;
+      last = signature;
+      await pause(250);
+    }
+    note();
+    const px = v => parseFloat(v) || 0;
+    const boxes = [];
+    for (const el of root.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const s = getComputedStyle(el);
+      const text = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).filter(Boolean).join(' ');
+      boxes.push({
+        sel: sel(el), text,
+        x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height,
+        font: { family: s.fontFamily, size: px(s.fontSize), weight: s.fontWeight, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, numeric: s.fontVariantNumeric },
+        color: s.color, background: s.backgroundColor,
+        radius: [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(px),
+        padding: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(px),
+        border: s.borderTopWidth + ' ' + s.borderTopStyle + ' ' + s.borderTopColor,
+        shadow: s.boxShadow, opacity: px(s.opacity), transform: s.transform
+      });
+    }
+    return JSON.stringify({
+      path: location.pathname + location.search + location.hash,
+      viewport: { w: innerWidth, h: innerHeight },
+      rootFontPx: px(getComputedStyle(document.documentElement).fontSize),
+      boxes, animations: [...seen.values()]
+    });
+    """
+}
+#endif

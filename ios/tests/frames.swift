@@ -1,0 +1,131 @@
+#!/usr/bin/env swift
+// Cuts a screen recording into one PNG per step, named by its millisecond (gate F3: the judge reads
+// images, not video). AVAssetImageGenerator with zero tolerance, so a frame is the one at that time.
+// Time zero is the first frame that differs from the cover (the launch cover's ink), so a web and a
+// native recording line up from the cover lifting; `--from` sets it by hand.
+//
+//   swift ios/tests/frames.swift <video> <out-dir> [--every 0.1] [--from <seconds>] [--until <seconds>]
+//   swift ios/tests/frames.swift --self-test
+import AVFoundation
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// A 16 × 16 grey thumbnail of a frame.
+func thumb(_ image: CGImage) -> [UInt8] {
+    var pixels = [UInt8](repeating: 0, count: 256)
+    pixels.withUnsafeMutableBytes { buffer in
+        let context = CGContext(data: buffer.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        context?.interpolationQuality = .medium
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+    }
+    return pixels
+}
+
+func differs(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+    zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) } > 256 * 4
+}
+
+/// The PNG names (milliseconds from the start) written for `video`.
+func cut(video: URL, to folder: URL, every: Double, from: Double?, until: Double?) throws -> [String] {
+    let asset = AVURLAsset(url: video)
+    let generator = AVAssetImageGenerator(asset: asset)
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    generator.appliesPreferredTrackTransform = true
+    let duration = asset.duration.seconds
+    func frame(_ t: Double) throws -> CGImage { try generator.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil) }
+    var start = from ?? 0
+    if from == nil {
+        let cover = thumb(try frame(0))
+        // shortcut: the cover is told by the first frame, so a recording that starts on a page has no lifting to find; the whole video then is cut from 0.
+        var t = 0.0
+        while t < duration, !differs(cover, thumb(try frame(t))) { t += 0.05 }
+        start = t < duration ? t : 0
+    }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var names: [String] = []
+    var t = start
+    while t <= min(until ?? duration, duration) - 0.001 {
+        let ms = Int(((t - start) * 1000).rounded())
+        let image = try frame(t)
+        let file = folder.appendingPathComponent("\(ms).png")
+        guard let destination = CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil) else { throw CocoaError(.fileWriteUnknown) }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+        names.append("\(ms).png")
+        t += every
+    }
+    return names
+}
+
+/// A 2-second video at 10 fps: 5 black frames (the cover), then white.
+func makeVideo(at url: URL) throws {
+    try? FileManager.default.removeItem(at: url)
+    let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+    let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64])
+    let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: 64, kCVPixelBufferHeightKey as String: 64])
+    writer.add(input)
+    writer.startWriting()
+    writer.startSession(atSourceTime: .zero)
+    for i in 0..<20 {
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &buffer)
+        guard let buffer else { throw CocoaError(.fileWriteUnknown) }
+        CVPixelBufferLockBaseAddress(buffer, [])
+        memset(CVPixelBufferGetBaseAddress(buffer), i < 5 ? 0 : 255, CVPixelBufferGetDataSize(buffer))
+        CVPixelBufferUnlockBaseAddress(buffer, [])
+        while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.01) }
+        adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(i), timescale: 10))
+    }
+    input.markAsFinished()
+    let done = DispatchSemaphore(value: 0)
+    writer.finishWriting { done.signal() }
+    done.wait()
+    if writer.status != .completed { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+}
+
+func selfTest() -> Bool {
+    do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("frames-selftest-\(getpid())")
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let video = dir.appendingPathComponent("v.mp4")
+        try makeVideo(at: video)
+        // From the cover lifting (the sixth frame, 0.5 s): 15 frames, 0, 100 … 1400 ms.
+        let lifted = try cut(video: video, to: dir.appendingPathComponent("a"), every: 0.1, from: nil, until: nil)
+        let want = (0..<15).map { "\($0 * 100).png" }
+        guard lifted == want else { print("FAIL from the cover: \(lifted)"); return false }
+        // By hand: 0 to 1 s, every 0.25 s.
+        let hand = try cut(video: video, to: dir.appendingPathComponent("b"), every: 0.25, from: 0, until: 1)
+        guard hand == ["0.png", "250.png", "500.png", "750.png"] else { print("FAIL by hand: \(hand)"); return false }
+        print("frames self-test ok")
+        return true
+    } catch {
+        print("FAIL \(error)")
+        return false
+    }
+}
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+if arguments == ["--self-test"] { exit(selfTest() ? 0 : 1) }
+func option(_ name: String) -> Double? {
+    guard let i = arguments.firstIndex(of: name), i + 1 < arguments.count else { return nil }
+    let value = Double(arguments[i + 1])
+    arguments.removeSubrange(i...i + 1)
+    return value
+}
+let every = option("--every") ?? 0.1, from = option("--from"), until = option("--until")
+guard arguments.count == 2, every > 0 else {
+    print("usage: swift ios/tests/frames.swift <video> <out-dir> [--every 0.1] [--from <seconds>] [--until <seconds>] | --self-test")
+    exit(1)
+}
+do {
+    let names = try cut(video: URL(fileURLWithPath: arguments[0]), to: URL(fileURLWithPath: arguments[1]), every: every, from: from, until: until)
+    print("\(names.count) frames in \(arguments[1])")
+} catch {
+    print("cannot cut \(arguments[0]): \(error)")
+    exit(1)
+}

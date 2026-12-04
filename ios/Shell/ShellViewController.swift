@@ -774,6 +774,10 @@ extension ShellViewController {
                 if parts.count == 2, parts[0] == "tap" { self?.debugTap(parts[1]) }
                 if step == "widget" { self?.showWidgetLook() }
                 if parts.count == 2, parts[0] == "js" { self?.web.evaluateJavaScript(parts[1], completionHandler: nil) }
+                if parts.count == 2, parts[0] == "open" { self?.open(path: parts[1]) }
+                if parts.count == 2, parts[0] == "scroll", let y = Double(parts[1]) { self?.lookScroll(to: y) }
+                if parts.count == 2, parts[0] == "wait", let seconds = Double(parts[1]) { try? await Task.sleep(for: .seconds(seconds)) }
+                if step == "dump" { await self?.lookDump(folder, index) }
                 // A pull down past the top and let go, as a finger gives it (the rubber band).
                 if parts.count == 2, parts[0] == "pull", let depth = Double(parts[1]), let scroll = self?.web.scrollView {
                     scroll.setContentOffset(CGPoint(x: 0, y: -depth), animated: false)
@@ -788,6 +792,30 @@ extension ShellViewController {
                     try? await Task.sleep(for: .milliseconds(200))
                 }
             }
+        }
+    }
+
+    /// The native screen's scroll view when one is up, else the page.
+    func lookScroll(to y: Double) {
+        if let scroll = native?.scrollView {
+            scroll.setContentOffset(CGPoint(x: 0, y: y - scroll.adjustedContentInset.top), animated: false)
+        } else {
+            web.evaluateJavaScript("window.scrollTo(0,\(y))", completionHandler: nil)
+        }
+    }
+
+    /// Waits for a still screen (cover lifted, data toast gone; the page's own animations are waited for
+    /// in the dump script), then writes the screen model it shows (`model-N.json`) when a native screen is
+    /// up, else the page's spec (`dump-N.json`). Dump and model are told apart by the file's name.
+    func lookDump(_ folder: URL, _ index: Int) async {
+        for _ in 0..<150 where cover.superview != nil || state?.toast != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        let name = { (kind: String) in folder.appendingPathComponent("\(kind)-\(index).json") }
+        if let native, native.scrollView != nil, let model = await native.shownModel() {
+            // shortcut: a fixed wait for the screen's own motion, as no screen reports it done yet; upgrade when Task 9's screen can say so.
+            try? await Task.sleep(for: .seconds(2))
+            try? model.write(to: name("model"))
+        } else if let json = try? await web.callAsyncJavaScript(SpecDump.script, contentWorld: .page) as? String {
+            try? json.write(to: name("dump"), atomically: true, encoding: .utf8)
         }
     }
 

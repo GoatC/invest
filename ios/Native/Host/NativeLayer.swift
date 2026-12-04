@@ -247,6 +247,12 @@ final class NativeLayer {
     }
 
     #if DEBUG
+    /// The model of the screen that is up (the fidelity run writes it beside the page's dump).
+    func shownModel() async -> Data? {
+        guard let path = raised?.path else { return nil }
+        return await cache.get(path)
+    }
+
     /// Gate F4: the screen model's `shell.top` is what the page sends the shell for the same path.
     private func checkTop(_ path: String) {
         guard let model = tops[path], let page = state?.top, state?.path == path, topsChecked.insert(path).inserted else { return }

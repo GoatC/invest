@@ -60,6 +60,8 @@ jobs:
         run: swift test --package-path ios/LongViewKit
       - name: The screenshot comparison's self-test
         run: swift ios/tests/diff.swift --self-test
+      - name: The frame cutter's self-test
+        run: swift ios/tests/frames.swift --self-test
 
   # The shell running, in an iPhone 17 Pro simulator, against a stand-in for the site that talks to it
   # as the site does (ios/tests/look.sh): screenshots of the native bars at each step, in the log and
