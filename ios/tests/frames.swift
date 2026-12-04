@@ -41,7 +41,7 @@ func cut(video: URL, to folder: URL, every: Double, from: Double?, until: Double
         while t < duration, !isCover(thumb(try frame(t))) { t += 0.05 }
         guard t < duration else { throw CocoaError(.fileReadCorruptFile, userInfo: [NSLocalizedDescriptionKey: "the video never shows the launch cover: start recording before the app is launched, or pass --from"]) }
         while t < duration, isCover(thumb(try frame(t))) { t += 0.05 }
-        guard t < duration else { throw CocoaError(.fileReadCorruptFile, userInfo: [NSLocalizedDescriptionKey: "the cover does not lift before the video ends: record longer (REC_SECONDS), or pass --from"]) }
+        guard t < duration else { throw CocoaError(.fileReadCorruptFile, userInfo: [NSLocalizedDescriptionKey: "the cover does not lift before the video ends: record longer, or pass --from"]) }
         start = t
     }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

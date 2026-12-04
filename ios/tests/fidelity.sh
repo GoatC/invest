@@ -175,7 +175,7 @@ PY
 }
 
 record() {
-  local m="$OUT/motion" side arg rec f ms
+  local m="$OUT/motion" side arg rec f ms n
   rm -rf "${m:?}"; mkdir -p "$m/frames" "$m/pairs"
   # Light, and the one-time motions (the poster's intro, the milestone ring) not yet played: both launches play them.
   THEME=light; FRESH=1
@@ -184,12 +184,16 @@ record() {
   for side in web native; do
     arg="$side"; [ "$side" = native ] && arg="$ID"
     # Recording first, then the launch: frames.swift finds the cover in the video and cuts from its lifting, so
-    # web and native line up there. A page other than the opening one is opened by the look script once the cover is up (12 s in).
+    # web and native line up there. A page other than the opening one is opened by the look script (12 s in).
     xcrun simctl io "$UDID" recordVideo --codec h264 --force "$m/$side.mp4" >/dev/null 2>&1 &
     rec=$!
     sleep 1.5
-    if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
-    sleep "${REC_SECONDS:-32}"
+    launch "$arg" "$OPEN; still"
+    # Until the look script's `still` step is done (the cover lifted, the page painted, its opening motion over: the time
+    # that takes varies with the Mac's load), then a moment more.
+    n=0; while [ ! -f "$LOOK/ready-2" ] && [ "$n" -lt 240 ]; do sleep 0.5; n=$((n + 1)); done
+    [ -f "$LOOK/ready-2" ] || { kill -INT "$rec" 2>/dev/null; die "the page never settled in 120 s ($side)"; }
+    sleep "${REC_AFTER:-2}"
     kill -INT "$rec"; wait "$rec" 2>/dev/null || true
     swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.1}"
     for f in "$m/$side-cut"/*.png; do mv "$f" "$m/frames/$side-$(basename "$f")"; done
