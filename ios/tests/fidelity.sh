@@ -47,7 +47,7 @@ LOOK="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/look"
 launch() {
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   rm -rf "${LOOK:?}"; mkdir -p "$LOOK"
-  SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
+  SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" SIMCTL_CHILD_LOOK_THEME="${THEME:-}" SIMCTL_CHILD_LOOK_FRESH="${FRESH:-}" xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
 }
 
 # run <native-arg> <steps> <shot-prefix> <screens>: launches, and follows look.sh's handshake. The steps
@@ -98,6 +98,8 @@ PY
 shoot() {
   local side="$1" theme="$2" size="$3" dest="$OUT/$1" arg steps k count height
   mkdir -p "$dest"
+  # The page keeps its own appearance (localStorage `theme`); the launch input sets it, the system's follows.
+  THEME="$theme"
   xcrun simctl ui "$UDID" appearance "$theme"
   xcrun simctl ui "$UDID" content_size "$(size_name "$size")"
   if [ "$side" = web ]; then
@@ -175,16 +177,18 @@ PY
 record() {
   local m="$OUT/motion" side arg rec f ms
   rm -rf "${m:?}"; mkdir -p "$m/frames" "$m/pairs"
+  # Light, and the one-time motions (the poster's intro, the milestone ring) not yet played: both launches play them.
+  THEME=light; FRESH=1
   xcrun simctl ui "$UDID" appearance light
   xcrun simctl ui "$UDID" content_size large
   for side in web native; do
     arg="$side"; [ "$side" = native ] && arg="$ID"
-    # Launched first, recorded from the cover: frames.swift cuts from the cover lifting, so web and native
-    # line up there, and refuses a video that does not start on the cover. A page other than the opening
-    # one is opened by the look script once the cover is up (12 s in).
-    if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
+    # Recording first, then the launch: frames.swift finds the cover in the video and cuts from its lifting, so
+    # web and native line up there. A page other than the opening one is opened by the look script once the cover is up (12 s in).
     xcrun simctl io "$UDID" recordVideo --codec h264 --force "$m/$side.mp4" >/dev/null 2>&1 &
     rec=$!
+    sleep 1.5
+    if [ "$PAGE" = "/" ]; then launch "$arg" ""; else launch "$arg" "open $PAGE"; fi
     sleep "${REC_SECONDS:-16}"
     kill -INT "$rec"; wait "$rec" 2>/dev/null || true
     swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.1}"

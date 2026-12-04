@@ -207,6 +207,15 @@ final class ShellViewController: UITabBarController {
         // `data-shell-segmented`: it draws the page's row of sub-tabs as a segmented control (G03);
         // `data-shell-info`: it shows the ⓘ beside the page's title as a glass button and its text in a sheet (G02, G05).
         content.addUserScript(WKUserScript(source: "document.documentElement.setAttribute('data-shell','ios');document.documentElement.setAttribute('data-shell-top','1');document.documentElement.setAttribute('data-shell-next','1');document.documentElement.setAttribute('data-shell-segmented','1');document.documentElement.setAttribute('data-shell-info','1');", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if DEBUG
+        // The fidelity run's launch input (ios/tests/fidelity.sh): the appearance the page keeps in localStorage `theme`
+        // (it ignores the phone's own), and, for a recorded launch, the one-time motions not yet played. Nothing is added without it.
+        let launchEnv = ProcessInfo.processInfo.environment
+        var prefs = ""
+        if let theme = launchEnv["LOOK_THEME"], ["light", "dark"].contains(theme) { prefs += "localStorage.setItem('theme','\(theme)');" }
+        if launchEnv["LOOK_FRESH"] == "1" { prefs += "localStorage.removeItem('longview.intro.date');localStorage.removeItem('longview.milestone.played');" }
+        if !prefs.isEmpty { content.addUserScript(WKUserScript(source: "try{\(prefs)}catch(e){}", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
+        #endif
         content.add(self, name: "shell")
         content.add(self, name: "reminders")
         content.add(self, name: "haptic")
