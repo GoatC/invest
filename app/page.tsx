@@ -14,31 +14,22 @@ import { RefreshData } from '@/components/refresh-data';
 import { RiskCard } from '@/components/risk-card';
 import { RiskDetails } from '@/components/risk-details';
 import { requireSession } from '@/lib/auth';
-import { loadAllocationData, type AllocationData } from '@/lib/data/allocation';
 import { loadLastAttribution } from '@/lib/data/attribution';
-import { DataError, orDataError } from '@/lib/data/core';
-import { loadLastRun, loadPlanData, type PlanData } from '@/lib/data/planning';
-import { loadMilestoneStep } from '@/lib/data/poster';
-import { loadRedFlagData, type RedFlagData } from '@/lib/data/red-flags';
-import { loadRiskData, type RiskData } from '@/lib/data/risk';
-import { loadProposals, loadRules, type RuleRecord } from '@/lib/data/rules';
-import { loadWorkbench, type WorkbenchData } from '@/lib/data/valuation';
-import { loadMarketEvents } from '@/lib/data/volatility';
-import { loadWindfallPlan, type WindfallPlanRecord } from '@/lib/data/windfall';
+import { DataError } from '@/lib/data/core';
+import { loadLastRun } from '@/lib/data/planning';
+import type { RedFlagData } from '@/lib/data/red-flags';
+import type { WorkbenchData } from '@/lib/data/valuation';
+import type { WindfallPlanRecord } from '@/lib/data/windfall';
 import { addDays, taipeiToday } from '@/lib/dates';
 import { money, percent, signedPercent, signedTwd, twd } from '@/lib/format';
 import { LABELS, PLAN_SERIES, type Bilingual } from '@/lib/i18n';
-import { allocation, classDrifts, sleeveTargets } from '@/lib/models/allocation';
-import { ruleBoard } from '@/lib/rule-text';
-import { comingWeek, readWeeklyReview } from '@/lib/models/notify';
-import { buildSeries, type DayPoint } from '@/lib/models/performance';
-import { buildPortfolio, type Portfolio } from '@/lib/models/portfolio';
-import { againstPlan, gap, monthEnds, savedPlan } from '@/lib/models/projection';
-import { recentLine, riskReport, sparkline } from '@/lib/models/risk';
-import { glowOf, milestoneOf, readGlowSettings, type Glow } from '@/lib/models/glow';
-import { linePath, valueLine, type Gain, type ValueLine } from '@/lib/models/value-line';
+import { gap } from '@/lib/models/projection';
+import { linePath, type Gain, type ValueLine } from '@/lib/models/value-line';
 import { marginOfSafety, zoneOf } from '@/lib/models/intrinsic';
-import { nextFiling, savedFor } from '@/lib/models/workbench';
+import { savedFor } from '@/lib/models/workbench';
+import type { Glow } from '@/lib/models/glow';
+import type { Portfolio } from '@/lib/models/portfolio';
+import { loadDashboardView, type DashboardView, type RiskView } from '@/lib/views/dashboard';
 import { LIGHT_ICON, lightText } from '@/lib/red-flag-text';
 
 import { Banners } from './banner';
@@ -52,78 +43,33 @@ import { Banners } from './banner';
  */
 export default async function Dashboard() {
   const { supabase } = await requireSession();
-  const today = taipeiToday();
-  // Every read starts at once; the red flags reuse the holdings the allocation read.
-  const allocation = loadAllocationData(supabase);
-  const [data, risk, proposals, plan, settings, windfall, workbench, flags, simulation, attribution, marketEvents, lastStep] = await Promise.all([
-    orDataError(allocation),
-    orDataError(loadRiskData(supabase, today)),
-    orDataError(Promise.all([loadProposals(supabase, today), loadRules(supabase)])),
-    orDataError(loadPlanData(supabase, today)),
-    orDataError(
-      (async () => {
-        const { data: rows, error } = await supabase.from('config').select('key, value').in('key', ['dca', 'weekly_review', 'glow']);
-        if (error) throw new DataError('config', error.message);
-        return (rows ?? []) as Array<{ key: string; value: unknown }>;
-      })(),
-    ),
-    orDataError(loadWindfallPlan(supabase)),
-    orDataError(loadWorkbench(supabase, today)),
-    orDataError(allocation.then((holdings) => loadRedFlagData(supabase, today, undefined, holdings))),
-    orDataError(loadLastRun(supabase, 'monte_carlo')),
-    orDataError(loadLastAttribution(supabase)),
-    orDataError(loadMarketEvents(supabase, today, addDays(today, 6))),
-    orDataError(loadMilestoneStep(supabase)),
-  ]);
-  if (data instanceof DataError) return <DataProblem table={data.table} detail={data.detail} />;
-  const portfolio = buildPortfolio(data);
-  const rules = proposals instanceof DataError ? [] : proposals[1];
-  // The whole portfolio day by day (F18): the poster's line, and the regular pool's month ends against the plan.
-  const days = plan instanceof DataError ? null : buildSeries(plan.input);
-
-  const windfallTwd = portfolio.holdings.filter((holding) => holding.pool === 'windfall').reduce((total, holding) => total + (holding.valueTwd ?? 0), 0);
-  const line = days ? valueLine(days) : null;
-  // The poster's glow (Ink design, docs/design-handoff): its colour and strength from the 7-day move, its thresholds from config glow.
-  const glowSettings = settings instanceof DataError ? undefined : readGlowSettings(settings.find((row) => row.key === 'glow')?.value);
-  const glow = glowSettings ? glowOf(line?.week?.change === null || line?.week?.change === undefined ? null : line.week.change * 100, glowSettings) : null;
-  // The milestone ring (04-motion.md): the total passing a new multiple of config glow's step, kept on the server.
-  const totalTwd = portfolio.pool.totalTwd + windfallTwd;
-  const reached = glowSettings && !(lastStep instanceof DataError) ? milestoneOf(totalTwd, lastStep, glowSettings) : null;
-  const milestone: PosterMilestone | null = reached && !(lastStep instanceof DataError) ? { ...reached, record: lastStep === null || reached.celebrate } : null;
+  const view = await loadDashboardView(supabase, taipeiToday());
+  if (view instanceof DataError) return <DataProblem table={view.table} detail={view.detail} />;
+  const { at, today, portfolio, totalTwd, line, glow, milestone, risk, workbench, flags, windfall, plan, simulation, attribution } = view;
 
   return (
     <>
-      <Hero at={new Date().toISOString()} today={today} totalTwd={totalTwd} line={line} glow={glow} milestone={milestone} />
+      <Hero at={at} today={today} totalTwd={totalTwd} line={line} glow={glow} milestone={milestone} />
       <Suspense fallback={null}>
         <Banners slot="page" />
       </Suspense>
-      <RuleBoard data={data} portfolio={portfolio} />
+      <RuleBoard items={view.rules.items} tone={view.rules.tone} />
       <div className="dash-row">
         <div className="dash-main">
-          {risk instanceof DataError ? <Unavailable what={{ en: 'Value at Risk', zh: '風險值' }} error={risk} /> : <Risk risk={risk} portfolio={portfolio} today={today} />}
+          {risk instanceof DataError ? <Unavailable what={{ en: 'Value at Risk', zh: '風險值' }} error={risk} /> : <Risk risk={risk} />}
         </div>
         <div className="dash-side">
           {workbench instanceof DataError ? <Unavailable what={{ en: 'the watchlist', zh: '觀察清單' }} error={workbench} /> : <Watchlist data={workbench} flags={flags instanceof DataError ? undefined : flags} />}
-          <ComingWeek
-            today={today}
-            settings={settings}
-            rules={rules}
-            market={marketEvents instanceof DataError ? [] : (marketEvents ?? [])}
-            tranches={windfall instanceof DataError ? [] : (windfall?.tranches ?? [])}
-            filings={workbench instanceof DataError ? [] : workbench.stocks.flatMap((bench) => {
-              const due = nextFiling(bench.security.market, bench.series.quarters);
-              return due ? [{ ticker: bench.security.ticker, ...due }] : [];
-            })}
-          />
+          <ComingWeek events={view.coming.events} dcaDaySet={view.coming.dcaDaySet} />
         </div>
       </div>
       <div className="dash-row">
         <div className="dash-main">
-          <Donut data={data} portfolio={portfolio} />
+          <Donut split={view.split} />
         </div>
         <div className="dash-side">
           <Windfall portfolio={portfolio} plan={windfall} today={today} />
-          {plan instanceof DataError ? <Unavailable what={{ en: 'the plan', zh: '計畫' }} error={plan} /> : <AgainstPlan plan={plan} days={days ?? []} />}
+          {plan instanceof DataError ? <Unavailable what={{ en: 'the plan', zh: '計畫' }} error={plan} /> : <AgainstPlan saved={view.planRows.saved} rows={view.planRows.rows} />}
         </div>
       </div>
       {!(simulation instanceof DataError) && simulation && <MonteCarloUpdate run={simulation} today={today} />}
@@ -277,10 +223,8 @@ function Hero({
  * The rules at a glance under the poster (Liquid Glass proposal C05, Hugo 2026-11-15): R1, R2 and
  * F8's drift as a line's service board, always there with their standing (lib/rule-text.ts).
  */
-function RuleBoard({ data, portfolio }: { data: AllocationData; portfolio: Portfolio }) {
-  const items = ruleBoard(portfolio.holdings, data.caps, classDrifts(portfolio.classes, data.bands, portfolio.pool.totalTwd));
+function RuleBoard({ items, tone }: DashboardView['rules']) {
   if (items.length === 0) return null;
-  const tone = items.some((item) => item.tone === 'alert') ? 'alert' : items.some((item) => item.tone === 'watch') ? 'watch' : 'ok';
   // Closed by default: the worst state's badge, how many need him, and which rules; a tap opens the tiles.
   const firing = items.filter((item) => item.tone === tone && tone !== 'ok');
   const count = tone === 'alert' ? `${firing.length} 項需處理` : tone === 'watch' ? `${firing.length} 項注意` : '全部正常';
@@ -432,19 +376,16 @@ function Unavailable({ what, error }: { what: Bilingual; error: DataError }) {
 }
 
 /** 3. The VaR card. */
-function Risk({ risk, portfolio, today }: { risk: RiskData; portfolio: Portfolio; today: string }) {
-  const report = riskReport(portfolio.holdings, risk.input, today);
-  const line = sparkline(risk.saved, today, report);
+function Risk({ risk: { report, line, recent } }: { risk: RiskView }) {
   return (
-    <RiskCard report={report} line={line} recent={recentLine(risk.saved, today, report)}>
+    <RiskCard report={report} line={line} recent={recent}>
       <RiskDetails report={report} line={line} />
     </RiskCard>
   );
 }
 
 /** 4. The allocation donut, regular pool, with its three lenses and the 80/20 target ring. */
-function Donut({ data, portfolio }: { data: AllocationData; portfolio: Portfolio }) {
-  const split = allocation(portfolio.holdings, 'regular', sleeveTargets(data.assetClasses));
+function Donut({ split }: { split: DashboardView['split'] }) {
   return (
     <section className="card form">
       <div className="row spread">
@@ -534,27 +475,7 @@ function PlanStatus({ plan, today }: { plan: WindfallPlanRecord | undefined; tod
 }
 
 /** 7. What falls in the coming seven days. */
-function ComingWeek({
-  today,
-  settings,
-  rules,
-  tranches,
-  filings,
-  market,
-}: {
-  today: string;
-  settings: Array<{ key: string; value: unknown }> | DataError;
-  rules: readonly RuleRecord[];
-  market: ReadonlyArray<{ date: string; time: string | null; name: Bilingual }>;
-  tranches: ReadonlyArray<{ dueDate: string; status: string }>;
-  filings: ReadonlyArray<{ ticker: string; date: string; kind: 'deadline' | 'estimate' }>;
-}) {
-  const rows = settings instanceof DataError ? [] : settings;
-  const dca = rows.find((row) => row.key === 'dca')?.value as Record<string, unknown> | undefined;
-  const day = typeof dca?.['day_of_month'] === 'number' ? dca['day_of_month'] : null;
-  const annual = rules.find((rule) => rule.condition === 'first_weekend_of_month' && rule.enabled);
-  const month = annual ? (annual.threshold as Record<string, unknown> | null)?.['month'] : undefined;
-  const events = comingWeek(today, day, readWeeklyReview(rows.find((row) => row.key === 'weekly_review')?.value), typeof month === 'number' ? month : null, tranches, filings, market);
+function ComingWeek({ events, dcaDaySet }: { events: DashboardView['coming']['events']; dcaDaySet: boolean }) {
   return (
     <section className="card form">
       <h2>
@@ -577,7 +498,7 @@ function ComingWeek({
           ))}
         </ul>
       )}
-      {day === null && (
+      {!dcaDaySet && (
         <p className="muted small">
           <Bi en="DCA day not set." zh="未設定扣款日。" />{' '}
           <Link href="/rules#settings">
@@ -590,9 +511,7 @@ function ComingWeek({
 }
 
 /** 8. Actual vs projected (F2), against the plan saved on the calculator. */
-function AgainstPlan({ plan: data, days }: { plan: PlanData; days: readonly DayPoint[] }) {
-  const plan = data.settings ? savedPlan(data.settings) : null;
-  const rows = plan ? againstPlan(monthEnds(days, 'regular'), plan.start, plan) : [];
+function AgainstPlan({ saved, rows }: DashboardView['planRows']) {
   const latest = rows[rows.length - 1];
   return (
     <section className="card form">
@@ -604,7 +523,7 @@ function AgainstPlan({ plan: data, days }: { plan: PlanData; days: readonly DayP
           <Bi {...LABELS.calculator} />
         </Link>
       </div>
-      {!plan ? (
+      {!saved ? (
         <p className="muted">
           <Bi en="No plan saved yet." zh="尚未儲存計畫。" />
         </p>
