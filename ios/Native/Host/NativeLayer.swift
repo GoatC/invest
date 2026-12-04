@@ -234,21 +234,29 @@ final class NativeLayer {
     private func load(_ path: String) -> Task<Void, Never> {
         if let running = fetching[path] { return running }
         let task = Task {
+            // Set while the replacement view is built: a model this build cannot draw is not a network failure.
+            var drawing = false
             do {
                 let data = try await api.screenData(path)
                 let envelope = try JSONDecoder().decode(ScreenEnvelope<Unread>.self, from: data)
+                // Built before the model or the cache is touched: what cannot be drawn replaces neither.
+                var root: AnyView?
+                if let up = raised, up.path == path {
+                    drawing = true
+                    root = AnyView(NativeLayerRoot(content: try NativeScreens.view(for: envelope.screen, data: data, context: context), context: context))
+                    drawing = false
+                }
                 await cache.put(path, data)
                 models[path] = .ready(at: envelope.at)
                 #if DEBUG
                 tops[path] = envelope.shell.top
                 checkTop(path)
                 #endif
-                if let up = raised, up.path == path {
-                    up.controller.rootView = AnyView(NativeLayerRoot(content: try NativeScreens.view(for: envelope.screen, data: data, context: context), context: context))
-                }
+                if let root, let up = raised, up.path == path { up.controller.rootView = root }
             } catch {
-                // A model that cannot be had or drawn never stays over a fresher page: the web view shows; an older page keeps the screen.
-                let kept = NativeLayerRule.afterFailedRefetch(model: models[path] ?? .none, pageAt: state?.at)
+                // A model that cannot be drawn lowers the screen, whatever the page's age. One that cannot be had keeps the
+                // screen while the page is not newer than it (a fresher page never sits over an older figure).
+                let kept = drawing ? .failed : NativeLayerRule.afterFailedRefetch(model: models[path] ?? .none, pageAt: state?.at)
                 if kept == .failed { fail(path) } else { models[path] = kept }
                 log.info("native: screen failed \((error as? APIError) == .signedOut ? "signed out" : String(describing: error), privacy: .public)")
             }
