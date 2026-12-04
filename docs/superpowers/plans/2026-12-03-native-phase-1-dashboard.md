@@ -122,8 +122,8 @@
 
 ### Task 4: R1 Measure the dashboard [Haiku]
 
-- [ ] Run `ios/tests/fidelity.sh measure / dashboard` (with `npm run dev` running and the simulator signed in); check `ios/tests/fidelity/out/dashboard/web/` holds light, dark and AX5 shots and dumps; run `ios/tests/fidelity.sh record / dashboard` once (the web video only exists yet).
-- [ ] Report the number of boxes and animations in each dump, the poster's measured sizes (`總市值` label, the value, the decimals, the week capsule: font size, weight, line height, letter spacing, colour) and the card's padding and radius. Nothing is committed (the folder is git-ignored).
+- [x] Run `ios/tests/fidelity.sh measure / dashboard` (with `npm run dev` running and the simulator signed in); check `ios/tests/fidelity/out/dashboard/web/` holds light, dark and AX5 shots and dumps; run `ios/tests/fidelity.sh record / dashboard` once (the web video only exists yet).
+- [x] Report the number of boxes and animations in each dump, the poster's measured sizes (`總市值` label, the value, the decimals, the week capsule: font size, weight, line height, letter spacing, colour) and the card's padding and radius. Nothing is committed (the folder is git-ignored).
 
 ### Task 5: R2 One view loader for the page and the screen [Sonnet]
 
