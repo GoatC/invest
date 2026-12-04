@@ -134,9 +134,11 @@ export interface ShellState {
   toast?: ShellToast | null;
   /** The one-time motions the page decided to play: 'intro' (`.hero[data-intro]`), 'milestone' (`.hero[data-milestone]`). */
   play?: string[];
+  /** Whether a one-time motion is running on the poster now (its Web Animations; `play` only says one was decided on). */
+  playing?: boolean;
 }
 
-export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[] } = {}): ShellState {
+export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[]; playing?: boolean } = {}): ShellState {
   return {
     v: 1,
     signedIn,
@@ -151,6 +153,7 @@ export function shellState(path: string, sheet: boolean, signedIn: boolean, top?
     ...(extra.at !== undefined ? { at: extra.at } : {}),
     ...(extra.toast !== undefined ? { toast: extra.toast } : {}),
     ...(extra.play !== undefined ? { play: extra.play } : {}),
+    ...(extra.playing !== undefined ? { playing: extra.playing } : {}),
   };
 }
 

@@ -48,13 +48,14 @@ describe('the iOS shell: what the page tells it and does for it', () => {
 
   it('tells the shell when the page was read, its toast and its one-time motions, and nothing of them when not given', () => {
     const top = { title: null, statusBar: 'dark', back: false, actions: [], segments: null } as const;
-    const given = { at: '2026-12-03T01:00:00.000Z', toast: { text: '資料已更新', leaving: false, tone: 'ok' as const }, play: ['intro'] };
+    const given = { at: '2026-12-03T01:00:00.000Z', toast: { text: '資料已更新', leaving: false, tone: 'ok' as const }, play: ['intro'], playing: true };
     const state = shellState('/', false, true, top, null, true, 'light', undefined, given);
     assert.equal(state.at, given.at);
     assert.deepEqual(state.toast, given.toast);
     assert.deepEqual(state.play, ['intro']);
+    assert.equal(state.playing, true);
     const bare = shellState('/', false, true);
-    for (const key of ['at', 'toast', 'play']) assert.equal(key in bare, false);
+    for (const key of ['at', 'toast', 'play', 'playing']) assert.equal(key in bare, false);
     assert.equal(shellState('/', false, true, undefined, undefined, undefined, undefined, undefined, { toast: null }).toast, null);
   });
 

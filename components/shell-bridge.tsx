@@ -162,6 +162,13 @@ function readPlay(): string[] {
   return [...(poster?.hasAttribute('data-intro') ? ['intro'] : []), ...(poster?.hasAttribute('data-milestone') ? ['milestone'] : [])];
 }
 
+/** Whether a one-time motion is running on the poster now (not merely decided: `play` stays set for the visit). */
+function readPlaying(): boolean {
+  const poster = document.querySelector<HTMLElement>('.page > .hero');
+  if (!poster || !(poster.hasAttribute('data-intro') || poster.hasAttribute('data-milestone'))) return false;
+  return poster.getAnimations({ subtree: true }).some((animation) => animation instanceof CSSAnimation && animation.playState === 'running');
+}
+
 const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.text === b.text && a.leaving === b.leaving && a.tone === b.tone : a === b);
 
 function readPrefs(): unknown {
@@ -229,7 +236,8 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     let when = readAt();
     let toast = readToast();
     let play = readPlay();
-    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play }) : shellState(path, sheet, true));
+    let playing = readPlaying();
+    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing }) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
     const check = () => {
@@ -242,7 +250,9 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       const at = readAt();
       const shown = readToast();
       const motions = readPlay();
-      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join()) return;
+      const running = readPlaying();
+      watch();
+      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join() && running === playing) return;
       told = top;
       waiting = next;
       ready = now;
@@ -251,13 +261,24 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       when = at;
       toast = shown;
       play = motions;
-      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions }));
+      playing = running;
+      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions, playing: running }));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
     };
     // The whole body: the layout's banner streams in beside the page, not inside it.
     const changes = new MutationObserver(soon);
+    // The toast's class (it fades out) and the poster's attributes (the motions it decided on, the instant it was read) change in
+    // place: only those nodes are watched, found again whenever the page's nodes change.
+    const attrs = new MutationObserver(soon);
+    const watch = () => {
+      const toastNode = document.querySelector('.data-toast');
+      if (toastNode) attrs.observe(toastNode, { attributes: true, attributeFilter: ['class'] });
+      const poster = document.querySelector('.page > .hero');
+      if (poster) attrs.observe(poster, { attributes: true, attributeFilter: ['data-intro', 'data-milestone', 'data-at'] });
+    };
+    watch();
     changes.observe(document.body, { childList: true, subtree: true, characterData: true });
     // The opening screen lifting marks <html> (components/preload.tsx).
     changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-opened', 'data-theme', 'data-theme-choice'] });
@@ -265,9 +286,12 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     const splash = document.getElementById('splash');
     if (splash) changes.observe(splash, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('scroll', soon, { passive: true });
+    for (const event of ['animationstart', 'animationend', 'animationcancel']) document.addEventListener(event, soon, true);
     return () => {
       changes.disconnect();
+      attrs.disconnect();
       window.removeEventListener('scroll', soon);
+      for (const event of ['animationstart', 'animationend', 'animationcancel']) document.removeEventListener(event, soon, true);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [path, sheet]);
