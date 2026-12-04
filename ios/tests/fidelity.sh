@@ -73,9 +73,7 @@ if [ "$PAGE" = "/" ]; then OPEN="wait 1"; else OPEN="open $PAGE"; fi
 
 # probe: the page's dump alone, to learn its height and to refuse a page that is not the one asked for.
 probe() {
-  local n=0
-  launch web "$OPEN; still; dump"
-  while [ ! -f "$LOOK/ready-3" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
+  run web "$OPEN; still; dump" "" 0
   [ -f "$LOOK/dump-3.json" ] || die "no dump: the page never settled"
   python3 - "$LOOK/dump-3.json" "$PAGE" <<'PY'
 import json, sys
