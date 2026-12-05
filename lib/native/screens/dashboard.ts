@@ -164,8 +164,7 @@ export interface Histogram {
 export interface RiskDetails {
   summary: string;
   a11y: string;
-  /** The summary's second part ("52 週中 3 週超過風險值"); null until a VaR is worked out. */
-  /** The share beyond the VaR as the summary's second part, with the page's join before it (" · 156 週中 4 週超過風險值"). */
+  /** The share beyond the VaR as the summary's second part, with the page's join before it (" · 156 週中 4 週超過風險值"); null until a VaR is worked out. */
   beyond: string | null;
   /** Where the VaR sits among the past weeks; null until a VaR is worked out. */
   distribution: {

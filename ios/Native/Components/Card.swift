@@ -21,12 +21,13 @@ struct Card<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.9) {
-            head
+            head.lookFrame("head")
             content
         }
         .padding(.horizontal, rem * 1)
         .padding(.vertical, rem * 0.9)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .lookFrame("card")
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.radiusLg, style: .continuous))
         .overlay(alignment: .topTrailing) {
             if let info { InfoButton(text: info.text, a11y: info.a11y, mark: info.mark).padding([.top, .trailing], rem * 0.5) }

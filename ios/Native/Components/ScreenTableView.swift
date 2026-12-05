@@ -79,6 +79,7 @@ struct ScreenTableView: View {
             }
         }
         .padding(.vertical, rem * 0.7)
+        .lookFrame("row")
         .overlay(alignment: .bottom) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
     }
 

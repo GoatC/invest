@@ -127,6 +127,8 @@ shoot() {
   if [ "$side" = native ]; then
     [ -f "$LOOK/model-$((2 * count + 3)).json" ] || die "the native screen for $ID never came up on $PAGE (see: xcrun simctl spawn $UDID log show --last 2m --predicate 'subsystem == \"longview\"')"
     cp "$LOOK/model-$((2 * count + 3)).json" "$dest/model-$theme-$size.json"
+    # The native frames (Debug only): each card, head, text block, row and the poster's parts, in the web dump's document coordinates.
+    cp "$LOOK/frames-$((2 * count + 3)).json" "$dest/frames-$theme-$size.json"
   fi
   echo "fidelity: $side $theme $size: $count screens"
 }

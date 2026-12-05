@@ -36,13 +36,14 @@ struct DashboardScreen: View {
                     VStack(alignment: .leading, spacing: rem * 1.25) {
                         PosterView(poster: model.poster, direction: Direction(model.direction), width: box.size.width, top: bars(box), viewportHeight: box.size.height + box.safeAreaInsets.top)
                         sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem)
-                        if let footer { self.footer(footer) }
+                        if let footer { SiteFooter(line: footer) }
                     }
                     .frame(width: box.size.width, alignment: .topLeading)
-                    .padding(.bottom, footer == nil ? rem * 2 : 0)
+                    .padding(.bottom, (footer == nil ? rem * 2 : 0) + SiteFooter.bodyTail)
+                    .lookContentSpace()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if $0 > 0 { goToAnchor(scroll, box) } }
                 }
                 .refreshable { await context.refresh() }
-                .task { await goToAnchor(scroll, box) }
                 .ignoresSafeArea(.container, edges: .top)
             }
         }
@@ -64,35 +65,45 @@ struct DashboardScreen: View {
         }
     }
 
-    /// The page's footer (`.site-footer`: 0.85 rem `--muted`, 1 rem at the sides, 2 rem under it; the page's own 2 rem padding above it).
-    private func footer(_ line: Say) -> some View {
+    /// `/#value-at-risk`: once, when the content first has its height (a layout pass), the card scrolls to just under the bars, as the browser puts an anchor.
+    private func goToAnchor(_ scroll: ScrollViewProxy, _ box: GeometryProxy) {
+        guard !anchored, context.anchor == RiskSection.anchor else { return }
+        anchored = true
+        scroll.scrollTo(RiskSection.anchor, anchor: UnitPoint(x: 0.5, y: bars(box) / max(1, box.size.height + box.safeAreaInsets.top)))
+    }
+}
+
+/// The page's footer (`.site-footer`: 0.85 rem `--muted`, 1 rem at the sides, 2 rem under it; the page's own 2 rem padding above it).
+struct SiteFooter: View {
+    let line: Say
+    /// `body.signed-in { padding-bottom: calc(var(--tabbar-space) + 16px) }`: the bar's room is the scroll view's own inset, the 16 CSS px stay.
+    static let bodyTail: CGFloat = 16
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
         Text(line.text).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
             .padding(.horizontal, rem).padding(.top, rem * 0.75).padding(.bottom, rem * 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(line.a11y)
-    }
-
-    /// `/#value-at-risk`: once, after the first layout, the card scrolls to just under the bars, as the browser puts an anchor.
-    private func goToAnchor(_ scroll: ScrollViewProxy, _ box: GeometryProxy) async {
-        guard !anchored, context.anchor == RiskSection.anchor else { return }
-        anchored = true
-        try? await Task.sleep(for: .milliseconds(50))
-        scroll.scrollTo(RiskSection.anchor, anchor: UnitPoint(x: 0.5, y: bars(box) / max(1, box.size.height + box.safeAreaInsets.top)))
     }
 }
 
 /// What the page shows in place of itself when its first read failed (components/data-problem.tsx).
 struct DashboardProblemScreen: View {
     let problem: Problem
+    let footer: Say?
     let context: NativeContext
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
 
     var body: some View {
         GeometryReader { box in
             ScrollView {
-                ProblemTile(problem: problem)
-                    .padding(.horizontal, rem)
-                    .padding(.top, box.safeAreaInsets.top + rem * 0.15)
+                VStack(alignment: .leading, spacing: rem * 1.25) {
+                    ProblemTile(problem: problem).padding(.horizontal, rem)
+                    if let footer { SiteFooter(line: footer) }
+                }
+                .padding(.top, box.safeAreaInsets.top + rem * 0.15)
+                .padding(.bottom, SiteFooter.bodyTail)
             }
             .refreshable { await context.refresh() }
             .ignoresSafeArea(.container, edges: .top)

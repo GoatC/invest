@@ -837,6 +837,7 @@ extension ShellViewController {
         let name = { (kind: String) in folder.appendingPathComponent("\(kind)-\(index).json") }
         if let native, native.scrollView != nil, let model = await native.shownModel() {
             try? model.write(to: name("model"))
+            try? LookFrames.shared.json()?.write(to: name("frames"))
         } else if let json = try? await web.callAsyncJavaScript(SpecDump.script, contentWorld: .page) as? String {
             try? json.write(to: name("dump"), atomically: true, encoding: .utf8)
         }

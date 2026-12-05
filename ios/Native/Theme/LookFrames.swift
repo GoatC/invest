@@ -1,0 +1,53 @@
+import SwiftUI
+
+/// DEBUG only: where each marked part of a native screen sits, so ios/tests/fidelity.sh can set the frames against the web page's dump.
+/// A part is marked `.lookFrame("card")`; its frame (pt, in the coordinates of the scroll content, which the screen names `lookContent`
+/// with `.lookContentSpace()`, the same as the web dump's document coordinates) is kept while the part is on screen and written by the
+/// look run's `dump` step as `frames-N.json`. In Release `lookFrame` is a no-op and nothing else here exists.
+///
+/// | kind | the web dump's `sel` |
+/// | card | `section.card` |
+/// | head | `section.card > h2` (the card's head row) |
+/// | text | a text box: its leaf element with `text` (matched by position, the model's strings are not kept here) |
+/// | row | `tr` of a row-card table |
+/// | poster | `section.hero`; poster-texts: `div.hero-body`; poster-chart: `div.hero-chart` |
+#if DEBUG
+@MainActor
+final class LookFrames {
+    static let shared = LookFrames()
+    struct Entry { let kind: String; let frame: CGRect }
+    private var entries: [UUID: Entry] = [:]
+
+    func set(_ id: UUID, _ kind: String, _ frame: CGRect) { entries[id] = Entry(kind: kind, frame: frame) }
+    func remove(_ id: UUID) { entries[id] = nil }
+
+    /// The marked parts, top to bottom, as JSON.
+    func json() -> Data? {
+        let rows = entries.values.sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }.map {
+            ["kind": $0.kind, "x": $0.frame.minX, "y": $0.frame.minY, "w": $0.frame.width, "h": $0.frame.height] as [String: Any]
+        }
+        return try? JSONSerialization.data(withJSONObject: ["frames": rows], options: [.sortedKeys])
+    }
+}
+
+private struct LookFrame: ViewModifier {
+    let kind: String
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("lookContent")) } action: { LookFrames.shared.set(id, kind, $0) }
+            .onDisappear { LookFrames.shared.remove(id) }
+    }
+}
+
+extension View {
+    func lookFrame(_ kind: String) -> some View { modifier(LookFrame(kind: kind)) }
+    func lookContentSpace() -> some View { coordinateSpace(.named("lookContent")) }
+}
+#else
+extension View {
+    func lookFrame(_ kind: String) -> some View { self }
+    func lookContentSpace() -> some View { self }
+}
+#endif

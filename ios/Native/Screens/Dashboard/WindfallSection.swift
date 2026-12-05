@@ -7,9 +7,7 @@ import SwiftUI
 /// | div.meter | 10 pt tall, radius 5, `--border`; its fill `--chart-1`, the deployed share of the width |
 /// | ul.facts | as FactsView |
 /// | p.small | the plan in one line, 0.88rem |
-///
-/// shortcut: the plan line is `--muted` always; the page's is plain when a plan exists and muted when none does, and the model does not say which;
-/// add a flag to `windfall.plan` when the difference shows.
+/// | p.small (no plan) | the same, `--muted` (the model's `muted`); with a plan the colour is the body's `--text` |
 struct WindfallSection: View {
     let card: WindfallCard
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
@@ -38,7 +36,7 @@ struct WindfallSection: View {
     @ViewBuilder private var plan: some View {
         switch card.plan {
         case .unavailable(let unavailable): UnavailableLine(unavailable: unavailable)
-        case .shown(let say): Text(say.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(say.a11y)
+        case .shown(let say): Text(say.text).lv(rem * 0.88).foregroundStyle((say.muted ? Tokens.muted : Tokens.text).color).accessibilityLabel(say.a11y)
         }
     }
 }

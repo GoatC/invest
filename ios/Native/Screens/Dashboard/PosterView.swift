@@ -42,11 +42,12 @@ struct PosterView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            texts
-            chart
+            texts.lookFrame("poster-texts")
+            chart.lookFrame("poster-chart")
             Rectangle().fill(Tokens.border.color).frame(height: 1)
         }
         .frame(width: width, alignment: .topLeading)
+        .lookFrame("poster")
         .background(alignment: .top) { ground }
         .onChange(of: introPlaying, initial: true) { _, _ in noteMotion() }
         .onChange(of: ringPlaying) { _, _ in noteMotion() }

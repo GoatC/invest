@@ -25,16 +25,17 @@ private struct LVText: ViewModifier {
     let tracking: CGFloat
     /// False for the few figures the page sets in proportional digits (`font-variant-numeric: normal`: the VaR figure).
     let tabular: Bool
+    @Environment(\.displayScale) private var scale
 
     func body(content: Content) -> some View {
         let font = Font.system(size: size, weight: weight, design: rounded ? .rounded : .default)
         let box = size * lineHeight
-        let styled = content.font(tabular ? font.monospacedDigit() : font).tracking(size * tracking)
+        let styled = content.font(tabular ? font.monospacedDigit() : font).tracking(size * tracking).lookFrame("text")
         // CSS gives every line a box of exactly line-height × size, the glyphs centred in it (half-leading), whatever font a character
         // falls back to; SwiftUI's own line is as tall as the tallest font in it (PingFang's CJK is taller than SF), so a Chinese line grew
         // a little each time and the error compounded down the page. An exact line height (iOS 26) fixes the box.
         if box >= Self.natural(size: size, weight: weight, rounded: rounded) {
-            styled.lineHeight(.exact(points: box))
+            styled.lineHeight(.exact(points: onGrid(box)))
         } else {
             // A line height under the font's own (the VaR figure's 1.15) takes space away, as CSS's negative half-leading does: the exact
             // height put such a line's glyphs 2.6 pt low, so the box is made smaller around them instead (a line of digits only).
@@ -42,6 +43,11 @@ private struct LVText: ViewModifier {
             styled.lineSpacing(extra).padding(.vertical, extra / 2)
         }
     }
+
+    /// SwiftUI rounds a line's height UP to the device pixel (1/3 pt at 3x), WebKit keeps 1/64: 27.08 became 27.33, so every line of text
+    /// was 0.17 pt too tall on average and a card about 1 pt (the drift that grew down the page). The nearest pixel instead (less a hair,
+    /// so the round-up cannot go a pixel further) keeps each line within half a pixel, up or down, and the sum of many lines close.
+    private func onGrid(_ box: CGFloat) -> CGFloat { (box * scale).rounded() / scale - 0.01 }
 
     /// The system font's own line height (ascender + descender), as WebKit lays it out.
     private static func natural(size: CGFloat, weight: Font.Weight, rounded: Bool) -> CGFloat {
