@@ -195,10 +195,10 @@
 - Produces: `Card(title: String, link: Link?, content:)`, `AlertTilesView(items: [AlertItem], tone: String)`, `FactsView(facts: [Fact])`, `InfoButton(text: String, a11y: String)`, `.keyframes(_ animation: LVAnimation, playing: Bool)` (a view modifier), `ProblemTile(problem: Problem)`, `UnavailableLine(unavailable: Unavailable)`; the item types are the ones Task 7 decodes.
 - Rules: every size is a rem multiple read from the dump (`rem * 0.875`), every colour a token, every tap target at least 44 pt, every string from the model, VoiceOver reads `a11y`.
 
-- [ ] **Step 1:** For each component, find its boxes in `dump-light-large.json` and write the sizes down in the component's doc comment (selector → rem).
-- [ ] **Step 2: Implement** the components; a `#Preview` for each with values from the fixture.
-- [ ] **Step 3: Verify** the app builds (Xcode, then push: build green, look unchanged: nothing uses them yet).
-- [ ] **Step 4: Commit** `Native: the shared components, measured from the page`.
+- [x] **Step 1:** For each component, find its boxes in `dump-light-large.json` and write the sizes down in the component's doc comment (selector → rem).
+- [x] **Step 2: Implement** the components; a `#Preview` for each with values from the fixture.
+- [x] **Step 3: Verify** the app builds (Xcode, then push: build green, look unchanged: nothing uses them yet).
+- [x] **Step 4: Commit** `Native: the shared components, measured from the page`.
 
 ### Task 9: R5 The dashboard screen [Sonnet]
 
