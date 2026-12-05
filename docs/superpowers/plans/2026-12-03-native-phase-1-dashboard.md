@@ -220,9 +220,9 @@
   - `context.anchor == "value-at-risk"` scrolls to the VaR card when the screen goes up (`ScrollViewReader`).
   - Pull to refresh: `.refreshable { await context.refresh() }`, its spinner white over the poster as the page's.
 
-- [ ] **Step 1: Implement** the screen section by section, comparing each with its web screenshot in the simulator (`-LVNative dashboard` against `-LVNative web`) as it is built.
-- [ ] **Step 2: Verify** the app builds; `ios/tests/fidelity.sh compare / dashboard`: every pair under `--max 0.02`, or each failing block listed with its cause in the commit message for Task 12 to judge; push: build green, look unchanged (config `native_app` is empty in the stand-in).
-- [ ] **Step 3: Commit** `Native: the dashboard screen`.
+- [x] **Step 1: Implement** the screen section by section, comparing each with its web screenshot in the simulator (`-LVNative dashboard` against `-LVNative web`) as it is built.
+- [x] **Step 2: Verify** the app builds; `ios/tests/fidelity.sh compare / dashboard`: every pair under `--max 0.02`, or each failing block listed with its cause in the commit message for Task 12 to judge; push: build green, look unchanged (config `native_app` is empty in the stand-in).
+- [x] **Step 3: Commit** `Native: the dashboard screen`.
 
 ### Task 10: R6 Behaviours around the screen [Sonnet]
 
