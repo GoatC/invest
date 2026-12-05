@@ -1,4 +1,5 @@
 import { GROUPS, MAIN, matches, NAV_PATHS } from '@/components/nav-pages';
+import type { AlertTileModel } from '@/lib/native/screens/parts';
 import type { ThemeChoice } from '@/lib/theme';
 
 /**
@@ -90,13 +91,11 @@ export interface ShellNext {
   tone: 'act' | 'info';
 }
 
-/** The data toast (components/data-toast.tsx) while it shows. */
+/** The data toast (components/data-toast.tsx) while it shows: its tile as data, never scraped from the page's text. */
 export interface ShellToast {
-  text: string;
+  tile: AlertTileModel;
   /** It is fading out. */
   leaving: boolean;
-  /** The tone of the alert tile inside it (components/alert-tiles.tsx). */
-  tone: 'alert' | 'watch' | 'info' | 'ok';
 }
 
 /** One message from the page to the shell, sent whenever any of it changes. */

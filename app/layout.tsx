@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 
 import { Bi } from '@/components/bi';
-import { DataHealthBanner, hasNotice } from '@/components/data-status';
+import { DataHealthBanner, dataHealthItem } from '@/components/data-status';
 import { DataToast } from '@/components/data-toast';
+import { alertTile } from '@/lib/native/screens/parts';
 import { Preload } from '@/components/preload';
 import { PushHandoff } from '@/components/push-handoff';
 import { ShellSignedOut } from '@/components/shell-bridge';
@@ -64,13 +65,14 @@ async function Late() {
   const { supabase } = await requireSession();
   const [jobs, sectors] = await Promise.all([orDataError(loadJobRuns(supabase)), orDataError(loadSectorSettings(supabase))]);
   const health = jobs instanceof DataError ? undefined : dataHealth(jobs.runs, jobs.threshold, taipeiToday());
+  const toast = jobs instanceof DataError || !health ? null : dataHealthItem(health, jobs.threshold, true);
   const greenUp = colourDirection(sectors instanceof DataError ? undefined : sectors) === 'greenUp';
   return (
     <>
       {/* A mark the style sheet reads (`body:has(#green-up)`): no text for the browser and React to disagree on. */}
       {greenUp && <span id="green-up" hidden />}
-      {!(jobs instanceof DataError) && health && hasNotice(health) && (
-        <DataToast>
+      {toast && !(jobs instanceof DataError) && health && (
+        <DataToast tile={alertTile(toast)}>
           <DataHealthBanner health={health} threshold={jobs.threshold} quiet />
         </DataToast>
       )}

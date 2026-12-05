@@ -55,4 +55,20 @@ final class NativeLayerRuleTests: XCTestCase {
         XCTAssertTrue(NativeLayerRule.retry(failedAt: nil, pageAt: at))
         XCTAssertFalse(NativeLayerRule.retry(failedAt: nil, pageAt: nil))
     }
+
+    func testAKeptModelOlderThanThePageWaitsForItsRefetchUnlessTheScreenIsUp() {
+        let later = "2026-12-03T01:00:05.000Z"
+        XCTAssertEqual(NativeLayerRule.awaiting(.ready(at: at), pageAt: later, showing: false), .loading)
+        XCTAssertEqual(NativeLayerRule.decide(path: "/", router: dashboardOnly, model: NativeLayerRule.awaiting(.ready(at: at), pageAt: later, showing: false), showing: false), .wait(id: "dashboard"))
+        XCTAssertEqual(NativeLayerRule.awaiting(.ready(at: at), pageAt: later, showing: true), .ready(at: at))
+        XCTAssertEqual(NativeLayerRule.awaiting(.ready(at: at), pageAt: at, showing: false), .ready(at: at))
+        XCTAssertEqual(NativeLayerRule.awaiting(.ready(at: at), pageAt: nil, showing: false), .ready(at: at))
+        XCTAssertEqual(NativeLayerRule.awaiting(.failed, pageAt: later, showing: false), .failed)
+        XCTAssertEqual(NativeLayerRule.awaiting(.none, pageAt: later, showing: false), .none)
+    }
+
+    func testASignedOutRefetchLowersTheScreenWhateverThePageIs() {
+        XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at, signedOut: true), .failed)
+        XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at, signedOut: false), .ready(at: at))
+    }
 }

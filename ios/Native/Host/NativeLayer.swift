@@ -71,6 +71,8 @@ final class NativeLayer {
         self.host = host
         self.web = web
         if context.play != state.play { context.play = state.play }
+        // The page's intro starts when its opening screen leaves (its animations are paused until then); `playing` says it has.
+        if !context.introAllowed, state.opened != false || state.playing { context.introAllowed = true }
         if context.toast != state.toast { context.toast = state.toast }
         // As ShellViewController.sayTop tells the page: the safe area at the top plus the bar's one line.
         if let inset = host.view.window?.safeAreaInsets.top, context.barInline != inset + 44 { context.barInline = inset + 44 }
@@ -85,9 +87,15 @@ final class NativeLayer {
         apply(late: false)
     }
 
+    /// What the rule decides for `path`: a kept model older than the page's `at` counts as still loading (NativeLayerRule.awaiting).
+    private func decision(_ path: String) -> NativeLayerRule.Decision {
+        let showing = raised?.path == path
+        return NativeLayerRule.decide(path: path, router: router, model: NativeLayerRule.awaiting(models[path] ?? .none, pageAt: state?.at, showing: showing), showing: showing)
+    }
+
     /// For the cover: true when the path is not native, the screen is up, or its model failed.
     func ready(for path: String) -> Bool {
-        switch NativeLayerRule.decide(path: path, router: router, model: models[path] ?? .none, showing: raised?.path == path) {
+        switch decision(path) {
         case .web: return true
         case .wait: return false
         case .show: return raised?.path == path || declined == path
@@ -97,7 +105,6 @@ final class NativeLayer {
     /// The opening cover has gone.
     func coverGone() {
         released = true
-        context.introAllowed = true
     }
 
     /// A chart the page handed over (nil: it took it back).
@@ -105,12 +112,13 @@ final class NativeLayer {
         context.charts[id] = NativeChartSpec(spec)
     }
 
-    /// Back on screen after `away`: every model kept is fetched again once it has been long enough.
+    /// Back on screen after `away`: every model kept is fetched again once it has been long enough, every failed path at once.
     func resumed(away: TimeInterval) {
-        guard ScreenCache.refreshOnResume(away: away) else { return }
         Task {
+            // A path that failed is tried again on every resume (the radio may have been asleep); the kept ones after `Timing.resume`.
             let failed = models.filter { $0.value == .failed }.keys
-            for path in Set(await cache.paths).union(failed) { load(path) }
+            let kept = ScreenCache.refreshOnResume(away: away) ? await cache.paths : []
+            for path in Set(kept).union(failed) { load(path) }
         }
     }
 
@@ -132,7 +140,7 @@ final class NativeLayer {
                 load(path)
             }
         }
-        switch NativeLayerRule.decide(path: path, router: router, model: models[path] ?? .none, showing: raised?.path == path) {
+        switch decision(path) {
         case .web, .wait:
             lower()
         case .show(let id, _):
@@ -200,7 +208,7 @@ final class NativeLayer {
             DispatchQueue.main.async { self.target(host, over: web) }
         } catch {
             log.error("native: \(id, privacy: .public) failed \(String(describing: error), privacy: .public)")
-            fail(path)
+            fail(path, at: state?.at)
         }
         return false
     }
@@ -231,28 +239,37 @@ final class NativeLayer {
 
     // MARK: The model
 
-    private func fail(_ path: String) {
+    /// `at`: the page's instant when the fetch that failed started (the page may have moved on while it ran).
+    private func fail(_ path: String, at: String?) {
         models[path] = .failed
-        failedAt[path] = state?.at
+        failedAt[path] = at
     }
 
     @discardableResult
     private func load(_ path: String) -> Task<Void, Never> {
         if let running = fetching[path] { return running }
+        let startedAt = state?.at
         let task = Task {
             // Set while the replacement view is built: a model this build cannot draw is not a network failure.
             var drawing = false
             do {
+                #if DEBUG
+                if debugSignedOut { throw APIError.signedOut }
+                #endif
                 let data = try await api.screenData(path)
                 let envelope = try JSONDecoder().decode(ScreenEnvelope<Unread>.self, from: data)
                 // Built before the model or the cache is touched: what cannot be drawn replaces neither.
                 var root: AnyView?
-                if let up = raised, up.path == path {
+                let draw = { [self] in
                     drawing = true
-                    root = AnyView(NativeLayerRoot(content: try NativeScreens.view(for: envelope.screen, data: data, context: context), context: context))
+                    let view = AnyView(NativeLayerRoot(content: try NativeScreens.view(for: envelope.screen, data: data, context: context), context: context))
                     drawing = false
+                    return view
                 }
+                if let up = raised, up.path == path { root = try draw() }
                 await cache.put(path, data)
+                // A raise that built the screen while the put ran drew the old bytes: draw it again from these.
+                if root == nil, raised?.path == path { root = try draw() }
                 models[path] = .ready(at: envelope.at)
                 #if DEBUG
                 tops[path] = envelope.shell.top
@@ -262,8 +279,8 @@ final class NativeLayer {
             } catch {
                 // A model that cannot be drawn lowers the screen, whatever the page's age. One that cannot be had keeps the
                 // screen while the page is not newer than it (a fresher page never sits over an older figure).
-                let kept = drawing ? .failed : NativeLayerRule.afterFailedRefetch(model: models[path] ?? .none, pageAt: state?.at)
-                if kept == .failed { fail(path) } else { models[path] = kept }
+                let kept = drawing ? .failed : NativeLayerRule.afterFailedRefetch(model: models[path] ?? .none, pageAt: state?.at, signedOut: (error as? APIError) == .signedOut)
+                if kept == .failed { fail(path, at: startedAt) } else { models[path] = kept }
                 log.info("native: screen failed \((error as? APIError) == .signedOut ? "signed out" : String(describing: error), privacy: .public)")
             }
             fetching[path] = nil
@@ -275,6 +292,9 @@ final class NativeLayer {
     }
 
     #if DEBUG
+    /// The look script's `fake401` step: every fetch of a model answers 401, as when the session ended (nobody is signed out).
+    var debugSignedOut = false
+
     /// The model of the screen that is up (the fidelity run writes it beside the page's dump).
     func shownModel() async -> Data? {
         guard let path = raised?.path else { return nil }
@@ -317,7 +337,7 @@ private struct NativeLayerRoot: View {
 
     var body: some View {
         content.overlay(alignment: .top) {
-            if let toast = context.toast { NativeToast(toast: toast, close: context.closeToast) }
+            if let toast = context.toast { NativeToast(toast: toast, close: context.closeToast).environmentObject(context) }
         }
     }
 }

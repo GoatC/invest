@@ -147,13 +147,16 @@ function readAt(): string | undefined {
   return document.querySelector<HTMLElement>('.page > .hero')?.dataset.at;
 }
 
-/** The data toast as drawn now, without its ✕; null while none shows. */
+/** The data toast as drawn now: its tile (`data-tile`, set from the same data the banner shows) and whether it fades out; null while none shows. */
 function readToast(): ShellToast | null {
   const toast = document.querySelector<HTMLElement>('.data-toast');
-  if (!toast) return null;
-  const text = [...toast.childNodes].filter((node) => !(node instanceof HTMLElement && node.matches('.toast-close'))).map((node) => node.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
-  const tone = (['alert', 'watch', 'ok'] as const).find((name) => toast.querySelector(`.alert-group.${name}`)) ?? 'info';
-  return { text, leaving: toast.classList.contains('leaving'), tone };
+  const raw = toast?.dataset.tile;
+  if (!toast || !raw) return null;
+  try {
+    return { tile: JSON.parse(raw) as ShellToast['tile'], leaving: toast.classList.contains('leaving') };
+  } catch {
+    return null;
+  }
 }
 
 /** The one-time motions the page decided to play. */
@@ -169,7 +172,7 @@ function readPlaying(): boolean {
   return poster.getAnimations({ subtree: true }).some((animation) => animation instanceof CSSAnimation && animation.playState === 'running');
 }
 
-const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.text === b.text && a.leaving === b.leaving && a.tone === b.tone : a === b);
+const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.tile.key === b.tile.key && a.leaving === b.leaving : a === b);
 
 function readPrefs(): unknown {
   try {
@@ -237,6 +240,9 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     let toast = readToast();
     let play = readPlay();
     let playing = readPlaying();
+    // The poster's animations are read again only when something that can change them did (an animation started or ended, the poster's
+    // attributes or the page's nodes changed), not on every scroll frame.
+    let motionStale = false;
     post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing }) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
@@ -250,7 +256,8 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       const at = readAt();
       const shown = readToast();
       const motions = readPlay();
-      const running = readPlaying();
+      const running = motionStale ? readPlaying() : playing;
+      motionStale = false;
       watch();
       if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join() && running === playing) return;
       told = top;
@@ -267,11 +274,15 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
     };
+    const motionChanged = () => {
+      motionStale = true;
+      soon();
+    };
     // The whole body: the layout's banner streams in beside the page, not inside it.
-    const changes = new MutationObserver(soon);
+    const changes = new MutationObserver(motionChanged);
     // The toast's class (it fades out) and the poster's attributes (the motions it decided on, the instant it was read) change in
     // place: only those nodes are watched, found again whenever the page's nodes change.
-    const attrs = new MutationObserver(soon);
+    const attrs = new MutationObserver(motionChanged);
     const watch = () => {
       const toastNode = document.querySelector('.data-toast');
       if (toastNode) attrs.observe(toastNode, { attributes: true, attributeFilter: ['class'] });
@@ -286,12 +297,12 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     const splash = document.getElementById('splash');
     if (splash) changes.observe(splash, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('scroll', soon, { passive: true });
-    for (const event of ['animationstart', 'animationend', 'animationcancel']) document.addEventListener(event, soon, true);
+    for (const event of ['animationstart', 'animationend', 'animationcancel']) document.addEventListener(event, motionChanged, true);
     return () => {
       changes.disconnect();
       attrs.disconnect();
       window.removeEventListener('scroll', soon);
-      for (const event of ['animationstart', 'animationend', 'animationcancel']) document.removeEventListener(event, soon, true);
+      for (const event of ['animationstart', 'animationend', 'animationcancel']) document.removeEventListener(event, motionChanged, true);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [path, sheet]);

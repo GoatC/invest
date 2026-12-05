@@ -791,6 +791,14 @@ extension ShellViewController {
                 }
                 if parts.count == 2, parts[0] == "scroll", let y = Double(parts[1]) { self?.lookScroll(to: y) }
                 if parts.count == 2, parts[0] == "wait", let seconds = Double(parts[1]) { try? await Task.sleep(for: .seconds(seconds)) }
+                // `resume <seconds>`: the app back after that long away; `pullrefresh`: the native screen's pull down (the page read again, then the model).
+                if parts.count == 2, parts[0] == "resume", let seconds = Double(parts[1]) { self?.native?.resumed(away: seconds) }
+                if step == "pullrefresh" { await self?.native?.context.refresh() }
+                // `fake401`: the screen's model answers 401 from now on, as when the session ended, then is fetched again (nobody is signed out).
+                if step == "fake401", let native = self?.native {
+                    native.debugSignedOut = true
+                    await native.context.reload?()
+                }
                 if step == "still" { await self?.lookStill() }
                 if step == "dump" { await self?.lookDump(folder, index) }
                 // A pull down past the top and let go, as a finger gives it (the rubber band).

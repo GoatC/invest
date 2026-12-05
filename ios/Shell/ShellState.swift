@@ -1,4 +1,5 @@
 import Foundation
+import LongViewCore
 import UIKit
 
 /// One tab of the bar, as the page names it (lib/shell.ts): the path of its page, or "more".
@@ -102,18 +103,18 @@ struct ShellNext: Equatable {
     }
 }
 
-/// The data toast while it shows (lib/shell.ts `ShellToast`).
+/// The data toast while it shows (lib/shell.ts `ShellToast`): its tile as the screen model's alert tile, and whether it fades out.
 struct ShellToast: Equatable {
-    let text: String
+    let tiles: AlertTiles
     let leaving: Bool
-    /// The tone of the alert tile inside it: "alert", "watch", "info" or "ok".
-    let tone: String
 
     init?(_ value: Any?) {
-        guard let fields = value as? [String: Any], let text = fields["text"] as? String else { return nil }
-        self.text = text
+        guard let fields = value as? [String: Any], let tile = fields["tile"] as? [String: Any], let tone = tile["tone"] as? String,
+              let data = try? JSONSerialization.data(withJSONObject: ["tone": tone, "items": [tile]]),
+              let tiles = try? JSONDecoder().decode(AlertTiles.self, from: data)
+        else { return nil }
+        self.tiles = tiles
         leaving = fields["leaving"] as? Bool ?? false
-        tone = fields["tone"] as? String ?? "info"
     }
 }
 

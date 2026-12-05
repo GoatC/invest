@@ -3,6 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import type { AlertTileModel } from '@/lib/native/screens/parts';
+
 /** How long the notice stays once it has slid in; keyboard focus inside it holds it. */
 const SHOW_MS = 3000;
 /** The slide out, matching .data-toast.leaving in globals.css. */
@@ -14,9 +16,9 @@ let shownThisLoad = false;
 /**
  * The nightly job's status as a notice that slides down from the top when the app loads, stays
  * three seconds and slides away; ✕ closes it sooner. Not on the data status page, which shows the
- * same line in full.
+ * same line in full. `tile` is the same tile as data (`data-tile`), which the iOS shell's native toast draws.
  */
-export function DataToast({ children }: { children: ReactNode }) {
+export function DataToast({ tile, children }: { tile: AlertTileModel; children: ReactNode }) {
   const path = usePathname();
   const [phase, setPhase] = useState<'waiting' | 'in' | 'out' | 'gone'>('waiting');
   const [held, setHeld] = useState(false);
@@ -48,6 +50,7 @@ export function DataToast({ children }: { children: ReactNode }) {
   return (
     <div
       className={`data-toast${phase === 'out' ? ' leaving' : ''}`}
+      data-tile={JSON.stringify(tile)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >

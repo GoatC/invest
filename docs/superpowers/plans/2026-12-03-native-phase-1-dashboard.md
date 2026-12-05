@@ -268,14 +268,14 @@ Each item is checked in the simulator against the web page doing the same, and r
 
 | # | Behaviour | Web page | Native | Checked |
 | --- | --- | --- | --- | --- |
-| 1 | Cold launch: cover, then the poster's intro once per new data date | | | [ ] |
-| 2 | Data toast on a cold launch: in, three seconds, out; ✕ closes it | | | [ ] |
+| 1 | Cold launch: cover, then the poster's intro once per new data date | Intro starts when the splash leaves (`.leaving`, 0.36 s before `data-opened`); cover lifts at `opened` or its 12 s failsafe | Intro starts when the page says `opened` or `playing` (its animations running), not when the cover has gone: shown by `record /` (native chart draw starts with the page's opening, load-dependent on the dev server as the page's does) | [ ] |
+| 2 | Data toast on a cold launch: in, three seconds, out; ✕ closes it | Injected `.data-toast` (tile as `data-tile`): tile top 114 pt, 250 ms slide, ✕ top right | Native tile (AlertTilesView from the bridge's `tile`): top 114 pt (342 px), height equal to the page's within 1 px; slide in complete by the next 100 ms sample, as the page's by 100 ms | [ ] |
 | 3 | Milestone ring once per NT$100,000 step, with one success haptic | | | [ ] |
-| 4 | ↻ refresh run, then the new figures | | | [ ] |
-| 5 | Pull to refresh, white spinner over the poster | | | [ ] |
+| 4 | ↻ refresh run, then the new figures | ↻ presses the page's control; `at` advances | Page `at` advanced, `load /` fired, model newer than the page's `at` (look trace) | [ ] |
+| 5 | Pull to refresh, white spinner over the poster | `longview.refresh()` reads the page again | `pullrefresh` step (the screen's `.refreshable` body): page read again, then the model fetched again; spinner not checked (Task 12) | [ ] |
 | 6 | Bars: transparent over the poster, the tab bar draws in on scrolling down | | | [ ] |
 | 7 | 帳號 and 搜尋 open their sheets; 🔔 shows what waits, 稍後再說 | | | [ ] |
-| 8 | Each link and tile opens its page; back returns to the dashboard | | | [ ] |
+| 8 | Each link and tile opens its page; back returns to the dashboard | Link opens its page; back returns | `open /holdings`: screen lowered on the page's state, never before; `open /`: raised 90 ms after the state, kept model not older than the page's `at`, built in 0.35 s (page's dashboard shows meanwhile) | [ ] |
 | 9 | VaR card: the toggle, its line, the details fold | | | [ ] |
 | 10 | Rule board: the tiles, the fold and its chevron | | | [ ] |
 | 11 | `/#value-at-risk` opens at the VaR card | | | [ ] |
@@ -283,5 +283,5 @@ Each item is checked in the simulator against the web page doing the same, and r
 | 13 | Dynamic Type at AX5: the tiles reflow as the page's | | | [ ] |
 | 14 | Reduce Motion: every animation instant | | | [ ] |
 | 15 | VoiceOver reads each tile's accessible name, in the page's order | | | [ ] |
-| 16 | The left-edge swipe where the page can go back | | | [ ] |
-| 17 | Offline or a server error: the web dashboard shows | | | [ ] |
+| 16 | The left-edge swipe where the page can go back | WKWebView's back swipe (canGoBack true on return) | NOT MATCHED: see task-10-report.md (the screen is a sibling above the web view; its recogniser never sees the touch). Hugo's decision needed | [ ] |
+| 17 | Offline or a server error: the web dashboard shows | Error page / dashboard | `fake401` step: the screen lowered at once and the web dashboard showed (dump instead of model); retried when the page's `at` advances or on any resume | [ ] |

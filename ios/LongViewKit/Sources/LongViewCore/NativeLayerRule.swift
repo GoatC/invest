@@ -16,6 +16,12 @@ public enum NativeLayerRule {
         }
     }
 
+    /// The model as the decision sees it: one older than the page's `at`, with no screen up, is not good enough to raise (that would put
+    /// an old figure over a fresher page, as on returning to the dashboard): the page stays web while it is fetched again.
+    public static func awaiting(_ model: Model, pageAt: String?, showing: Bool) -> Model {
+        !showing && refetch(model: model, pageAt: pageAt) ? .loading : model
+    }
+
     /// A model that arrives after the page: raise it only on a still page.
     public static func canRaiseLate(atTop: Bool, touching: Bool, playing: Bool) -> Bool {
         atTop && !touching && !playing
@@ -28,9 +34,10 @@ public enum NativeLayerRule {
     }
 
     /// What a refetch that failed leaves: the shown model while the page is not newer than it (a resume while the radio
-    /// wakes up), else `.failed`, so a fresher page is never under an older figure.
-    public static func afterFailedRefetch(model: Model, pageAt: String?) -> Model {
-        guard case .ready(let built) = model, !newer(pageAt, than: built) else { return .failed }
+    /// wakes up), else `.failed`, so a fresher page is never under an older figure. A 401 (`signedOut`) always: the page shows
+    /// sign-in on its next step.
+    public static func afterFailedRefetch(model: Model, pageAt: String?, signedOut: Bool = false) -> Model {
+        guard !signedOut, case .ready(let built) = model, !newer(pageAt, than: built) else { return .failed }
         return model
     }
 

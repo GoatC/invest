@@ -1,10 +1,12 @@
+import LongViewCore
 import SwiftUI
 
-/// The data toast over a native screen (components/data-toast.tsx, .data-toast in globals.css): the page's
-/// text on the tile that slides down under the bar and away again, its ✕ closing it.
+/// The data toast over a native screen (components/data-toast.tsx, .data-toast in globals.css): the page's tile (the screen model's alert
+/// tile, drawn by AlertTilesView as the page's `.alert-tiles` is) that slides down under the bar and away again, its ✕ closing it.
 struct NativeToast: View {
     let toast: ShellToast
     let close: () -> Void
+    @EnvironmentObject private var context: NativeContext
     @Rem private var rem
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
@@ -18,31 +20,27 @@ struct NativeToast: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            // shortcut: the tile is drawn as its text on the shell's surface; the tone (toast.tone) is carried for
-            // AlertTilesView (icon, title, figure in the tone's colour, chips), which replaces this in Phase 1 Task 5.
-            Text(toast.text)
-                .lv(rem)
-                .foregroundStyle(Tokens.text.color)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // html[data-shell] .alert-tile: padding 0.75rem 1rem; the ✕ takes --tap-min at the right.
-                .padding(.vertical, 0.75 * rem)
-                .padding(.leading, rem)
-                .padding(.trailing, Tokens.tapMin)
+            AlertTilesView(tiles: toast.tiles)
+            // .toast-close: absolute, top and right 0, --tap-min wide (and as high).
             Button(action: close) {
                 Text("✕").lv(rem).foregroundStyle(Tokens.text.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
             }
             .accessibilityLabel("關閉 Close")
         }
-        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.radiusLg))
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            height = $0
+            // Slides in once its own height is known: the first frame's offset is a calc() of it.
+            shown = true
+        }
         // .data-toast: width min(44rem, 100% - 32px), i.e. 16px each side, a fixed length in the page (not scaled with the text size);
-        // top: var(--shell-top-inline) + 8px, the 8 below the bar the safe area already holds.
+        // top: var(--shell-top-inline) + 8px (html[data-shell-top]): the status bar and the bar's line (`barInline`) and 8 more, from the screen's own
+        // top edge (the toast ignores the safe area, which the screen's hosting view holds in a different place).
         .frame(maxWidth: 44 * rem)
         .padding(.horizontal, 16)
-        .padding(.top, 8)
+        .padding(.top, context.barInline + 8)
+        .ignoresSafeArea(.container, edges: .top)
         .offset(y: away ? (frames.away?.translateY?.points(fontSize: rem, box: height) ?? 0) : 0)
         .opacity(away ? (frames.away?.opacity ?? 0) : (frames.shown?.opacity ?? 1))
         .animation(motion.animation(reduceMotion: reduceMotion), value: away)
-        .onAppear { shown = true }
     }
 }
