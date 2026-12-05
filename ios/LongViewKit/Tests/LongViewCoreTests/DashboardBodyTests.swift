@@ -1,6 +1,8 @@
 import XCTest
 @testable import LongViewCore
 
+private struct Unread: Decodable, Sendable {}
+
 final class DashboardBodyTests: XCTestCase {
     func testTheFixtureDecodesAsTheServerWritesIt() throws {
         let model = try JSONDecoder().decode(ScreenEnvelope<DashboardBody>.self, from: fixture("screen-dashboard"))
@@ -22,6 +24,16 @@ final class DashboardBodyTests: XCTestCase {
         XCTAssertEqual(correlations?.rows.first?.cells.dropFirst().first?.header, false)
         guard case .shown(let plan) = body.windfall.plan else { return XCTFail("windfall plan should be shown") }
         XCTAssertEqual(plan.text, "計畫 2/4 · 依排程進行 · 下一批 2027-03-01")
+        XCTAssertFalse(plan.muted)
+        XCTAssertEqual(body.direction, "redUp")
+        XCTAssertEqual(body.donut.figure?.lenses.items.first?.slices.first?.color, "chart4")
+        XCTAssertEqual(risk.info?.mark, "ⓘ")
+        XCTAssertEqual(model.footer?.text, "本 App 用於輔助 Hugo 自己的決策，不構成投資建議。")
+    }
+
+    func testAnEnvelopeWithoutAFooterDecodes() throws {
+        let model = try JSONDecoder().decode(ScreenEnvelope<Unread>.self, from: fixture("screen-sample"))
+        XCTAssertNil(model.footer)
     }
 
     func testASectionDecodesByThePresenceOfUnavailable() throws {

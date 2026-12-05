@@ -11,7 +11,8 @@ import SwiftUI
 struct Card<Content: View>: View {
     let title: String
     var link: ScreenLink?
-    var info: Say?
+    /// The card's ⓘ: its text, VoiceOver name and the glyph on its button (the page's markup, so the model's).
+    var info: (text: String, a11y: String, mark: String)?
     /// The title's VoiceOver name (the model's `a11y`).
     var a11y: String?
     @ViewBuilder let content: Content
@@ -28,7 +29,7 @@ struct Card<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.radiusLg, style: .continuous))
         .overlay(alignment: .topTrailing) {
-            if let info { InfoButton(text: info.text, a11y: info.a11y).padding([.top, .trailing], rem * 0.5) }
+            if let info { InfoButton(text: info.text, a11y: info.a11y, mark: info.mark).padding([.top, .trailing], rem * 0.5) }
         }
     }
 
@@ -61,6 +62,7 @@ struct Card<Content: View>: View {
         Button { context.open(link.href) } label: {
             HStack(spacing: rem * 0.3) {
                 Text(link.label).lv(rem)
+                // The › is CSS `content` (globals.css `.card > .row.spread > h2 + a::after`): style, not text, so it stays here.
                 Text("›").lv(rem * 1.2)
             }
             .foregroundStyle(Tokens.accent.color)

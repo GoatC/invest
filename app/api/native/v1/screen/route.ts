@@ -3,6 +3,7 @@ import { loadBanners } from '@/lib/data/banners';
 import { DataError, orDataError } from '@/lib/data/core';
 import { taipeiToday } from '@/lib/dates';
 import { NATIVE_API_VERSION, type NativeErrorBody, type ScreenEnvelope } from '@/lib/native/contract';
+import { bi, SITE_FOOTER, zh } from '@/lib/i18n';
 import { shellNextOf } from '@/lib/native/next';
 import { findScreen, pathnameOf } from '@/lib/native/registry';
 import { shellTab, sitePath } from '@/lib/shell';
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
       path,
       at: new Date().toISOString(),
       shell: { tab: shellTab(pathname, false), top: parts.top, next: banners instanceof DataError ? null : shellNextOf(banners, pathname) },
+      footer: { text: zh(SITE_FOOTER), a11y: bi(SITE_FOOTER) },
       body: parts.body,
     };
     return Response.json(envelope, { headers: NO_STORE });

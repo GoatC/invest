@@ -6,6 +6,28 @@ import { percent, twd } from './format';
 import { bi, LENS, SLICE, type Bilingual } from './i18n';
 import type { Lens, Slice, SliceHolding } from './models/allocation';
 
+/**
+ * Each slice's colour slot (0-based) of the chart palette, fixed whatever else is held, so switching pools never repaints a slice
+ * (components/allocation-charts.tsx draws with it; the native screen's model names it as `chart<n>`).
+ */
+export const SLICE_SLOT: Record<string, number> = {
+  equity_etf: 3,
+  bond_etf: 0,
+  gold: 4,
+  cash_mmf: 5,
+  stock: 6,
+  theme_etf: 2,
+  US: 0,
+  UK: 3,
+  TW: 4,
+  unlisted: 5,
+  core: 0,
+  satellite: 1,
+};
+
+/** The Tokens.swift name of a slice's colour (`chart1` … `chart8`). */
+export const sliceColourName = (key: string): string => `chart${(SLICE_SLOT[key] ?? 0) + 1}`;
+
 export const sliceLabel = (key: string): Bilingual => SLICE[key] ?? { en: key, zh: key };
 
 /** The chart's accessible name: the page's label, then the lens. */

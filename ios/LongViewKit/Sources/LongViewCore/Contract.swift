@@ -77,6 +77,8 @@ public struct ScreenEnvelope<Body: Decodable & Sendable>: Decodable, Sendable {
     public let path: String
     public let at: String
     public let shell: ScreenShell
+    /// The line under every page, drawn after the screen's content.
+    public let footer: Say?
     public let body: Body
 }
 

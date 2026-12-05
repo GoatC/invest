@@ -11,12 +11,14 @@ import SwiftUI
 struct InfoButton: View {
     let text: String
     let a11y: String
+    /// The glyph: text in the page's markup (components/info.tsx), so the model's.
+    let mark: String
     @EnvironmentObject private var context: NativeContext
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
 
     var body: some View {
         Button { context.info(text) } label: {
-            Text("ⓘ").lv(rem * 1.1).foregroundStyle(Tokens.muted.color)
+            Text(mark).lv(rem * 1.1).foregroundStyle(Tokens.muted.color)
                 .frame(width: Tokens.tapMin, height: Tokens.tapMin)
         }
         .buttonStyle(.plain)

@@ -35,6 +35,8 @@ export interface ScreenEnvelope<Body = unknown> {
   at: string;
   /** The same tab, top and next the web page sends the shell (lib/shell.ts). */
   shell: { tab: string | null; top: ShellTop; next: ShellNext | null };
+  /** The line under every page (app/layout.tsx), which the native screen draws after its content as the page does. */
+  footer?: { text: string; a11y: string };
   /** The screen's own fields: display text in Chinese, accessible names under `a11y`, identifiers under id, key, href, symbol, tone, kind, line, chart. */
   body: Body;
 }

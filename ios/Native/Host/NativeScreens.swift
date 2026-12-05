@@ -15,7 +15,7 @@ enum NativeScreens {
         case "dashboard":
             let envelope = try JSONDecoder().decode(ScreenEnvelope<LongViewCore.DashboardScreen>.self, from: data)
             switch envelope.body {
-            case .dashboard(let model): return AnyView(DashboardScreen(body: model, context: context))
+            case .dashboard(let model): return AnyView(DashboardScreen(body: model, footer: envelope.footer, context: context))
             case .problem(let problem): return AnyView(DashboardProblemScreen(problem: problem, context: context))
             }
         default:

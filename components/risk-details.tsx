@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import type { RiskReport, VarPoint } from '@/lib/models/risk';
-import { binRange, DETAILS_SUMMARY, detailsBeyond, distribution, isBeyond, RETURNS_TABLE, riskFormula, riskInputs, riskMethod, riskReady, weekLabel, weeklyTable } from '@/lib/risk-text';
+import { binRange, DETAILS_JOIN, DETAILS_SUMMARY, detailsBeyond, distribution, isBeyond, RETURNS_TABLE, riskFormula, riskInputs, riskMethod, riskReady, weekLabel, weeklyTable } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { Facts } from './facts';
@@ -22,7 +22,7 @@ export function RiskDetails({ report, line }: { report: RiskReport | undefined; 
         <Bi {...DETAILS_SUMMARY} />
         {beyond && (
           <span className="muted">
-            {' · '}
+            {DETAILS_JOIN}
             <Bi {...beyond} />
           </span>
         )}

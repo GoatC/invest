@@ -35,6 +35,10 @@ describe('readTokens: the shell\'s colours and sizes, from globals.css', () => {
     assert.equal(globals.direction.greenUp['glow-down-core'], 'glow-red-core');
   });
 
+  it('reads the slice card\'s shadow from its last box-shadow layer', () => {
+    assert.deepEqual(globals.sliceCardShadow, { y: 8, blur: 24, color: 'rgba(31, 42, 58, 0.12)' });
+  });
+
   it('gives each class its line colour and the ink on it, white by default', () => {
     assert.deepEqual(globals.lines.real_assets, { line: '#c0900f', ink: '#1a1300' });
     assert.deepEqual(globals.lines.us_stocks, { line: '#b4560b', ink: '#ffffff' });

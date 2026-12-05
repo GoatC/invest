@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { HOW_LABEL, METHOD_LABEL, type Bilingual } from '@/lib/i18n';
+import { HOW_LABEL, INFO_MARK, METHOD_LABEL, type Bilingual } from '@/lib/i18n';
 
 import { Bi } from './bi';
 
@@ -9,7 +9,7 @@ export function Info({ children, label = HOW_LABEL, id }: { children: ReactNode;
   return (
     <details className={label === HOW_LABEL ? 'info how' : 'info'} id={id}>
       <summary>
-        <span aria-hidden="true">ⓘ </span>
+        <span aria-hidden="true">{`${INFO_MARK} `}</span>
         <Bi {...label} />
       </summary>
       <div className="info-body">{children}</div>

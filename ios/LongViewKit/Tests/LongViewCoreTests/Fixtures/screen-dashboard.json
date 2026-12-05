@@ -44,7 +44,12 @@
     },
     "next": null
   },
+  "footer": {
+    "text": "本 App 用於輔助 Hugo 自己的決策，不構成投資建議。",
+    "a11y": "本 App 用於輔助 Hugo 自己的決策，不構成投資建議。"
+  },
   "body": {
+    "direction": "redUp",
     "poster": {
       "date": "2026 年 12 月 3 日 · 週四",
       "label": "總市值",
@@ -217,13 +222,14 @@
         }
       ],
       "info": {
+        "mark": "ⓘ",
         "text": "週報酬期間 2025-12-05 至 2026-12-04；投資組合（兩個資金池）以最新收盤價計：NT$2,000,000。",
         "a11y": "週報酬期間 2025-12-05 至 2026-12-04；投資組合（兩個資金池）以最新收盤價計：NT$2,000,000。"
       },
       "details": {
         "summary": "分布圖與組成",
         "a11y": "Distribution and make-up 分布圖與組成",
-        "beyond": "52 週中 2 週超過風險值",
+        "beyond": " · 52 週中 2 週超過風險值",
         "distribution": {
           "title": "風險值在過去 52 週報酬中的位置",
           "facts": [
@@ -245,7 +251,7 @@
             }
           ],
           "info": {
-            "summary": "說明",
+            "summary": "ⓘ 說明",
             "a11y": "How it works 說明",
             "content": {
               "text": "每根長條是今天的持股組合若在過去 52 週一直持有，各週台幣報酬落在該區間的週數。其中有 2 週（3.8%）損失超過 3.8% 的一週風險值；在 95% 信賴水準下，預期約 2.6 週。風險值假設週報酬呈常態分布，實際報酬的尾部較厚，因此超過門檻的週數比預期多，是它最常見的誤差。",
@@ -983,7 +989,7 @@
         "inputs": {
           "title": "風險值的組成",
           "info": {
-            "summary": "說明",
+            "summary": "ⓘ 說明",
             "a11y": "How it works 說明",
             "content": {
               "text": "權重＝各代理 ETF 衡量的市值 ÷ 投資組合。占風險值比例＝它對組合變異數的貢獻 w_i (Σw)_i ÷ wᵀΣw；各比例合計 100%，與其他資產反向變動的代理 ETF 可能為負值。",
@@ -1435,7 +1441,7 @@
           }
         },
         "formula": {
-          "label": "公式與今天的數值",
+          "label": "ⓘ 公式與今天的數值",
           "a11y": "The formula with today's numbers 公式與今天的數值",
           "lines": [
             {
@@ -1814,7 +1820,7 @@
                   "label": "股票 ETF",
                   "a11y": "Equity ETF 股票 ETF",
                   "key": "equity_etf",
-                  "line": "equity_etf",
+                  "color": "chart4",
                   "share": "46.7%",
                   "ring": "47%",
                   "weight": 0.467,
@@ -1848,7 +1854,7 @@
                   "label": "債券 ETF",
                   "a11y": "Bond ETF 債券 ETF",
                   "key": "bond_etf",
-                  "line": "bond_etf",
+                  "color": "chart1",
                   "share": "21.0%",
                   "ring": "21%",
                   "weight": 0.21,
@@ -1874,7 +1880,7 @@
                   "label": "黃金（ETF 與實體）",
                   "a11y": "Gold (ETF and physical) 黃金（ETF 與實體）",
                   "key": "gold",
-                  "line": "gold",
+                  "color": "chart5",
                   "share": "7.4%",
                   "ring": "7%",
                   "weight": 0.074,
@@ -1900,7 +1906,7 @@
                   "label": "現金與貨幣基金",
                   "a11y": "Cash & money-market 現金與貨幣基金",
                   "key": "cash_mmf",
-                  "line": "cash_mmf",
+                  "color": "chart6",
                   "share": "4.9%",
                   "ring": "5%",
                   "weight": 0.049,
@@ -1926,7 +1932,7 @@
                   "label": "個股",
                   "a11y": "Individual stocks 個股",
                   "key": "stock",
-                  "line": "stock",
+                  "color": "chart7",
                   "share": "20.0%",
                   "ring": "20%",
                   "weight": 0.2,
@@ -1981,7 +1987,7 @@
                   "label": "美國",
                   "a11y": "US 美國",
                   "key": "US",
-                  "line": "US",
+                  "color": "chart1",
                   "share": "81.5%",
                   "ring": "82%",
                   "weight": 0.815,
@@ -2031,7 +2037,7 @@
                   "label": "台灣",
                   "a11y": "Taiwan 台灣",
                   "key": "TW",
-                  "line": "TW",
+                  "color": "chart5",
                   "share": "13.6%",
                   "ring": "14%",
                   "weight": 0.136,
@@ -2057,7 +2063,7 @@
                   "label": "非上市",
                   "a11y": "Not listed 非上市",
                   "key": "unlisted",
-                  "line": "unlisted",
+                  "color": "chart6",
                   "share": "4.9%",
                   "ring": "5%",
                   "weight": 0.049,
@@ -2120,7 +2126,7 @@
                   "label": "被動核心",
                   "a11y": "Passive core 被動核心",
                   "key": "core",
-                  "line": "core",
+                  "color": "chart1",
                   "share": "80.0%",
                   "ring": "80%",
                   "weight": 0.8,
@@ -2178,7 +2184,7 @@
                   "label": "主動衛星",
                   "a11y": "Active satellite 主動衛星",
                   "key": "satellite",
-                  "line": "satellite",
+                  "color": "chart2",
                   "share": "20.0%",
                   "ring": "20%",
                   "weight": 0.2,
@@ -2251,7 +2257,8 @@
       ],
       "plan": {
         "text": "計畫 2/4 · 依排程進行 · 下一批 2027-03-01",
-        "a11y": "計畫 2/4 · 依排程進行 · 下一批 2027-03-01"
+        "a11y": "計畫 2/4 · 依排程進行 · 下一批 2027-03-01",
+        "muted": false
       }
     },
     "plan": {

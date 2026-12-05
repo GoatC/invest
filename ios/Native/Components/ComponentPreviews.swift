@@ -37,7 +37,7 @@ private struct Gallery<Content: View>: View {
 #Preview("Card, facts, alert tiles") {
     Gallery {
         if let rules = Demo.body.rules { AlertTilesView(tiles: rules.tiles) }
-        Card(title: Demo.risk.title, info: Demo.risk.info) {
+        Card(title: Demo.risk.title, info: Demo.risk.info.map { ($0.text, $0.a11y, $0.mark) }) {
             FactsView(facts: Demo.distribution.facts)
             if let rules = Demo.body.rules { AlertTilesView(tiles: rules.tiles, inCard: true) }
         }

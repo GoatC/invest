@@ -1,8 +1,8 @@
 /**
  * Keys whose strings never show on screen: VoiceOver names and identifiers, exactly the spec's list (docs/prd/12-native-app.md,
- * "Part 1") with `chart`, the key of a chart the page hands over. ios/tests/fidelity.sh holds the same set (parity.test.ts checks).
+ * "Part 1") with `chart`, the key of a chart the page hands over, `color` and `direction`. ios/tests/fidelity.sh holds the same set (parity.test.ts checks).
  */
-export const NOT_SHOWN: ReadonlySet<string> = new Set(['a11y', 'id', 'key', 'href', 'symbol', 'tone', 'kind', 'line', 'chart']);
+export const NOT_SHOWN: ReadonlySet<string> = new Set(['a11y', 'id', 'key', 'href', 'symbol', 'tone', 'kind', 'line', 'chart', 'direction', 'color']);
 
 /**
  * Every word a screen model puts on screen, once each, in order: the parity check (gate F4) finds

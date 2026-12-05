@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { bi, SITE_FOOTER, zh } from '../i18n';
 import { SHELL_TABS } from '../shell';
 import { bootModel } from './boot';
 import type { ScreenEnvelope } from './contract';
@@ -64,7 +65,8 @@ const DASHBOARD: ScreenEnvelope = {
   path: '/',
   at: '2026-01-01T00:00:00.000Z',
   shell: { tab: SHELL_TABS[2]!.key, top: dashboardTop(), next: null },
-  body: buildDashboard(DEMO_DASHBOARD_VIEW),
+  footer: { text: zh(SITE_FOOTER), a11y: bi(SITE_FOOTER) },
+  body: buildDashboard(DEMO_DASHBOARD_VIEW, 'redUp'),
 };
 
 export function nativeOutputs(): Record<string, string> {

@@ -14,7 +14,7 @@ import SwiftUI
 /// | table.slices | 0.88rem; th 0.8rem 600 `--muted`; cells padding 0.45rem 0.35rem; a 1 pt `--border` under each row but the last; a row's first cell a button: a 10 pt key in the slice's colour, 0.45rem, its name |
 /// | slice card | right and bottom 0.25rem in the box, width min(18rem, box - 0.5rem), padding 0.55rem 0.7rem, `--surface`, 1 pt `--border`, radius `Tokens.radius`, 0.9rem |
 ///
-/// The colour of a slice is its key's slot of the chart palette, fixed whatever else is held (SLOT in allocation-charts.tsx).
+/// The colour of a slice is the chart palette entry the model names, fixed whatever else is held (SLICE_SLOT, lib/donut-text.ts).
 struct DonutSection: View {
     let card: DonutCard
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
@@ -30,19 +30,8 @@ struct DonutSection: View {
     }
 }
 
-/// A slice's colour: the chart palette's slot for its key.
-private func sliceColor(_ key: String) -> Color {
-    switch key {
-    case "bond_etf", "US", "core": return Tokens.chart1.color
-    case "satellite": return Tokens.chart2.color
-    case "theme_etf": return Tokens.chart3.color
-    case "equity_etf", "UK": return Tokens.chart4.color
-    case "gold", "TW": return Tokens.chart5.color
-    case "cash_mmf", "unlisted": return Tokens.chart6.color
-    case "stock": return Tokens.chart7.color
-    default: return Tokens.chart1.color
-    }
-}
+/// A slice's colour: the chart palette entry the model names (`chart4`; the page's SLICE_SLOT table).
+private func sliceColor(_ slice: DonutSlice) -> Color { Tokens.chartColor(slice.color).color }
 
 private struct DonutFigure: View {
     let figure: DonutCard.Figure
@@ -86,6 +75,10 @@ private struct DonutChart: View {
 
     /// The ECharts option's width under which the ring is drawn smaller (components/echarts.ts NARROW).
     private static let narrow: CGFloat = 520
+    /// The ring's labels (donutOption: `fontSize: 12`; ECharts keeps 5 pt between a label and its line, `distanceToLabelLine`).
+    private static let labelPt: CGFloat = 12
+    private static let labelGap: CGFloat = 5
+    private static let labelBox: CGFloat = 48
     private var withTarget: Bool { lens.slices.contains { $0.targetWeight != nil } }
     private var total: Double { lens.slices.reduce(0) { $0 + $1.weight } }
 
@@ -99,7 +92,7 @@ private struct DonutChart: View {
                 Chart(lens.slices, id: \.key) { slice in
                     SectorMark(angle: .value("share", slice.weight), innerRadius: .ratio(inner(slice, outer, radius)), outerRadius: .ratio(outerRatio(slice, outer, radius)), angularInset: 1.75)
                         .cornerRadius(4)
-                        .foregroundStyle(sliceColor(slice.key))
+                        .foregroundStyle(sliceColor(slice))
                 }
                 .chartLegend(.hidden)
                 if withTarget { targetRing(narrow ? (0.30, 0.40) : (0.38, 0.50)) }
@@ -125,7 +118,7 @@ private struct DonutChart: View {
         return Chart(targets, id: \.key) { slice in
             SectorMark(angle: .value("target", slice.targetWeight ?? 0), innerRadius: .ratio(ring.0), outerRadius: .ratio(ring.1), angularInset: 1.75)
                 .cornerRadius(4)
-                .foregroundStyle(sliceColor(slice.key))
+                .foregroundStyle(sliceColor(slice))
                 .opacity(0.45)
         }
         .chartLegend(.hidden)
@@ -167,9 +160,10 @@ private struct DonutChart: View {
                     path.addLine(to: call.end)
                 }
                 .stroke(Tokens.muted.color, lineWidth: 1)
-                Text(call.slice.ring).font(.system(size: Tokens.chartLabelPt + 1)).foregroundStyle(Tokens.text.color).monospacedDigit()
-                    .fixedSize()
-                    .position(x: call.end.x + (call.right ? 4 + rem * 1.1 : -4 - rem * 1.1), y: call.end.y)
+                // Room enough for "100%"; the text sits against the line's end, `labelGap` from it.
+                Text(call.slice.ring).font(.system(size: Self.labelPt)).foregroundStyle(Tokens.text.color).monospacedDigit()
+                    .frame(width: Self.labelBox, alignment: call.right ? .leading : .trailing)
+                    .position(x: call.end.x + (call.right ? Self.labelGap + Self.labelBox / 2 : -Self.labelGap - Self.labelBox / 2), y: call.end.y)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -274,7 +268,7 @@ private struct SliceTable: View {
     private func name(_ slice: DonutSlice) -> some View {
         Button { selected = selected == slice.key ? nil : slice.key } label: {
             HStack(spacing: rem * 0.45) {
-                RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice.key)).frame(width: 10, height: 10)
+                RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice)).frame(width: 10, height: 10)
                 Text(slice.label).lv(rem * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color)
             }
             // The row is 0.45rem of padding either side of its line, 35.5 pt: the hit area reaches 12 pt beyond the line, for 44.
@@ -308,14 +302,14 @@ private struct SliceCard: View {
         .frame(maxWidth: rem * 18, alignment: .leading)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.radius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Tokens.radius, style: .continuous).strokeBorder(Tokens.border.color, lineWidth: 1))
-        .shadow(color: Tokens.text.color.opacity(0.12), radius: 12, y: 8)
+        .shadow(color: Tokens.sliceCardShadowColor.color, radius: Tokens.sliceCardShadowBlur / 2, y: Tokens.sliceCardShadowY)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(slice.card.a11y)
     }
 
     private var head: some View {
         HStack(spacing: rem * 0.4) {
-            RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice.key)).frame(width: 10, height: 10)
+            RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice)).frame(width: 10, height: 10)
             Text(slice.label).lv(rem * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
             Text(slice.card.head).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
             Spacer(minLength: 0)
@@ -346,7 +340,7 @@ private struct SliceCard: View {
                 GeometryReader { box in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 3).fill(Tokens.border.color)
-                        RoundedRectangle(cornerRadius: 3).fill(sliceColor(slice.key)).frame(width: box.size.width * min(1, max(0, holding.fraction)))
+                        RoundedRectangle(cornerRadius: 3).fill(sliceColor(slice)).frame(width: box.size.width * min(1, max(0, holding.fraction)))
                     }
                 }
                 .frame(height: 5)

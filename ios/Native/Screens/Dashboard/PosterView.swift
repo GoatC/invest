@@ -22,19 +22,22 @@ import SwiftUI
 /// The ring (`play` holds `milestone`) runs around the value, `inset: -0.3em -0.4em`, 2 pt `--flat`. The haptic is the page's.
 ///
 /// shortcut: the grain (`.hero-grain`, 6% overlay noise that only stops the glow banding) is not drawn; add it if the glow bands on a device.
-/// shortcut: the colour convention is Taiwan's (red up): the model carries no `direction` yet; read it from the body when it does.
 struct PosterView: View {
     let poster: Poster
+    /// The colour convention the model names (config sectors, as the layout marks the page).
+    let direction: Direction
     let width: CGFloat
     /// The safe area's top: the status bar and the shell's bar.
     let top: CGFloat
+    /// The screen's height: the ground runs on above the poster for 60vh (`.page > .hero::before`).
+    let viewportHeight: CGFloat
     @EnvironmentObject private var context: NativeContext
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
-    private let direction = Direction.redUp
 
     private var intro: Bool { context.play.contains("intro") }
     private var introPlaying: Bool { intro && context.introAllowed }
     private var ring: Bool { poster.ring != nil && context.play.contains("milestone") }
+    private var ringPlaying: Bool { ring && context.introAllowed }
     private var valueSize: CGFloat { min(rem * 2.875, (width - rem * 2) / 7.8) }
 
     var body: some View {
@@ -46,7 +49,7 @@ struct PosterView: View {
         .frame(width: width, alignment: .topLeading)
         .background(alignment: .top) { ground }
         .onChange(of: introPlaying, initial: true) { _, _ in noteMotion() }
-        .onChange(of: context.play) { _, _ in noteMotion() }
+        .onChange(of: ringPlaying) { _, _ in noteMotion() }
     }
 
     /// The date, the label, the value and the week capsule.
@@ -92,7 +95,7 @@ struct PosterView: View {
     private func ringMark(_ size: CGFloat) -> some View {
         Capsule().strokeBorder(Tokens.flat.color, lineWidth: 2)
             .padding(EdgeInsets(top: -0.3 * size, leading: -0.4 * size, bottom: -0.3 * size, trailing: -0.4 * size))
-            .keyframes(Motion.heroRing, playing: ring && context.introAllowed, enabled: ring, resting: KeyframeResting(opacity: 0), fontSize: size)
+            .keyframes(Motion.heroRing, playing: ringPlaying, enabled: ring, resting: KeyframeResting(opacity: 0), fontSize: size)
             .accessibilityHidden(true)
     }
 
@@ -142,7 +145,7 @@ struct PosterView: View {
 
     private var ground: some View {
         // The ground runs on above the screen (`.hero::before`, 60vh), so a pull down shows more poster, not the page's ground.
-        Tokens.surface.color.padding(.top, -800)
+        Tokens.surface.color.padding(.top, -viewportHeight * 0.6)
             .overlay { glow }
     }
 
@@ -161,11 +164,14 @@ struct PosterView: View {
 
     /// Tells the look run when the one-time motions end (NativeContext.motionEnds): the last of what plays, from now.
     private func noteMotion() {
+        let glow = Motion.heroGlow.delay + Motion.heroGlow.duration
+        let value = Motion.heroValue.delay + Motion.heroValue.duration
+        let decimals = Motion.heroDecimals.delay + Motion.heroDecimals.duration
+        let chart = Motion.heroChartSvg.delay + Motion.heroChartSvg.duration
+        let ringEnd = Motion.heroRing.delay + Motion.heroRing.duration
         var ends = 0.0
-        if introPlaying {
-            ends = max(ends, Motion.heroGlow.delay + Motion.heroGlow.duration, Motion.heroValue.delay + Motion.heroValue.duration, Motion.heroDecimals.delay + Motion.heroDecimals.duration, Motion.heroChartSvg.delay + Motion.heroChartSvg.duration)
-        }
-        if ring && context.introAllowed { ends = max(ends, Motion.heroRing.delay + Motion.heroRing.duration) }
+        if introPlaying { ends = max(max(glow, value), max(decimals, chart)) }
+        if ringPlaying { ends = max(ends, ringEnd) }
         if ends > 0 { context.motionEnds = max(context.motionEnds, Date().addingTimeInterval(ends)) }
     }
 }

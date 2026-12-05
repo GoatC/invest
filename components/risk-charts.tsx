@@ -66,7 +66,7 @@ function sparklineOption(points: readonly VarPoint[], scale: number, label: Bili
   };
 }
 
-function Sparkline({ points, scale, label, daily }: { points: readonly VarPoint[]; scale: number; label: Bilingual; daily: boolean }) {
+function Sparkline({ points, scale, label, daily, tag }: { points: readonly VarPoint[]; scale: number; label: Bilingual; daily: boolean; tag: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => mount(ref.current, (colors) => sparklineOption(points, scale, label, colors)), [points, scale, label]);
   const first = points[0];
@@ -80,7 +80,7 @@ function Sparkline({ points, scale, label, daily }: { points: readonly VarPoint[
   }
   return (
     <figure className="chart-figure">
-      <div ref={ref} className="chart sparkline" data-native-chart="var" role="img" aria-label={bi(summary)} />
+      <div ref={ref} className="chart sparkline" data-native-chart="var" data-native-tag={tag} role="img" aria-label={bi(summary)} />
       <figcaption className="muted small">
         <Bi {...sparklineCaption(first, daily)} />
       </figcaption>
@@ -116,7 +116,7 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
         <Bi {...horizon.note} />
       </p>
       {/* The first horizon (1 week) shows the last 4 weeks day by day; the month keeps the 52-week line. */}
-      <Sparkline points={selected === 0 ? recent : line} daily={selected === 0} scale={scale} label={horizon.label} />
+      <Sparkline points={selected === 0 ? recent : line} daily={selected === 0} scale={scale} label={horizon.label} tag={horizon.tab.en} />
     </div>
   );
 }

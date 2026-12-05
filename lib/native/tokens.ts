@@ -20,6 +20,8 @@ export interface Tokens {
   bodyLineHeight: number;
   /** The border radii the native components draw with, by the name Tokens.swift gives them (RADII). */
   radii: Record<string, number>;
+  /** The shadow the slice card floats with (`.slice-card`'s last layer: `0 8px 24px rgba(…)`): offset y, blur and colour. */
+  sliceCardShadow: { y: number; blur: number; color: string };
 }
 
 /** The globals.css literals a native component needs as radii: Tokens.swift name → the rule that sets its `border-radius`. */
@@ -97,6 +99,12 @@ const referenced = (convention: Record<string, string>) =>
     return match ? [[name, match[1]!]] : [];
   }));
 
+/** The last layer of a `box-shadow` list, `0 8px 24px rgba(31, 42, 58, 0.12)` → y 8, blur 24, that colour. */
+function sliceCardShadow(value: string | undefined): Tokens['sliceCardShadow'] {
+  const layer = /(-?[\d.]+)(?:px)?\s+(-?[\d.]+)px\s+([\d.]+)px\s+(rgba?\([^)]*\))\s*$/.exec(value ?? '');
+  return { y: layer ? parseFloat(layer[2]!) : NaN, blur: layer ? parseFloat(layer[3]!) : NaN, color: layer?.[4] ?? '' };
+}
+
 export function readTokens(sheet: CssSheet): Tokens {
   const root = props(sheet, ':root');
   const shell = props(sheet, SHELL);
@@ -123,6 +131,7 @@ export function readTokens(sheet: CssSheet): Tokens {
     rootFontPx: parseFloat(declared(sheet, SHELL, 'font-size') ?? 'NaN'),
     bodyLineHeight: parseFloat(declared(sheet, `${SHELL} body`, 'line-height') ?? 'NaN'),
     radii: Object.fromEntries(Object.entries(RADII).map(([name, selector]) => [name, parseFloat(declared(sheet, selector, 'border-radius') ?? 'NaN')])),
+    sliceCardShadow: sliceCardShadow(declared(sheet, '.slice-card', 'box-shadow')),
   };
 }
 
@@ -202,6 +211,21 @@ export function tokensSwift(tokens: Tokens): string {
     `  static let tooltipPadX: CGFloat = ${TOOLTIP.padX}`,
     `  static let tooltipPadY: CGFloat = ${TOOLTIP.padY}`,
     `  static let tooltipTextPt: CGFloat = ${TOOLTIP.textPt}`,
+    '  // The slice card\'s shadow (app/globals.css .slice-card, its last box-shadow layer).',
+    `  static let sliceCardShadowY: CGFloat = ${tokens.sliceCardShadow.y}`,
+    `  static let sliceCardShadowBlur: CGFloat = ${tokens.sliceCardShadow.blur}`,
+    `  static let sliceCardShadowColor = ${colour(tokens.sliceCardShadow.color, tokens.sliceCardShadow.color)}`,
+    '',
+    '  /// A chart palette entry by its name (`chart1` … `chart8`), as a screen model names a colour.',
+    '  static func chartColor(_ name: String) -> LVColor {',
+    '    switch name {',
+    ...Object.keys(tokens.light)
+      .filter((name) => /^chart-\d+$/.test(name))
+      .sort()
+      .map((name) => `    case "${camel(name)}": return ${camel(name)}`),
+    '    default: return chart1',
+    '    }',
+    '  }',
     '',
     '  /// A class\'s line colour and the ink on it (html[data-shell] [data-line]); any other key gets the default.',
     '  static func line(_ key: String) -> LVLine {',

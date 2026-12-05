@@ -14,7 +14,7 @@ import { histogramTicks } from './histogram-ticks';
 import { alertTile, type Section, type Unavailable } from './parts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-const body = buildDashboard(DEMO_DASHBOARD_VIEW);
+const body = buildDashboard(DEMO_DASHBOARD_VIEW, 'redUp');
 
 function shown<T>(section: Section<T>): T {
   assert.ok(!('unavailable' in (section as object)), 'the section is shown');
@@ -34,7 +34,7 @@ describe('the dashboard screen model (R3)', () => {
   });
 
   it('puts the cents of a negative total after its minus sign', () => {
-    const negative = buildDashboard({ ...DEMO_DASHBOARD_VIEW, totalTwd: -1234.5, line: null, milestone: null });
+    const negative = buildDashboard({ ...DEMO_DASHBOARD_VIEW, totalTwd: -1234.5, line: null, milestone: null }, 'redUp');
     assert.deepEqual(negative.poster.value, { currency: '−NT$', whole: '1,234', decimals: '.50', a11y: '−NT$1,234.50' });
     assert.deepEqual([negative.poster.week, negative.poster.ring, negative.poster.chart], [null, null, null]);
   });
@@ -74,7 +74,7 @@ describe('the dashboard screen model (R3)', () => {
     const strings = displayStrings(body);
     assert.ok(strings.length > 200);
     // The donut, the histogram and every table are among them (a key named `chart` once hid the donut).
-    for (const text of ['產品類別', '股票 ETF', '點選區塊或列 → 持股。', '外圈為實際比例，內圈為 SAA 目標。', '−4%', '以表格顯示', '計算方式', '說明']) assert.ok(strings.includes(text), text);
+    for (const text of ['產品類別', '股票 ETF', '點選區塊或列 → 持股。', '外圈為實際比例，內圈為 SAA 目標。', '−4%', '以表格顯示', '計算方式', 'ⓘ 說明']) assert.ok(strings.includes(text), text);
     // The e2e step's rule, on every match in a string: an English word, a space, then Chinese is a translation pair.
     for (const text of strings)
       for (const hit of text.matchAll(new RegExp(bothSource, 'g'))) assert.ok(names.includes(hit[1] ?? '') || hit[1] === 'config', `English before Chinese on screen: ${text}`);
@@ -97,7 +97,7 @@ describe('the dashboard screen model (R3)', () => {
     assert.deepEqual([rules.title, rules.link.href], ['規則', '/proposals']);
     assert.equal(rules.tiles.items.length, DEMO_DASHBOARD_VIEW.rules.items.length);
     assert.equal(rules.tone, DEMO_DASHBOARD_VIEW.rules.tone);
-    assert.equal(buildDashboard({ ...DEMO_DASHBOARD_VIEW, rules: { items: [], tone: 'ok' } }).rules, null);
+    assert.equal(buildDashboard({ ...DEMO_DASHBOARD_VIEW, rules: { items: [], tone: 'ok' } }, 'redUp').rules, null);
   });
 
   it('shows the VaR as the card does: a tab per horizon, its figure and share, and the page\'s chart by key', () => {
@@ -121,7 +121,7 @@ describe('the dashboard screen model (R3)', () => {
 
   it('carries the whole details fold: the histogram as data, every nested fold and the method', () => {
     const details = shown(body.risk).details;
-    assert.equal(details.beyond, '52 週中 2 週超過風險值');
+    assert.equal(details.beyond, ' · 52 週中 2 週超過風險值');
     const histogram = details.distribution?.histogram;
     assert.ok(histogram);
     assert.equal(histogram.cutoffLabel, '風險值 −3.8%');
@@ -151,8 +151,8 @@ describe('the dashboard screen model (R3)', () => {
     assert.deepEqual(correlations?.content.rows.map((row) => [row.cells[0]?.header, row.cells[0]?.strong, row.cells[1]?.header]), [[true, false, false], [true, false, false], [true, false, false]]);
     assert.equal(inputs?.table.rows[0]?.cells[0]?.header, false);
     // The two ⓘ folds of the details show their line "ⓘ 說明", as the page does under an h3.
-    assert.deepEqual([details.distribution?.info.summary, details.distribution?.info.a11y, details.inputs?.info.summary], ['說明', 'How it works 說明', '說明']);
-    assert.equal(details.formula?.label, '公式與今天的數值');
+    assert.deepEqual([details.distribution?.info.summary, details.distribution?.info.a11y, details.inputs?.info.summary], ['ⓘ 說明', 'How it works 說明', 'ⓘ 說明']);
+    assert.equal(details.formula?.label, 'ⓘ 公式與今天的數值');
     assert.equal(details.formula?.lines.length, 4);
     // The weekly table lists the line newest first.
     assert.deepEqual([details.weekly?.summary, details.weekly?.content.rows[0]?.key, details.weekly?.content.rows[0]?.cells.map((c) => c.text)], ['以表格顯示近 52 週', '2026-12-03', ['2026-12-03', 'NT$37,700', '3.8%']]);
@@ -162,7 +162,7 @@ describe('the dashboard screen model (R3)', () => {
   });
 
   it('says why a VaR has no figure, as the card does', () => {
-    const nothing = shown(buildDashboard({ ...DEMO_DASHBOARD_VIEW, risk: { ...(DEMO_DASHBOARD_VIEW.risk as { report: never; line: never; recent: never }), report: undefined as never } }).risk);
+    const nothing = shown(buildDashboard({ ...DEMO_DASHBOARD_VIEW, risk: { ...(DEMO_DASHBOARD_VIEW.risk as { report: never; line: never; recent: never }), report: undefined as never } }, 'redUp').risk);
     assert.equal(nothing.notice?.tone, 'watch');
     assert.deepEqual(nothing.horizons, []);
     assert.deepEqual([nothing.details.beyond, nothing.details.distribution, nothing.details.inputs, nothing.details.formula, nothing.details.weekly], [null, null, null, null, null]);
@@ -170,10 +170,10 @@ describe('the dashboard screen model (R3)', () => {
   });
 
   it('gives a section the page shows as Unavailable the page\'s wording', () => {
-    const failed = buildDashboard(DEMO_RISK_FAILED_VIEW).risk as Unavailable;
+    const failed = buildDashboard(DEMO_RISK_FAILED_VIEW, 'redUp').risk as Unavailable;
     assert.equal(failed.unavailable.text, '無法讀取風險值（prices：permission denied）；如果剛更新過程式，請執行 npx supabase db push。');
     assert.equal(failed.unavailable.a11y, failed.unavailable.text);
-    const rest = buildDashboard({ ...DEMO_DASHBOARD_VIEW, workbench: new DataError('valuations', 'x'), plan: new DataError('plan_settings', 'y') });
+    const rest = buildDashboard({ ...DEMO_DASHBOARD_VIEW, workbench: new DataError('valuations', 'x'), plan: new DataError('plan_settings', 'y') }, 'redUp');
     assert.match((rest.watchlist as Unavailable).unavailable.text, /^無法讀取觀察清單（valuations：x）/);
     assert.match((rest.plan as Unavailable).unavailable.text, /^無法讀取計畫（plan_settings：y）/);
   });
@@ -202,23 +202,33 @@ describe('the dashboard screen model (R3)', () => {
     assert.deepEqual(sleeve?.slices.map((entry) => [entry.label, entry.target]), [['被動核心', '80.0%'], ['主動衛星', '20.0%']]);
     assert.match(product?.a11y ?? '', /^一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。 · Product type 產品類別$/);
     const slice = product?.slices[0];
-    assert.deepEqual([slice?.key, slice?.label, slice?.line, slice?.share, slice?.value], ['equity_etf', '股票 ETF', 'equity_etf', '46.7%', 'NT$467,000']);
+    assert.deepEqual([slice?.key, slice?.label, slice?.color, slice?.share, slice?.value], ['equity_etf', '股票 ETF', 'chart4', '46.7%', 'NT$467,000']);
     assert.equal(slice?.ring, '47%');
     assert.deepEqual([slice?.card.a11y, slice?.card.head], ['Equity ETF 股票 ETF 成分', '46.7% · NT$467,000']);
     assert.deepEqual(body.donut.figure?.close, { label: '✕', a11y: 'Close 關閉' });
     assert.equal(slice?.target, '—');
   });
 
+  it('names the colour convention, the windfall plan line\'s muting and the card\'s ⓘ mark', () => {
+    assert.equal(body.direction, 'redUp');
+    assert.equal(buildDashboard(DEMO_DASHBOARD_VIEW, 'greenUp').direction, 'greenUp');
+    assert.equal((body.windfall.plan as { muted: boolean }).muted, false);
+    const none = buildDashboard({ ...DEMO_DASHBOARD_VIEW, windfall: undefined }, 'redUp').windfall.plan as { text: string; muted: boolean };
+    assert.deepEqual([none.text, none.muted], ['尚無分批計畫。', true]);
+    assert.equal(shown(body.risk).info?.mark, 'ⓘ');
+    assert.equal(shown(body.risk).details.formula?.label.startsWith('ⓘ '), true);
+  });
+
   it('shows the windfall, the plan and the monthly runs', () => {
     assert.deepEqual(body.windfall.meter && { ...body.windfall.meter, fraction: Number(body.windfall.meter.fraction.toFixed(2)) }, { fraction: 0.4, a11y: 'Deployed 40.0% 已投入 40.0%' });
     assert.deepEqual(body.windfall.facts.map((fact) => [fact.label, fact.value, fact.note]), [['已投入', 'NT$400,000', '40.0%'], ['等待中的現金', 'NT$600,000', null]]);
-    assert.equal(shown(body.windfall.plan as Section<{ text: string; a11y: string }>).text, '計畫 2/4 · 依排程進行 · 下一批 2027-03-01');
+    assert.equal(shown(body.windfall.plan as Section<{ text: string; a11y: string; muted: boolean }>).text, '計畫 2/4 · 依排程進行 · 下一批 2027-03-01');
     const plan = shown(body.plan);
     assert.deepEqual(plan.facts.map((fact) => [fact.label, fact.value, fact.tone]), [['實際 2026-11-30', 'NT$2,246,000', 'none'], ['計畫', 'NT$2,120,000', 'none'], ['差距', '+NT$126,000', 'ok']]);
     assert.deepEqual(plan.chart, { chart: 'against-plan', a11y: '每個月底的實際與計畫；複利計算機頁列出每個月。' });
     assert.match(body.updates.monteCarlo?.text ?? '', /^第 10 年中位數 NT\$8,400,000（今天幣值）；62% 的路徑達成目標。$/);
     assert.match(body.updates.attribution?.text ?? '', /^2026-11 相對基準：配置 \+0\.12%/);
-    assert.equal(buildDashboard({ ...DEMO_DASHBOARD_VIEW, today: '2026-12-20' }).updates.monteCarlo, null);
+    assert.equal(buildDashboard({ ...DEMO_DASHBOARD_VIEW, today: '2026-12-20' }, 'redUp').updates.monteCarlo, null);
   });
 
   it('turns a data toast\'s item into the same tile the page\'s AlertTiles draws', () => {
@@ -242,7 +252,7 @@ describe('the dashboard screen model (R3)', () => {
   it('is the screen of /, and the fixture is its envelope', () => {
     assert.equal(findScreen('/')?.def.id, 'dashboard');
     const fixture = JSON.parse(nativeOutputs()['ios/LongViewKit/Tests/LongViewCoreTests/Fixtures/screen-dashboard.json'] ?? 'null') as { v: number; screen: string; path: string; at: string; shell: { tab: string; top: unknown; next: unknown }; body: DashboardBody };
-    assert.deepEqual(fixture, JSON.parse(JSON.stringify({ v: 1, screen: 'dashboard', path: '/', at: '2026-01-01T00:00:00.000Z', shell: { tab: '/', top: dashboardTop(), next: null }, body })));
+    assert.deepEqual(fixture, JSON.parse(JSON.stringify({ v: 1, screen: 'dashboard', path: '/', at: '2026-01-01T00:00:00.000Z', shell: { tab: '/', top: dashboardTop(), next: null }, footer: { text: '本 App 用於輔助 Hugo 自己的決策，不構成投資建議。', a11y: '本 App 用於輔助 Hugo 自己的決策，不構成投資建議。' }, body })));
   });
 
   it('builds the data-problem body, without the glass buttons, when the first read fails', async () => {

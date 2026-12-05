@@ -6,6 +6,7 @@ import type { Exposure } from './look-through';
 import {
   annualVolatility,
   closeAt,
+  colourDirection,
   periodReturn,
   periodStart,
   readSectorSettings,
@@ -146,5 +147,13 @@ describe('settings', () => {
   it('refuse an unknown colour or sector', () => {
     assert.equal(readSectorSettings({ ...SEEDED, colour: 'blue' }), undefined);
     assert.equal(readSectorSettings({ ...SEEDED, us: { XLK: 'Chips' } }), undefined);
+  });
+});
+
+describe('the colour convention', () => {
+  it('is Taiwan\'s red up unless the setting chose green up', () => {
+    assert.equal(colourDirection(undefined), 'redUp');
+    assert.equal(colourDirection({ colour: 'red_up' }), 'redUp');
+    assert.equal(colourDirection({ colour: 'green_up' }), 'greenUp');
   });
 });

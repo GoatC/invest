@@ -9,12 +9,17 @@ import SwiftUI
 /// (NativeLayer.target). Pull to refresh is the scroll view's own; the run itself is `context.refresh()`.
 struct DashboardScreen: View {
     let model: DashboardBody
+    /// The line under every page (app/layout.tsx), after the content.
+    let footer: Say?
     @ObservedObject var context: NativeContext
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    /// The anchor is gone to once, after layout, when the screen goes up.
+    @State private var anchored = false
 
     /// `body` is the screen's model here, as the task names it; a View's own `body` is below.
-    init(body model: DashboardBody, context: NativeContext) {
+    init(body model: DashboardBody, footer: Say?, context: NativeContext) {
         self.model = model
+        self.footer = footer
         self.context = context
     }
 
@@ -29,14 +34,15 @@ struct DashboardScreen: View {
                     // What a section cannot fit (the poster's value at the largest sizes) runs past the edge as the page's does,
                     // never widening the page: the column is the screen's width and its parts the screen's less 1 rem a side.
                     VStack(alignment: .leading, spacing: rem * 1.25) {
-                        PosterView(poster: model.poster, width: box.size.width, top: bars(box))
+                        PosterView(poster: model.poster, direction: Direction(model.direction), width: box.size.width, top: bars(box), viewportHeight: box.size.height + box.safeAreaInsets.top)
                         sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem)
+                        if let footer { self.footer(footer) }
                     }
                     .frame(width: box.size.width, alignment: .topLeading)
-                    .padding(.bottom, rem * 2)
+                    .padding(.bottom, footer == nil ? rem * 2 : 0)
                 }
                 .refreshable { await context.refresh() }
-                .onAppear { goToAnchor(scroll, box) }
+                .task { await goToAnchor(scroll, box) }
                 .ignoresSafeArea(.container, edges: .top)
             }
         }
@@ -58,9 +64,19 @@ struct DashboardScreen: View {
         }
     }
 
-    /// `/#value-at-risk`: the card scrolls to just under the bars, as the browser puts an anchor.
-    private func goToAnchor(_ scroll: ScrollViewProxy, _ box: GeometryProxy) {
-        guard context.anchor == RiskSection.anchor else { return }
+    /// The page's footer (`.site-footer`: 0.85 rem `--muted`, 1 rem at the sides, 2 rem under it; the page's own 2 rem padding above it).
+    private func footer(_ line: Say) -> some View {
+        Text(line.text).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
+            .padding(.horizontal, rem).padding(.top, rem * 0.75).padding(.bottom, rem * 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(line.a11y)
+    }
+
+    /// `/#value-at-risk`: once, after the first layout, the card scrolls to just under the bars, as the browser puts an anchor.
+    private func goToAnchor(_ scroll: ScrollViewProxy, _ box: GeometryProxy) async {
+        guard !anchored, context.anchor == RiskSection.anchor else { return }
+        anchored = true
+        try? await Task.sleep(for: .milliseconds(50))
         scroll.scrollTo(RiskSection.anchor, anchor: UnitPoint(x: 0.5, y: bars(box) / max(1, box.size.height + box.safeAreaInsets.top)))
     }
 }
@@ -82,6 +98,7 @@ struct DashboardProblemScreen: View {
             .ignoresSafeArea(.container, edges: .top)
         }
         .background(Tokens.bg.color.ignoresSafeArea())
+        .typesettingLanguage(.explicit(.init(languageCode: .chinese, script: .hanTraditional)))
         .environmentObject(context)
     }
 }

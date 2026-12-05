@@ -27,16 +27,20 @@ private struct LVText: ViewModifier {
     let tabular: Bool
 
     func body(content: Content) -> some View {
-        // CSS puts half the line box's extra height above the first line and below the last; SwiftUI only
-        // between lines, so the rest goes on as padding: the box is then line-height × size, as the page's.
-        // A line height under the font's own (the VaR figure's 1.15) takes space away, as CSS's negative half-leading does.
-        let extra = size * lineHeight - Self.natural(size: size, weight: weight, rounded: rounded)
         let font = Font.system(size: size, weight: weight, design: rounded ? .rounded : .default)
-        content
-            .font(tabular ? font.monospacedDigit() : font)
-            .tracking(size * tracking)
-            .lineSpacing(extra)
-            .padding(.vertical, extra / 2)
+        let box = size * lineHeight
+        let styled = content.font(tabular ? font.monospacedDigit() : font).tracking(size * tracking)
+        // CSS gives every line a box of exactly line-height × size, the glyphs centred in it (half-leading), whatever font a character
+        // falls back to; SwiftUI's own line is as tall as the tallest font in it (PingFang's CJK is taller than SF), so a Chinese line grew
+        // a little each time and the error compounded down the page. An exact line height (iOS 26) fixes the box.
+        if box >= Self.natural(size: size, weight: weight, rounded: rounded) {
+            styled.lineHeight(.exact(points: box))
+        } else {
+            // A line height under the font's own (the VaR figure's 1.15) takes space away, as CSS's negative half-leading does: the exact
+            // height put such a line's glyphs 2.6 pt low, so the box is made smaller around them instead (a line of digits only).
+            let extra = box - Self.natural(size: size, weight: weight, rounded: rounded)
+            styled.lineSpacing(extra).padding(.vertical, extra / 2)
+        }
     }
 
     /// The system font's own line height (ascender + descender), as WebKit lays it out.

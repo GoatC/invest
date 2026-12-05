@@ -319,6 +319,8 @@ export function varFigure(horizon: Pick<Horizon, 'weeks'>, weekVar: number, valu
 export const SPARKLINE_FILLS: Bilingual = { en: 'The 52-week line fills in nightly.', zh: '近 52 週走勢將每夜累積。' };
 
 /** The fold under the card: its summary, and whether a VaR is worked out for what is inside. */
+/** What stands between the details' summary and the share beyond the VaR after it (components/risk-details.tsx). */
+export const DETAILS_JOIN = ' · ';
 export const DETAILS_SUMMARY: Bilingual = { en: 'Distribution and make-up', zh: '分布圖與組成' };
 
 export function riskReady(report: RiskReport | undefined): report is RiskReport {

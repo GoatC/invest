@@ -6,7 +6,7 @@
  */
 import { ALERT_ICON, FACT_ICON, type AlertGauge, type AlertItem, type AlertTone } from '@/lib/alerts';
 import type { FactTone } from '@/components/facts';
-import { bi, HOW_LABEL, zh, type Bilingual } from '@/lib/i18n';
+import { bi, HOW_LABEL, INFO_MARK, zh, type Bilingual } from '@/lib/i18n';
 
 /** A link of the site: its Chinese name and the path it opens. */
 export interface LinkModel {
@@ -123,7 +123,7 @@ export interface Fold<T> {
 export const fold = <T>(summary: Bilingual, content: T): Fold<T> => ({ summary: zh(summary), a11y: bi(summary), content });
 
 /** An ⓘ fold the page shows with its visible line "ⓘ 說明" (components/info.tsx beside a h3, not a card's h2). */
-export const infoFold = (text: Bilingual): Fold<InfoModel> => fold(HOW_LABEL, info(text));
+export const infoFold = (text: Bilingual): Fold<InfoModel> => ({ ...fold(HOW_LABEL, info(text)), summary: `${INFO_MARK} ${zh(HOW_LABEL)}` });
 
 /**
  * One cell of a table, with the styling the page's cell has: `end` is its `num` class (right-aligned), `strong` a

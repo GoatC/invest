@@ -16,6 +16,8 @@ import { VersionWatch } from '@/components/version-watch';
 import { requireSession, signedInUser } from '@/lib/auth';
 import { DataError, orDataError } from '@/lib/data/core';
 import { loadSectorSettings } from '@/lib/data/sectors';
+import { SITE_FOOTER } from '@/lib/i18n';
+import { colourDirection } from '@/lib/models/sectors';
 import { loadJobRuns } from '@/lib/data/status';
 import { taipeiToday } from '@/lib/dates';
 import { dataHealth } from '@/lib/models/data-health';
@@ -62,7 +64,7 @@ async function Late() {
   const { supabase } = await requireSession();
   const [jobs, sectors] = await Promise.all([orDataError(loadJobRuns(supabase)), orDataError(loadSectorSettings(supabase))]);
   const health = jobs instanceof DataError ? undefined : dataHealth(jobs.runs, jobs.threshold, taipeiToday());
-  const greenUp = sectors !== undefined && !(sectors instanceof DataError) && sectors.colour === 'green_up';
+  const greenUp = colourDirection(sectors instanceof DataError ? undefined : sectors) === 'greenUp';
   return (
     <>
       {/* A mark the style sheet reads (`body:has(#green-up)`): no text for the browser and React to disagree on. */}
@@ -135,7 +137,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <VersionWatch version={siteVersion()} />
         {!signedIn && <ShellSignedOut />}
         <footer className="site-footer">
-          <Bi en="This app supports Hugo's own decisions; it is not financial advice." zh="本 App 用於輔助 Hugo 自己的決策，不構成投資建議。" />
+          <Bi {...SITE_FOOTER} />
         </footer>
       </body>
     </html>

@@ -140,8 +140,13 @@ public struct RiskCard: Decodable, Equatable, Sendable {
     public let a11y: String
     public let notice: Notice?
     public let toggle: Toggle
+    public struct Info: Decodable, Equatable, Sendable {
+        public let text: String
+        public let a11y: String
+        public let mark: String
+    }
     public let horizons: [VarHorizon]
-    public let info: Say?
+    public let info: Info?
     public let details: RiskDetails
 }
 
@@ -205,7 +210,8 @@ public struct DonutSlice: Decodable, Equatable, Sendable {
     public let label: String
     public let a11y: String
     public let key: String
-    public let line: String
+    /// The chart palette's name for its colour (`chart4`).
+    public let color: String
     public let share: String
     public let ring: String
     public let weight: Double
@@ -257,8 +263,14 @@ public struct WindfallCard: Decodable, Equatable, Sendable {
     public let link: ScreenLink
     public let empty: String?
     public let meter: Meter?
+    public struct Plan: Decodable, Equatable, Sendable {
+        public let text: String
+        public let a11y: String
+        /// The page draws it muted where there is no plan.
+        public let muted: Bool
+    }
     public let facts: [Fact]
-    public let plan: ScreenSection<Say>
+    public let plan: ScreenSection<Plan>
 }
 
 public struct PlanCard: Decodable, Equatable, Sendable {
@@ -284,6 +296,8 @@ public struct UpdateCard: Decodable, Equatable, Sendable {
 }
 
 public struct DashboardBody: Decodable, Equatable, Sendable {
+    /// The colour convention for price moves: `redUp` or `greenUp`.
+    public let direction: String
     public struct Updates: Decodable, Equatable, Sendable {
         public let monteCarlo: UpdateCard?
         public let attribution: UpdateCard?

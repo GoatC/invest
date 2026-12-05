@@ -81,6 +81,25 @@ enum Tokens {
   static let tooltipPadX: CGFloat = 10
   static let tooltipPadY: CGFloat = 8
   static let tooltipTextPt: CGFloat = 13
+  // The slice card's shadow (app/globals.css .slice-card, its last box-shadow layer).
+  static let sliceCardShadowY: CGFloat = 8
+  static let sliceCardShadowBlur: CGFloat = 24
+  static let sliceCardShadowColor = LVColor(light: 0x1F2A3A, lightAlpha: 0.12, dark: 0x1F2A3A, darkAlpha: 0.12)
+
+  /// A chart palette entry by its name (`chart1` … `chart8`), as a screen model names a colour.
+  static func chartColor(_ name: String) -> LVColor {
+    switch name {
+    case "chart1": return chart1
+    case "chart2": return chart2
+    case "chart3": return chart3
+    case "chart4": return chart4
+    case "chart5": return chart5
+    case "chart6": return chart6
+    case "chart7": return chart7
+    case "chart8": return chart8
+    default: return chart1
+    }
+  }
 
   /// A class's line colour and the ink on it (html[data-shell] [data-line]); any other key gets the default.
   static func line(_ key: String) -> LVLine {

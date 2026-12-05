@@ -10,7 +10,9 @@
  */
 import { MAIN, matches } from '@/components/nav-pages';
 import { ALERT_ICON } from '@/lib/alerts';
-import { DataError } from '@/lib/data/core';
+import { DataError, orDataError } from '@/lib/data/core';
+import { loadSectorSettings } from '@/lib/data/sectors';
+import { colourDirection } from '@/lib/models/sectors';
 import {
   attributionLine,
   dataProblemText,
@@ -32,8 +34,8 @@ import {
   windfallMeter,
   windfallSplit,
 } from '@/lib/dashboard-text';
-import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, DONUT_COLUMNS, holdingShare, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceHead, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
-import { bi, LABELS, LENS, PLAN_SERIES, zh, type Bilingual } from '@/lib/i18n';
+import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, sliceColourName, DONUT_COLUMNS, holdingShare, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceHead, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
+import { bi, INFO_MARK, LABELS, LENS, PLAN_SERIES, zh, type Bilingual } from '@/lib/i18n';
 import { percent, twd } from '@/lib/format';
 import { LENSES, type Lens } from '@/lib/models/allocation';
 import type { Glow } from '@/lib/models/glow';
@@ -41,6 +43,7 @@ import type { RiskReport, VarPoint } from '@/lib/models/risk';
 import { LIGHT_ICON } from '@/lib/red-flag-text';
 import {
   BEYOND,
+  DETAILS_JOIN,
   binRange,
   binTip,
   blocker,
@@ -162,6 +165,7 @@ export interface RiskDetails {
   summary: string;
   a11y: string;
   /** The summary's second part ("52 週中 3 週超過風險值"); null until a VaR is worked out. */
+  /** The share beyond the VaR as the summary's second part, with the page's join before it (" · 156 週中 4 週超過風險值"). */
   beyond: string | null;
   /** Where the VaR sits among the past weeks; null until a VaR is worked out. */
   distribution: {
@@ -194,7 +198,8 @@ export interface RiskCard {
   /** The row of horizon buttons' VoiceOver name. */
   toggle: { a11y: string };
   horizons: VarHorizon[];
-  info: InfoModel | null;
+  /** The card's ⓘ: its text, and the mark on its button (the page's markup). */
+  info: (InfoModel & { mark: string }) | null;
   /** The fold under the card, as the page's RiskDetails draws it. */
   details: RiskDetails;
 }
@@ -228,8 +233,8 @@ export interface WeekCard {
 
 export interface DonutSlice extends Named {
   key: string;
-  /** Its colour is the class's chart line, by key. */
-  line: string;
+  /** Its colour: the chart palette's slot for its key, by the name Tokens.swift gives it (`chart4`; the page's SLICE_SLOT). */
+  color: string;
   share: string;
   /** The share as the ring's label says it on a phone: no decimals. */
   ring: string;
@@ -277,7 +282,8 @@ export interface WindfallCard {
   empty: string | null;
   meter: { fraction: number; a11y: string } | null;
   facts: FactModel[];
-  plan: Section<{ text: string; a11y: string }>;
+  /** The plan in one line; `muted` where there is none (the page's `p.muted.small` against its plain `p.small`). */
+  plan: Section<{ text: string; a11y: string; muted: boolean }>;
 }
 
 export interface PlanCard {
@@ -298,6 +304,8 @@ export interface UpdateCard {
 }
 
 export interface DashboardBody {
+  /** The colour convention for price moves (config sectors, as the layout marks the page): the poster's capsule and glow follow it. */
+  direction: 'redUp' | 'greenUp';
   poster: Poster;
   /** Null while no rule is on the board. */
   rules: RulesCard | null;
@@ -383,7 +391,7 @@ function riskDetails(report: RiskReport | undefined, line: readonly VarPoint[]):
   return {
     summary: zh(DETAILS_SUMMARY),
     a11y: bi(DETAILS_SUMMARY),
-    beyond: beyond && zh(beyond),
+    beyond: beyond && DETAILS_JOIN + zh(beyond),
     distribution:
       ready && figures && ticks
         ? {
@@ -451,7 +459,7 @@ function riskDetails(report: RiskReport | undefined, line: readonly VarPoint[]):
             ),
           }
         : null,
-    formula: formula ? { label: zh(formula.label), a11y: bi(formula.label), lines: formula.lines.map((text) => say(text)) } : null,
+    formula: formula ? { label: `${INFO_MARK} ${zh(formula.label)}`, a11y: bi(formula.label), lines: formula.lines.map((text) => say(text)) } : null,
     weekly: weekly
       ? fold(
           weekly.summary,
@@ -497,6 +505,7 @@ function risk(view: DashboardView): Section<RiskCard> {
     toggle: { a11y: HORIZON_GROUP_NAME },
     horizons,
     info: notes && {
+      mark: INFO_MARK,
       text: [zh(notes.window), notes.unpriced && zh(notes.unpriced)].filter(Boolean).join(' '),
       a11y: [bi(notes.window), notes.unpriced && bi(notes.unpriced)].filter(Boolean).join(' '),
     },
@@ -566,7 +575,7 @@ function donut(view: DashboardView): DonutCard {
                   slices: slices.map((slice): DonutSlice => ({
                     ...named(sliceLabel(slice.key)),
                     key: slice.key,
-                    line: slice.key,
+                    color: sliceColourName(slice.key),
                     share: percent(slice.weight),
                     ring: percent(slice.weight, 0),
                     weight: slice.weight,
@@ -601,7 +610,7 @@ function windfall(view: DashboardView): WindfallCard {
     empty: split.total <= 0 ? zh(TEXT.windfallNone) : null,
     meter: split.total > 0 ? windfallMeter(split) : null,
     facts: split.total > 0 ? windfallFacts(split).map(fact) : [],
-    plan: plan instanceof DataError ? unavailable(unavailableText(TEXT.what.windfallPlan, plan)) : say(plan ? planStatus(plan, view.today) : TEXT.noTranchePlan),
+    plan: plan instanceof DataError ? unavailable(unavailableText(TEXT.what.windfallPlan, plan)) : { ...say(plan ? planStatus(plan, view.today) : TEXT.noTranchePlan), muted: !plan },
   };
 }
 
@@ -629,9 +638,10 @@ function update(line: { title: Bilingual; text: Bilingual; link: Bilingual } | n
   return line && { title: zh(line.title), text: zh(line.text), a11y: `${bi(line.title, true)} ${bi(line.text)}`, link: link(line.link, href) };
 }
 
-export function buildDashboard(view: DashboardView): DashboardBody {
+export function buildDashboard(view: DashboardView, direction: DashboardBody['direction']): DashboardBody {
   const { simulation, attribution, today } = view;
   return {
+    direction,
     poster: poster(view),
     rules: rules(view),
     risk: risk(view),
@@ -651,13 +661,13 @@ export const dashboardScreen: NativeScreenDef = {
   id: 'dashboard',
   pattern: '/',
   async build(ctx) {
-    const view = await loadDashboardView(ctx.supabase, ctx.today);
+    const [view, sectors] = await Promise.all([loadDashboardView(ctx.supabase, ctx.today), orDataError(loadSectorSettings(ctx.supabase))]);
     if (view instanceof DataError) {
       const { text, hint } = dataProblemText(view.table, view.detail);
       const body: DashboardProblemBody = { problem: { ...say(text), hint: say(hint) } };
       // The page draws no poster then, so no glass buttons either (the sub-tabs stay).
       return { top: { ...dashboardTop(), actions: [] }, body };
     }
-    return { top: dashboardTop(), body: buildDashboard(view) };
+    return { top: dashboardTop(), body: buildDashboard(view, colourDirection(sectors instanceof DataError ? undefined : sectors)) };
   },
 };

@@ -127,8 +127,10 @@ export function showNative(element: HTMLElement, spec: NativeSpec): () => void {
   element.dataset.nativeChart = key;
   watch();
   const box = boxOf(element);
-  live.set(key, { element, spec, box });
-  say(shell, { op: 'set', id: key, box, spec });
+  const tag = element.dataset.nativeTag;
+  const sent = tag ? { ...spec, tag } : spec;
+  live.set(key, { element, spec: sent, box });
+  say(shell, { op: 'set', id: key, box, spec: sent });
   if (!sizes.has(key)) {
     const resize = new ResizeObserver(soon);
     resize.observe(element);

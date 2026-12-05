@@ -31,16 +31,19 @@ struct RiskSection: View {
 
 private struct RiskCardView: View {
     let card: RiskCard
-    @State private var selected = 0
+    /// A tab just pressed, until the page's chart says it shows that horizon (`tag`): the choice itself is the page's, never kept here.
+    @State private var tapped: Int?
     @EnvironmentObject private var context: NativeContext
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
 
     var body: some View {
-        Card(title: card.title, info: card.info, a11y: card.a11y) {
+        Card(title: card.title, info: card.info.map { ($0.text, $0.a11y, $0.mark) }, a11y: card.a11y) {
             if let notice = card.notice { self.notice(notice) }
             if !card.horizons.isEmpty { figure }
             RiskDetailsView(details: card.details).padding(.top, card.info == nil ? 0 : rem * 0.9)
         }
+        .onChange(of: pageTag) { _, _ in tapped = nil }
+        .onChange(of: card) { _, _ in tapped = nil }
     }
 
     @ViewBuilder private func notice(_ notice: RiskCard.Notice) -> some View {
@@ -57,12 +60,21 @@ private struct RiskCardView: View {
         }
     }
 
+    /// The horizon the page is showing: the tag on the chart it handed over, else the first (the page's own start).
+    private var selected: Int {
+        if let tapped { return min(tapped, card.horizons.count - 1) }
+        guard let tag = context.charts[card.horizons.first?.chart?.chart ?? ""]?.tag else { return 0 }
+        return card.horizons.firstIndex { $0.key == tag } ?? 0
+    }
+
+    private var pageTag: String? { context.charts[card.horizons.first?.chart?.chart ?? ""]?.tag }
+
     private var horizon: VarHorizon { card.horizons[min(selected, card.horizons.count - 1)] }
 
     private var figure: some View {
         VStack(alignment: .leading, spacing: rem * 0.9) {
             TabRow(tabs: card.horizons.map(\.tab), selected: selected, a11y: card.toggle.a11y) { index in
-                selected = index
+                tapped = index
                 context.press("var:" + card.horizons[index].key)
             }
             stat
@@ -122,8 +134,9 @@ private struct RiskDetailsView: View {
     }
 
     private var summary: some View {
+        // `beyond` comes with its join (" · "), as the page prints it.
         let accent: Text = Text(details.summary).foregroundStyle(Tokens.accent.color)
-        let beyond: Text = Text(" · " + (details.beyond ?? "")).foregroundStyle(Tokens.muted.color)
+        let beyond: Text = Text(details.beyond ?? "").foregroundStyle(Tokens.muted.color)
         return (details.beyond == nil ? accent : accent + beyond).lv(rem, weight: .semibold)
     }
 
@@ -167,7 +180,7 @@ private struct InfoFold<Content: View>: View {
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
 
     var body: some View {
-        FoldView(openGap: 0.5, a11y: a11y, label: { Text("ⓘ " + summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
+        FoldView(openGap: 0.5, a11y: a11y, label: { Text(summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
     }
 }
 

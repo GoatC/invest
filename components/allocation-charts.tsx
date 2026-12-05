@@ -13,7 +13,7 @@ import type { PieSeriesOption } from 'echarts/charts';
 import { useEffect, useRef, useState } from 'react';
 
 import { percent, twd } from '@/lib/format';
-import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, DONUT_COLUMNS, holdingShare, sliceHead, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
+import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, DONUT_COLUMNS, holdingShare, sliceHead, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, SLICE_SLOT, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
 import { LENS, type Bilingual } from '@/lib/i18n';
 import { LENSES, type Lens, type Slice } from '@/lib/models/allocation';
 
@@ -24,27 +24,11 @@ import { chartText, dataIndex, mount, NARROW, tooltip, tooltipStyle, type Chart,
 // N6: allocation donut, three lenses
 // ---------------------------------------------------------------------------
 
-/** Each slice's colour slot (0-based), fixed whatever else is held; see the note at the top. */
-const SLOT: Record<string, number> = {
-  equity_etf: 3,
-  bond_etf: 0,
-  gold: 4,
-  cash_mmf: 5,
-  stock: 6,
-  theme_etf: 2,
-  US: 0,
-  UK: 3,
-  TW: 4,
-  unlisted: 5,
-  core: 0,
-  satellite: 1,
-};
-
-const sliceColor = (key: string) => `var(--chart-${(SLOT[key] ?? 0) + 1})`;
+const sliceColor = (key: string) => `var(--chart-${(SLICE_SLOT[key] ?? 0) + 1})`;
 
 function donutOption(slices: readonly Slice[], colors: Colors, width: number, withTarget: boolean): Option {
   const narrow = width < NARROW;
-  const color = (key: string) => colors.slots[SLOT[key] ?? 0] ?? colors.slots[0];
+  const color = (key: string) => colors.slots[SLICE_SLOT[key] ?? 0] ?? colors.slots[0];
   // On a phone the ring is smaller, so the labels around it stay inside the chart.
   const actual: PieSeriesOption = {
     type: 'pie',

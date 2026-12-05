@@ -39,6 +39,8 @@ struct NativeChartSpec {
     let lineWidth: CGFloat
     /// Draws itself left to right as it appears: the poster's opening sequence (docs/design-handoff/04-motion.md).
     let reveal: Bool
+    /// What the page says the chart shows where its place has several (the VaR card's horizon key).
+    let tag: String?
 
     init?(_ body: Any?) {
         guard let fields = body as? [String: Any], (fields["v"] as? Int) == 1,
@@ -80,6 +82,7 @@ struct NativeChartSpec {
         area = fields["area"] as? Bool ?? false
         lineWidth = CGFloat(fields["lineWidth"] as? Double ?? 2)
         reveal = fields["reveal"] as? Bool ?? false
+        tag = fields["tag"] as? String
     }
 
     /// Half the gap between neighbouring xs: a bar's half width.
