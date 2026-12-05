@@ -6,6 +6,8 @@
 #   ios/tests/fidelity.sh measure <path> <id>   the web page: screenshots and a spec dump
 #   ios/tests/fidelity.sh compare <path> <id>   the native screen the same way, diffs and report.md
 #   ios/tests/fidelity.sh record  <path> <id>   a cold launch of each, recorded, cut into frames and pairs
+#   FOLDS='<css selector>' ios/tests/fidelity.sh measure <path> <id>
+#                                               the same with the <details> the selector matches open, into out/<id>/web-open/
 #
 # Everything lands in ios/tests/fidelity/out/<id>/ (git-ignored: it holds real figures).
 # Each screenshot and dump is taken after the app says the screen is still (ShellViewController.runLookScript).
@@ -19,6 +21,13 @@ BUILD="ios/build/fidelity"
 COMBOS="light:large dark:large light:ax5"
 size_name() { if [ "$1" = ax5 ]; then echo accessibility-extra-extra-extra-large; else echo large; fi; }
 die() { echo "fidelity: $*" >&2; exit 1; }
+# FOLDS: a measure with folds open (the look script's `details` step, after a first still-wait): its two extra
+# steps shift every later step by LEAD, and it lands in web-open/, so the closed-fold measure stays the baseline.
+WEB=web; FOLD_STEPS=""; LEAD=0
+if [ -n "${FOLDS:-}" ]; then
+  [ "$MODE" = measure ] || die "FOLDS goes with measure only"
+  WEB=web-open; FOLD_STEPS="still; details $FOLDS; "; LEAD=2
+fi
 
 # --- The simulator: found by name, created only when it is not there. ---
 UDID="$(xcrun simctl list devices -j | python3 -c 'import json,sys; d=[x["udid"] for r in json.load(sys.stdin)["devices"].values() for x in r if x["name"]=="fidelity"]; print(d[0] if d else "")')"
@@ -62,7 +71,7 @@ run() {
     n=0
     while [ ! -f "$LOOK/ready-$i" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
     [ -f "$LOOK/ready-$i" ] || die "step $i never settled (the app is stuck or the server is down)"
-    if [ "$i" -ge 2 ] && [ $((i % 2)) -eq 0 ] && [ "$i" -le $((2 * $4)) ]; then xcrun simctl io "$UDID" screenshot --type=png "$3-$(((i - 2) / 2)).png" >/dev/null 2>&1; fi
+    if [ "$((i - LEAD))" -ge 2 ] && [ $(((i - LEAD) % 2)) -eq 0 ] && [ "$((i - LEAD))" -le $((2 * $4)) ]; then xcrun simctl io "$UDID" screenshot --type=png "$3-$(((i - LEAD - 2) / 2)).png" >/dev/null 2>&1; fi
     touch "$LOOK/shot-$i"
     i=$((i + 1))
   done
@@ -73,9 +82,9 @@ if [ "$PAGE" = "/" ]; then OPEN="wait 1"; else OPEN="open $PAGE"; fi
 
 # probe: the page's dump alone, to learn its height and to refuse a page that is not the one asked for.
 probe() {
-  run web "$OPEN; still; dump" "" 0
-  [ -f "$LOOK/dump-3.json" ] || die "no dump: the page never settled"
-  python3 - "$LOOK/dump-3.json" "$PAGE" <<'PY'
+  run web "$OPEN; ${FOLD_STEPS}still; dump" "" 0
+  [ -f "$LOOK/dump-$((3 + LEAD)).json" ] || die "no dump: the page never settled"
+  python3 - "$LOOK/dump-$((3 + LEAD)).json" "$PAGE" <<'PY'
 import json, sys
 path = json.load(open(sys.argv[1]))["path"]
 if path.startswith("/login"):
@@ -103,15 +112,15 @@ shoot() {
   xcrun simctl ui "$UDID" appearance "$theme"
   xcrun simctl ui "$UDID" content_size "$(size_name "$size")"
   if [ "$side" = web ]; then
-    arg=web
+    arg=web; dest="$OUT/$WEB"; mkdir -p "$dest"
     probe
-    cp "$LOOK/dump-3.json" "$dest/dump-$theme-$size.json"
+    cp "$LOOK/dump-$((3 + LEAD)).json" "$dest/dump-$theme-$size.json"
   else
     arg="$ID"
     [ -f "$OUT/web/dump-$theme-$size.json" ] || die "no web dump for $theme-$size: run measure first"
   fi
-  read -r count height < <(screens "$OUT/web/dump-$theme-$size.json")
-  steps="$OPEN; still"
+  read -r count height < <(screens "$OUT/$WEB/dump-$theme-$size.json")
+  steps="$OPEN; ${FOLD_STEPS}still"
   k=1; while [ "$k" -lt "$count" ]; do steps="$steps; scroll $((k * height)); still"; k=$((k + 1)); done
   steps="$steps; scroll 0; still; dump"
   run "$arg" "$steps" "$dest/$theme-$size" "$count"

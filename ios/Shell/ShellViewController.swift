@@ -784,6 +784,10 @@ extension ShellViewController {
                 if step == "widget" { self?.showWidgetLook() }
                 if parts.count == 2, parts[0] == "js" { self?.web.evaluateJavaScript(parts[1], completionHandler: nil) }
                 if parts.count == 2, parts[0] == "open" { self?.open(path: parts[1]) }
+                // `details <selector>`: opens every <details> the selector matches (fidelity.sh FOLDS), so the dump holds their boxes.
+                if parts.count == 2, parts[0] == "details", let data = try? JSONSerialization.data(withJSONObject: [parts[1]]), let selector = String(data: data, encoding: .utf8) {
+                    self?.web.evaluateJavaScript("document.querySelectorAll(\(selector)[0]).forEach(d => { d.open = true })", completionHandler: nil)
+                }
                 if parts.count == 2, parts[0] == "scroll", let y = Double(parts[1]) { self?.lookScroll(to: y) }
                 if parts.count == 2, parts[0] == "wait", let seconds = Double(parts[1]) { try? await Task.sleep(for: .seconds(seconds)) }
                 if step == "still" { await self?.lookStill() }
