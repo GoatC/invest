@@ -41,6 +41,9 @@ public struct KeyframeTiming: Equatable, Sendable {
         self.curve = curve
     }
 
+    /// The clock of an animation that is armed but not started: a hair before 0, so a zero delay still counts as "before the start".
+    public static let armed = -1e-6
+
     /// The clock at which the animation has run all its iterations (infinite for an animation that repeats for ever).
     public var total: Double { delay + duration * iterations }
 

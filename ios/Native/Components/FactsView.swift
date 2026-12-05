@@ -14,23 +14,33 @@ struct FactsView: View {
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
 
     var body: some View {
-        let columns = facts.count == 1 ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: rem * 0.5, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)]
         LazyVGrid(columns: columns, alignment: .leading, spacing: rem * 0.5) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                VStack(alignment: .leading, spacing: rem * 0.15) {
-                    HStack(spacing: 0) {
-                        if fact.tone != "none", !fact.icon.isEmpty {
-                            Text(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1)
-                        }
-                        Text(fact.label).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
-                    }
-                    Text(fact.value).lv(rem * 1.06, weight: .bold, rounded: true).foregroundStyle(Tokens.text.color)
-                    if let note = fact.note { Text(note).lv(rem * 0.82).foregroundStyle(Tokens.muted.color) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(fact.a11y)
+            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in self.fact(fact) }
+        }
+    }
+
+    private var columns: [GridItem] {
+        if facts.count == 1 { return [GridItem(.flexible())] }
+        return [GridItem(.flexible(), spacing: rem * 0.5, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)]
+    }
+
+    private func fact(_ fact: Fact) -> some View {
+        VStack(alignment: .leading, spacing: rem * 0.15) {
+            label(fact)
+            Text(fact.value).lv(rem * 1.06, weight: .bold, rounded: true).foregroundStyle(Tokens.text.color)
+            if let note = fact.note { Text(note).lv(rem * 0.82).foregroundStyle(Tokens.muted.color) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(fact.a11y)
+    }
+
+    private func label(_ fact: Fact) -> some View {
+        HStack(spacing: 0) {
+            if fact.tone != "none", !fact.icon.isEmpty {
+                Text(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1)
             }
+            Text(fact.label).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
         }
     }
 

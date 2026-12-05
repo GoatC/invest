@@ -25,35 +25,47 @@ struct FoldView<Label: View, Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button {
-                var plain = Transaction(); plain.disablesAnimations = !chevron
-                withTransaction(plain) { isOpen.toggle() }
-            } label: {
-                HStack(spacing: chevron ? rem * 0.75 : 0) {
-                    if !chevron {
-                        Image(systemName: "arrowtriangle.right.fill").font(.system(size: rem * 0.5)).foregroundStyle(Tokens.accent.color)
-                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: rem)
-                    }
-                    label
-                    if chevron {
-                        Spacer(minLength: 0)
-                        Rectangle().fill(.clear).frame(width: rem * 0.5, height: rem * 0.5)
-                            .overlay(alignment: .trailing) { Rectangle().fill(Tokens.muted.color).frame(width: 2) }
-                            .overlay(alignment: .bottom) { Rectangle().fill(Tokens.muted.color).frame(height: 2) }
-                            .rotationEffect(.degrees(isOpen ? -135 : 45))
-                            .animation(Motion.ruleFoldSummaryAfterTransform.animation(reduceMotion: reduceMotion), value: isOpen)
-                    }
-                }
-                .padding(.vertical, chevron ? 0 : rem * 0.65)
-                .padding(.horizontal, chevron ? rem * 0.25 : 0)
-                .frame(maxWidth: .infinity, minHeight: Tokens.tapMin, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(a11y)
-            .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
-            if isOpen { content.padding(.top, rem * openGap) }
+            Button(action: toggle) { summary }
+                .buttonStyle(.plain)
+                .accessibilityLabel(a11y)
+                .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
+            if isOpen { VStack(alignment: .leading, spacing: 0) { content }.padding(.top, rem * openGap) }
         }
+    }
+
+    private func toggle() {
+        var plain = Transaction(); plain.disablesAnimations = !chevron
+        withTransaction(plain) { isOpen.toggle() }
+    }
+
+    private var summary: some View {
+        HStack(spacing: chevron ? rem * 0.75 : 0) {
+            if !chevron { marker }
+            label
+            if chevron {
+                Spacer(minLength: 0)
+                turningChevron
+            }
+        }
+        .padding(.vertical, chevron ? 0 : rem * 0.65)
+        .padding(.horizontal, chevron ? rem * 0.25 : 0)
+        .frame(maxWidth: .infinity, minHeight: Tokens.tapMin, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private var marker: some View {
+        Image(systemName: "arrowtriangle.right.fill").font(.system(size: rem * 0.5)).foregroundStyle(Tokens.accent.color)
+            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: rem)
+    }
+
+    private var turningChevron: some View {
+        let edge: Color = Tokens.muted.color
+        let turn = Motion.ruleFoldSummaryAfterTransform.animation(reduceMotion: reduceMotion)
+        return Rectangle().fill(.clear).frame(width: rem * 0.5, height: rem * 0.5)
+            .overlay(alignment: .trailing) { Rectangle().fill(edge).frame(width: 2) }
+            .overlay(alignment: .bottom) { Rectangle().fill(edge).frame(height: 2) }
+            .rotationEffect(.degrees(isOpen ? -135 : 45))
+            .animation(turn, value: isOpen)
     }
 }
 

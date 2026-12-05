@@ -17,6 +17,10 @@ export const GRID_DASH: [number, number] = [3, 4];
 /** Swift Charts' line: 2pt, thinner left as it is. */
 export const LINE_WIDTH = 2;
 
+/** The read-out a touch shows in the shell (components/echarts.tsx `tooltipStyle`): rounder, lifted by a soft shadow, no border. */
+export const TOOLTIP = { radius: 12, shadowY: 6, shadowBlur: 20, shadowAlpha: 0.14, padX: 10, padY: 8, textPt: 13 };
+export const SHELL_TOOLTIP_CSS = `box-shadow: 0 ${TOOLTIP.shadowY}px ${TOOLTIP.shadowBlur}px rgba(0, 0, 0, ${TOOLTIP.shadowAlpha}); border-radius: ${TOOLTIP.radius}px;`;
+
 type Obj = Record<string, unknown>;
 
 /** The theme colours the restyle needs (components/echarts.tsx `Colors`). */

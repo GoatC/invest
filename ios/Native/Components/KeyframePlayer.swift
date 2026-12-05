@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// Three states:
 /// - `enabled` false: the animation does not apply at all; the view shows its `resting` values (an intro that is not due today).
-/// - `enabled`, `playing` false: waiting to start; the first frame shows when the fill is `backwards` or `both`, else the resting values.
+/// - `enabled`, `playing` false: armed, waiting to start; the first frame shows when the fill is `backwards` or `both`, else the resting values.
 /// - `playing` true: runs the delay and the iterations, then keeps the last frame for a `forwards` or `both` fill, else rests.
 /// Reduce Motion turns `reduced: .off` into the first state and `reduced: .timing` into its (shorter) timing.
 ///
@@ -42,7 +42,7 @@ private struct KeyframePlayer: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
     @State private var size = CGSize.zero
-    @State private var clock = 0.0
+    @State private var clock = KeyframeTiming.armed
 
     private var timing: KeyframeTiming? {
         var duration = animation.duration, delay = animation.delay
@@ -58,16 +58,20 @@ private struct KeyframePlayer: ViewModifier {
         content
             .background { GeometryReader { box in Color.clear.onChange(of: box.size, initial: true) { size = $1 } } }
             .modifier(Frames(clock: clock, timing: enabled ? timing : nil, frames: animation.frames, resting: resting, fontSize: Double(fontSize ?? rem), size: size))
-            .onChange(of: playing, initial: true) { _, on in
-                guard let timing, enabled else { return }
-                if on {
-                    let run = timing.total.isFinite ? Animation.linear(duration: timing.total) : Animation.linear(duration: timing.delay + timing.duration).repeatForever(autoreverses: false)
-                    withAnimation(run) { clock = timing.total.isFinite ? timing.total : timing.delay + timing.duration }
-                } else {
-                    var plain = Transaction(); plain.disablesAnimations = true
-                    withTransaction(plain) { clock = 0 }
-                }
-            }
+            .onChange(of: [playing, enabled], initial: true) { _, _ in start() }
+    }
+
+    /// Runs when `playing` or `enabled` changes (and once at the start): armed at `KeyframeTiming.armed`, then to the end of the run.
+    private func start() {
+        guard let timing, enabled else { return }
+        if playing {
+            let end = timing.total.isFinite ? timing.total : timing.delay + timing.duration
+            let run = Animation.linear(duration: end)
+            withAnimation(timing.total.isFinite ? run : run.repeatForever(autoreverses: false)) { clock = end }
+        } else {
+            var plain = Transaction(); plain.disablesAnimations = true
+            withTransaction(plain) { clock = KeyframeTiming.armed }
+        }
     }
 }
 

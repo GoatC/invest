@@ -74,6 +74,13 @@ enum Tokens {
   static let chartGridDash: [CGFloat] = [3, 4]
   static let chartCutoffWidth: CGFloat = 2
   static let chartCutoffLabelPt: CGFloat = 12
+  static let tooltipRadius: CGFloat = 12
+  static let tooltipShadowY: CGFloat = 6
+  static let tooltipShadowBlur: CGFloat = 20
+  static let tooltipShadowAlpha: Double = 0.14
+  static let tooltipPadX: CGFloat = 10
+  static let tooltipPadY: CGFloat = 8
+  static let tooltipTextPt: CGFloat = 13
 
   /// A class's line colour and the ink on it (html[data-shell] [data-line]); any other key gets the default.
   static func line(_ key: String) -> LVLine {

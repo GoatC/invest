@@ -9,11 +9,11 @@ extension View {
 
 /// Items in a row that wraps onto the next line (CSS `display: flex; flex-wrap: wrap`) with a column and a row gap: an item takes its
 /// own width, or the line's when it is wider, and goes to the next line when it does not fit after the others.
-/// shortcut: items are centred in their line, where the page aligns baselines; the alert tile's row is within 1.2 pt of it (dump:
-/// icon, title and value centres). Upgrade with `firstTextBaseline` alignment if a row shows the difference.
+/// Items in a line are aligned on `alignment`: `.firstTextBaseline` for the alert tile's `.alert-top` (`align-items: baseline`), `.center` otherwise.
 struct FlowLayout: Layout {
     var column: CGFloat
     var row: CGFloat
+    var alignment: VerticalAlignment = .center
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(width: proposal.width ?? .infinity, subviews: subviews).size
@@ -41,16 +41,19 @@ struct FlowLayout: Layout {
         var spots = [CGPoint](repeating: .zero, count: subviews.count)
         var y: CGFloat = 0, widest: CGFloat = 0
         for line in lines where !line.isEmpty {
-            let height = line.map { sizes[$0].height }.max() ?? 0
+            // The line's top is its highest item's distance above the alignment guide; its bottom the deepest below it.
+            let above = line.map { subviews[$0].dimensions(in: ProposedViewSize(sizes[$0]))[alignment] }
+            let ascent = above.max() ?? 0
+            let descent = line.enumerated().map { sizes[$1].height - above[$0] }.max() ?? 0
             var left: CGFloat = 0
-            for index in line {
+            for (at, index) in line.enumerated() {
                 let trailing = subviews[index][TrailingKey.self] && width.isFinite
-                let at = trailing ? max(left, width - sizes[index].width) : left
-                spots[index] = CGPoint(x: at, y: y + (height - sizes[index].height) / 2)
-                left = at + sizes[index].width + column
+                let x = trailing ? max(left, width - sizes[index].width) : left
+                spots[index] = CGPoint(x: x, y: y + ascent - above[at])
+                left = x + sizes[index].width + column
             }
             widest = max(widest, left - column)
-            y += height + row
+            y += ascent + descent + row
         }
         return (CGSize(width: widest, height: max(0, y - row)), spots, sizes)
     }

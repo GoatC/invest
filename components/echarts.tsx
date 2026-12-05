@@ -9,7 +9,7 @@ import type { BarSeriesOption, CustomSeriesOption, LineSeriesOption, PieSeriesOp
 import type { GridComponentOption, MarkAreaComponentOption, MarkLineComponentOption, TooltipComponentOption } from 'echarts/components';
 import type { ComposeOption, ECharts } from 'echarts/core';
 
-import { swiftCharts } from '@/lib/chart-shell';
+import { SHELL_TOOLTIP_CSS, swiftCharts, TOOLTIP } from '@/lib/chart-shell';
 import { nativeShape, readouts, type NativeShape, type NativeSpec } from '@/lib/native-chart';
 import { axisPercent } from '@/lib/format';
 import { type Bilingual, zh } from '@/lib/i18n';
@@ -276,10 +276,10 @@ export function tooltipStyle(colors: Colors, trigger: 'axis-line' | 'axis-shadow
     backgroundColor: colors.surface,
     borderColor: colors.grid,
     borderWidth: inShell() ? 0 : 1,
-    padding: [8, 10],
-    textStyle: { color: colors.ink, fontFamily: colors.font, fontSize: 13 },
+    padding: [TOOLTIP.padY, TOOLTIP.padX],
+    textStyle: { color: colors.ink, fontFamily: colors.font, fontSize: TOOLTIP.textPt },
     // In the shell the read-out floats as iOS draws one: rounder, lifted by a soft shadow instead of a border.
-    extraCssText: inShell() ? 'box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); border-radius: 12px;' : 'box-shadow: none; border-radius: 8px;',
+    extraCssText: inShell() ? SHELL_TOOLTIP_CSS : 'box-shadow: none; border-radius: 8px;',
   };
 }
 

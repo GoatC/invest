@@ -36,37 +36,7 @@ struct AlertTilesView: View {
     }
 
     @ViewBuilder private func row(_ tile: AlertTile) -> some View {
-        let content = VStack(alignment: .leading, spacing: rem * 0.3) {
-            FlowLayout(column: rem * 0.35, row: rem * 0.35) {
-                Text(tile.icon).lv(rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(tile.tone).color)
-                    .frame(width: rem * 1.4, height: rem * 1.4)
-                    .background(ToneStyle.badge(tile.tone).color, in: Circle())
-                if let code = tile.code {
-                    Text(code).lv(rem * 0.75, weight: .heavy).foregroundStyle(ToneStyle.status(tile.tone).color)
-                        .padding(.horizontal, rem * 0.35)
-                        .overlay(RoundedRectangle(cornerRadius: Tokens.alertCodeRadius).strokeBorder(ToneStyle.status(tile.tone).color, lineWidth: 2))
-                }
-                Text(tile.title).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
-                if let value = tile.value {
-                    Text(value).lv(rem * 1.1, weight: .bold).foregroundStyle(ToneStyle.value(tile.tone).color).flowTrailing()
-                }
-            }
-            if let gauge = tile.gauge { AlertGaugeBar(gauge: gauge) }
-            if !tile.chips.isEmpty {
-                FlowLayout(column: rem * 0.25, row: rem * 0.25) {
-                    ForEach(tile.chips, id: \.label) { chip in
-                        (Text(chip.label) + Text(" ") + Text(chip.value).fontWeight(.bold).foregroundStyle(Tokens.text.color))
-                            .lv(rem * 0.75, lineHeight: 1.35).foregroundStyle(Tokens.muted.color)
-                            .padding(.horizontal, rem * 0.45).padding(.vertical, rem * 0.05)
-                            .background(Tokens.bg.color, in: Capsule())
-                            .accessibilityLabel(chip.a11y)
-                    }
-                }
-            }
-        }
-        .padding(.vertical, rem * 0.75)
-        .padding(.horizontal, inCard ? 0 : rem * 1)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        let content = tileBody(tile)
         if let link = tile.link {
             Button { context.open(link.href) } label: { content.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
@@ -76,6 +46,55 @@ struct AlertTilesView: View {
             content.accessibilityElement(children: .combine).accessibilityLabel(tile.a11y)
         }
     }
+
+    private func tileBody(_ tile: AlertTile) -> some View {
+        VStack(alignment: .leading, spacing: rem * 0.3) {
+            topRow(tile)
+            if let gauge = tile.gauge { AlertGaugeBar(gauge: gauge) }
+            if !tile.chips.isEmpty { chips(tile.chips) }
+        }
+        .padding(.vertical, rem * 0.75)
+        .padding(.horizontal, inCard ? 0 : rem * 1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func topRow(_ tile: AlertTile) -> some View {
+        FlowLayout(column: rem * 0.35, row: rem * 0.35, alignment: .firstTextBaseline) {
+            badge(tile)
+            if let code = tile.code { codeBox(code, tone: tile.tone) }
+            Text(tile.title).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
+            if let value = tile.value {
+                Text(value).lv(rem * 1.1, weight: .bold).foregroundStyle(ToneStyle.value(tile.tone).color).flowTrailing()
+            }
+        }
+    }
+
+    private func badge(_ tile: AlertTile) -> some View {
+        Text(tile.icon).lv(rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(tile.tone).color)
+            .frame(width: rem * 1.4, height: rem * 1.4)
+            .background(ToneStyle.badge(tile.tone).color, in: Circle())
+    }
+
+    private func codeBox(_ code: String, tone: String) -> some View {
+        let status = ToneStyle.status(tone).color
+        let frame = RoundedRectangle(cornerRadius: Tokens.alertCodeRadius).strokeBorder(status, lineWidth: 2)
+        return Text(code).lv(rem * 0.75, weight: .heavy).foregroundStyle(status).padding(.horizontal, rem * 0.35).overlay(frame)
+    }
+
+    private func chips(_ chips: [AlertChip]) -> some View {
+        FlowLayout(column: rem * 0.25, row: rem * 0.25) {
+            ForEach(chips, id: \.label) { chip in self.chip(chip) }
+        }
+    }
+
+    private func chip(_ chip: AlertChip) -> some View {
+        let figure: Text = Text(chip.value).fontWeight(.bold).foregroundStyle(Tokens.text.color)
+        let line: Text = Text(chip.label) + Text(" ") + figure
+        return line.lv(rem * 0.75).foregroundStyle(Tokens.muted.color)
+            .padding(.horizontal, rem * 0.45).padding(.vertical, rem * 0.05)
+            .background(Tokens.bg.color, in: Capsule())
+            .accessibilityLabel(chip.a11y)
+    }
 }
 
 private struct AlertGaugeBar: View {
@@ -84,10 +103,11 @@ private struct AlertGaugeBar: View {
     var body: some View {
         GeometryReader { box in
             let top = max(gauge.value, gauge.limit, gauge.target ?? 0) * 1.15
-            let at = { (value: Double) in top > 0 ? min(1, max(0, value / top)) * box.size.width : 0 }
+            let at = { (value: Double) -> CGFloat in top > 0 ? CGFloat(min(1, max(0, value / top))) * box.size.width : 0 }
+            let fill: Color = (gauge.value > gauge.limit ? Tokens.dangerText : Tokens.okText).color
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: Tokens.alertGaugeRadius).fill(Tokens.border.color)
-                RoundedRectangle(cornerRadius: Tokens.alertGaugeRadius).fill((gauge.value > gauge.limit ? Tokens.dangerText : Tokens.okText).color).frame(width: at(gauge.value))
+                RoundedRectangle(cornerRadius: Tokens.alertGaugeRadius).fill(fill).frame(width: at(gauge.value))
                 if let target = gauge.target { tick(Tokens.okText).offset(x: at(target)) }
                 tick(Tokens.text).offset(x: at(gauge.limit))
             }

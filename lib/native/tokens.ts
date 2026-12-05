@@ -1,4 +1,4 @@
-import { AXIS_LABEL_PT, BAR_EDGE, BAR_RADIUS, GRID_DASH } from '../chart-shell';
+import { AXIS_LABEL_PT, BAR_EDGE, BAR_RADIUS, GRID_DASH, TOOLTIP } from '../chart-shell';
 import { CUTOFF_LABEL_PT, CUTOFF_LINE_WIDTH } from '../risk-text';
 import type { CssSheet } from './css';
 
@@ -195,6 +195,13 @@ export function tokensSwift(tokens: Tokens): string {
     `  static let chartGridDash: [CGFloat] = [${GRID_DASH.join(', ')}]`,
     `  static let chartCutoffWidth: CGFloat = ${CUTOFF_LINE_WIDTH}`,
     `  static let chartCutoffLabelPt: CGFloat = ${CUTOFF_LABEL_PT}`,
+    `  static let tooltipRadius: CGFloat = ${TOOLTIP.radius}`,
+    `  static let tooltipShadowY: CGFloat = ${TOOLTIP.shadowY}`,
+    `  static let tooltipShadowBlur: CGFloat = ${TOOLTIP.shadowBlur}`,
+    `  static let tooltipShadowAlpha: Double = ${TOOLTIP.shadowAlpha}`,
+    `  static let tooltipPadX: CGFloat = ${TOOLTIP.padX}`,
+    `  static let tooltipPadY: CGFloat = ${TOOLTIP.padY}`,
+    `  static let tooltipTextPt: CGFloat = ${TOOLTIP.textPt}`,
     '',
     '  /// A class\'s line colour and the ink on it (html[data-shell] [data-line]); any other key gets the default.',
     '  static func line(_ key: String) -> LVLine {',

@@ -18,7 +18,7 @@ import SwiftUI
 /// | axis labels | `Tokens.chartLabelPt` `--muted`, a label that would overlap its neighbour is dropped (`hideOverlap`: `.greedy`) |
 /// | grid lines | 1 pt `--border`, dashed `Tokens.chartGridDash` (`restyleAxis`) |
 ///
-/// A touch on a bin shows its tip, the model's strings (the page's tooltip, `binTip`).
+/// A touch on a bin shows its tip, the model's strings, as the shell's tooltip does (`tooltipStyle`: Tokens.tooltip*).
 struct HistogramView: View {
     let histogram: Histogram
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
@@ -75,16 +75,22 @@ struct HistogramView: View {
         picked.flatMap { at in histogram.bins.first { $0.from <= at && at < $0.to } }
     }
 
+    private func barColor(_ bin: Histogram.Bin) -> Color { (bin.beyond ? Tokens.chart1 : Tokens.chartContext).color }
+
+    private func barOpacity(_ bin: Histogram.Bin) -> Double { tipped == bin ? 0.8 : 1 }
+
     @ChartContentBuilder private var marks: some ChartContent {
         ForEach(Array(histogram.bins.enumerated()), id: \.offset) { _, bin in
             BarMark(x: .value("bin", bin.from..<bin.to), y: .value("count", bin.count))
-                .foregroundStyle(bin.beyond ? Tokens.chart1.color : Tokens.chartContext.color)
+                .foregroundStyle(barColor(bin))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: Tokens.chartBarRadius, topTrailingRadius: Tokens.chartBarRadius))
-                .opacity(tipped.map { $0 == bin ? 0.8 : 1 } ?? 1)
+                .opacity(barOpacity(bin))
         }
-        ForEach(Array(histogram.bins.dropFirst().enumerated()), id: \.offset) { _, bin in
-            // The surface-coloured edge between neighbouring bars.
-            RuleMark(x: .value("edge", bin.from)).foregroundStyle(Tokens.surface.color).lineStyle(StrokeStyle(lineWidth: Tokens.chartBarEdge))
+        // The surface-coloured edge between neighbouring bars, as high as the lower of the two (the page's border only edges the bars).
+        ForEach(Array(zip(histogram.bins, histogram.bins.dropFirst()).enumerated()), id: \.offset) { _, pair in
+            RuleMark(x: .value("edge", pair.1.from), yStart: .value("zero", 0.0), yEnd: .value("count", Double(min(pair.0.count, pair.1.count))))
+                .foregroundStyle(Tokens.surface.color)
+                .lineStyle(StrokeStyle(lineWidth: Tokens.chartBarEdge))
         }
         RuleMark(x: .value("cutoff", -histogram.cutoff))
             .foregroundStyle(Tokens.text.color)
@@ -94,19 +100,27 @@ struct HistogramView: View {
             }
         if let bin = tipped {
             RuleMark(x: .value("tip", (bin.from + bin.to) / 2)).foregroundStyle(.clear)
-                .annotation(position: .top, spacing: 4, overflowResolution: AnnotationOverflowResolution(x: .fit(to: .chart), y: .disabled)) { tip(bin.tip) }
+                .annotation(position: .top, spacing: 4, overflowResolution: AnnotationOverflowResolution(x: .fit(to: .chart), y: .disabled)) { tip(bin) }
         }
     }
 
-    private func tip(_ tip: Histogram.Tip) -> some View {
-        VStack(alignment: .leading, spacing: rem * 0.15) {
-            Text(tip.title).lv(rem * 0.8).foregroundStyle(Tokens.muted.color)
-            (Text(tip.value).fontWeight(.bold) + Text(" ") + Text(tip.label)).lv(rem * 0.85).foregroundStyle(Tokens.text.color)
+    /// The shell's read-out (`tooltipStyle`): radius 12, a soft shadow, no border, padding 8 / 10, 13 pt text; the title 0.8rem muted, then
+    /// the bar's colour key, the figure (at least 4.2 em, right-aligned) and its label in `--muted` (`.chart-tip`).
+    private func tip(_ bin: Histogram.Bin) -> some View {
+        let text = Tokens.tooltipTextPt
+        let box = RoundedRectangle(cornerRadius: Tokens.tooltipRadius, style: .continuous)
+        return VStack(alignment: .leading, spacing: rem * 0.15) {
+            Text(bin.tip.title).lv(rem * 0.8).foregroundStyle(Tokens.muted.color)
+            HStack(spacing: rem * 0.45) {
+                RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(barColor(bin)).frame(width: 10, height: 10)
+                Text(bin.tip.value).lv(text, weight: .bold).foregroundStyle(Tokens.text.color).frame(minWidth: text * 4.2, alignment: .trailing)
+                Text(bin.tip.label).lv(text).foregroundStyle(Tokens.muted.color)
+            }
         }
-        .padding(rem * 0.5)
-        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
-        .overlay(RoundedRectangle(cornerRadius: Tokens.bannerRadius).strokeBorder(Tokens.border.color))
-        .accessibilityLabel(tip.a11y)
+        .padding(.horizontal, Tokens.tooltipPadX).padding(.vertical, Tokens.tooltipPadY)
+        .background(Tokens.surface.color, in: box)
+        .shadow(color: .black.opacity(Tokens.tooltipShadowAlpha), radius: Tokens.tooltipShadowBlur / 2, y: Tokens.tooltipShadowY)
+        .accessibilityLabel(bin.tip.a11y)
     }
 
     @AxisContentBuilder private func xAxis(_ values: [Double]) -> some AxisContent {

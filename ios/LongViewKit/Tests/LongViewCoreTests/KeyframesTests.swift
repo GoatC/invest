@@ -69,6 +69,17 @@ final class KeyframesTests: XCTestCase {
         XCTAssertNil(backwards.progress(at: 3))
     }
 
+    /// Armed, not started: a zero delay with no backwards fill rests (not frame 0); with one it shows the first frame.
+    func testAnArmedAnimationShowsItsFirstFrameOnlyWithABackwardsFill() {
+        for fill in [KeyframeFill.none, .forwards] {
+            XCTAssertNil(KeyframeTiming(duration: 1, delay: 0, iterations: 1, fill: fill, curve: .linear).progress(at: KeyframeTiming.armed), "\(fill)")
+        }
+        for fill in [KeyframeFill.backwards, .both] {
+            XCTAssertEqual(KeyframeTiming(duration: 1, delay: 0, iterations: 1, fill: fill, curve: .linear).progress(at: KeyframeTiming.armed), 0, "\(fill)")
+        }
+        XCTAssertEqual(KeyframeTiming(duration: 1, delay: 0, iterations: 1, fill: .none, curve: .linear).progress(at: 0), 0, "started at once")
+    }
+
     func testIterationsRepeatTheKeyframes() {
         let twice = KeyframeTiming(duration: 1, delay: 0, iterations: 2, fill: .forwards, curve: .linear)
         XCTAssertEqual(twice.progress(at: 1.25) ?? -1, 0.25, accuracy: 1e-9)

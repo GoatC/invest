@@ -33,27 +33,36 @@ struct ScreenTableView: View {
     private func plain(_ rows: [LongViewCore.TableRow]) -> some View {
         Grid(alignment: .topLeading, horizontalSpacing: rem * 0.7, verticalSpacing: 0) {
             GridRow {
-                ForEach(Array(table.columns.enumerated()), id: \.offset) { index, column in
-                    Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
-                        .accessibilityLabel(column.a11y)
-                        .frame(maxWidth: index == 0 ? .infinity : nil, alignment: column.end ? .trailing : .leading)
-                        .gridColumnAlignment(column.end ? .trailing : .leading)
-                }
+                ForEach(Array(table.columns.enumerated()), id: \.offset) { index, column in headCell(column, index) }
             }
             .padding(.vertical, rem * 0.45)
             line
             ForEach(Array(rows.enumerated()), id: \.element.key) { rowIndex, row in
                 GridRow {
-                    ForEach(Array(row.cells.enumerated()), id: \.offset) { index, cell in
-                        text(cell, weight: .regular)
-                            .frame(maxWidth: index == 0 ? .infinity : nil, alignment: cell.end ? .trailing : .leading)
-                            .fixedSize(horizontal: cell.nowrap, vertical: false)
-                    }
+                    ForEach(Array(row.cells.enumerated()), id: \.offset) { index, cell in bodyCell(cell, index) }
                 }
                 .padding(.vertical, rem * 0.45)
                 if rowIndex < rows.count - 1 { line }
             }
         }
+    }
+
+    /// The first column takes the width the others leave.
+    private func grow(_ index: Int) -> CGFloat? { index == 0 ? CGFloat.infinity : nil }
+
+    private func headCell(_ column: LongViewCore.TableColumn, _ index: Int) -> some View {
+        let side: Alignment = column.end ? .trailing : .leading
+        return Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+            .accessibilityLabel(column.a11y)
+            .frame(maxWidth: grow(index), alignment: side)
+            .gridColumnAlignment(column.end ? .trailing : .leading)
+    }
+
+    private func bodyCell(_ cell: TableCell, _ index: Int) -> some View {
+        let side: Alignment = cell.end ? .trailing : .leading
+        return text(cell, weight: .regular)
+            .frame(maxWidth: grow(index), alignment: side)
+            .fixedSize(horizontal: cell.nowrap, vertical: false)
     }
 
     private var line: some View {
@@ -63,20 +72,9 @@ struct ScreenTableView: View {
     private func card(_ row: LongViewCore.TableRow) -> some View {
         VStack(alignment: .leading, spacing: rem * 0.35) {
             if let title = row.cells.first { text(title, weight: .semibold).frame(maxWidth: .infinity, alignment: .leading) }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: rem, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: rem * 0.35) {
+            LazyVGrid(columns: cardColumns, alignment: .leading, spacing: rem * 0.35) {
                 ForEach(Array(row.cells.enumerated()).dropFirst(), id: \.offset) { index, cell in
-                    if !cell.text.isEmpty || cell.note != nil {
-                        let column = index < table.columns.count ? table.columns[index] : nil
-                        VStack(alignment: .leading, spacing: 0) {
-                            if let column, !column.label.isEmpty {
-                                Text(column.label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
-                            }
-                            text(cell, weight: .regular)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel((column?.a11y ?? "") + " " + cell.text + (cell.note.map { " " + $0 } ?? ""))
-                    }
+                    cardCell(cell, column: index < table.columns.count ? table.columns[index] : nil)
                 }
             }
         }
@@ -84,13 +82,41 @@ struct ScreenTableView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
     }
 
+    private var cardColumns: [GridItem] {
+        [GridItem(.flexible(), spacing: rem, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)]
+    }
+
+    /// One cell of a row card, under its column's name; an empty cell is not drawn.
+    @ViewBuilder private func cardCell(_ cell: TableCell, column: LongViewCore.TableColumn?) -> some View {
+        if !cell.text.isEmpty || cell.note != nil {
+            VStack(alignment: .leading, spacing: 0) {
+                if let column, !column.label.isEmpty { columnName(column.label) }
+                text(cell, weight: .regular)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Self.cardCellLabel(column, cell))
+        }
+    }
+
+    private func columnName(_ label: String) -> some View {
+        Text(label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+    }
+
+    /// What VoiceOver reads for a card's cell: the column's name, the text and its note, the non-empty parts apart by a space.
+    static func cardCellLabel(_ column: LongViewCore.TableColumn?, _ cell: TableCell) -> String {
+        let parts: [String?] = [column?.a11y, cell.text, cell.note]
+        return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
     /// A cell's text, its note after it in `--muted`.
     private func text(_ cell: TableCell, weight: Font.Weight) -> AnyView {
         // A <th> in a body row (the correlations' row titles) is drawn as a column head: 0.8rem, 600, --muted.
         if cell.header { return AnyView(Text(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
-        let figure = weight == .semibold ? Font.Weight.black : .bold
-        let main = cell.strong ? Text(cell.text).fontWeight(figure) : Text(cell.text)
-        let line = cell.note.map { main + Text(" ") + Text($0).foregroundStyle(Tokens.muted.color) } ?? main
+        let figure: Font.Weight = weight == .semibold ? .black : .bold
+        let main: Text = cell.strong ? Text(cell.text).fontWeight(figure) : Text(cell.text)
+        var line: Text = main
+        if let note = cell.note { line = main + Text(" ") + Text(note).foregroundStyle(Tokens.muted.color) }
         return AnyView(line.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color))
     }
 }
