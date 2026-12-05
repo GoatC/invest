@@ -331,6 +331,10 @@ export function detailsBeyond(report: RiskReport): Bilingual {
   return { en: `${beyond} of ${report.mixReturns.length} weeks beyond the VaR`, zh: `${report.mixReturns.length} 週中 ${beyond} 週超過風險值` };
 }
 
+/** The cutoff mark of the histogram: its line's width and its label's size (components/risk-charts.tsx; Tokens.swift reads them). */
+export const CUTOFF_LINE_WIDTH = 2;
+export const CUTOFF_LABEL_PT = 12;
+
 /** The histogram's axes as the page sets them: the x range is the bins', the y axis counts whole weeks. */
 export function histogramAxes(bins: readonly Bin[]) {
   return { x: { min: bins[0]?.from, max: bins[bins.length - 1]?.to }, y: { minInterval: 1 } };

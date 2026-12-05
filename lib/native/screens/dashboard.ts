@@ -444,7 +444,7 @@ function riskDetails(report: RiskReport | undefined, line: readonly VarPoint[]):
               inputs.correlations.summary,
               table(
                 [{ label: null }, ...inputs.correlations.proxies.map((proxy) => ({ label: { en: proxy, zh: proxy }, end: true }))],
-                inputs.correlations.proxies.map((proxy, i) => ({ key: proxy, cells: [cell(proxy, { strong: true }), ...(inputs.correlations.rows[i] ?? []).map((value) => cell(value, { end: true }))] })),
+                inputs.correlations.proxies.map((proxy, i) => ({ key: proxy, cells: [cell(proxy, { header: true }), ...(inputs.correlations.rows[i] ?? []).map((value) => cell(value, { end: true }))] })),
               ),
             ),
           }

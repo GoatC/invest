@@ -46,6 +46,14 @@ describe('readTokens: the shell\'s colours and sizes, from globals.css', () => {
     assert.equal(globals.bodyLineHeight, 1.35);
   });
 
+  it('reads the radii the native components draw with, and writes them with the charts\' constants', () => {
+    assert.deepEqual(globals.radii, { alertCodeRadius: 6, alertGaugeRadius: 3, bannerRadius: 8, chartKeyRectRadius: 2, chartKeyLineRadius: 1 });
+    const swift = tokensSwift(globals);
+    assert.match(swift, /static let alertCodeRadius: CGFloat = 6\n/);
+    assert.match(swift, /static let chartBarRadius: CGFloat = 4\n/);
+    assert.match(swift, /static let chartGridDash: \[CGFloat\] = \[3, 4\]\n/);
+  });
+
   it('resolves var() chains and fallbacks within one theme', () => {
     const tokens = readTokens(
       readCss(`

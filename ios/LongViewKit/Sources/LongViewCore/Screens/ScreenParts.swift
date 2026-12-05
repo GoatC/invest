@@ -93,6 +93,7 @@ public struct TableCell: Decodable, Equatable, Sendable {
     public let note: String?
     public let end: Bool
     public let strong: Bool
+    public let header: Bool
     public let small: Bool
     public let nowrap: Bool
 }

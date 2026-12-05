@@ -8,6 +8,15 @@
  * applies it to every chart when the page is inside the shell (`html[data-shell]`).
  */
 
+/** The marks' constants, shared with the native charts: `npm run native:gen` writes them into Tokens.swift (lib/native/tokens.ts). */
+export const BAR_RADIUS = 4;
+/** The 1px edge in the surface colour that leaves a gap between neighbouring bars (components/risk-charts.tsx). */
+export const BAR_EDGE = 1;
+export const AXIS_LABEL_PT = 11;
+export const GRID_DASH: [number, number] = [3, 4];
+/** Swift Charts' line: 2pt, thinner left as it is. */
+export const LINE_WIDTH = 2;
+
 type Obj = Record<string, unknown>;
 
 /** The theme colours the restyle needs (components/echarts.tsx `Colors`). */
@@ -35,14 +44,11 @@ function restyleAxis(axis: Obj, ink: ChartInk, fallback: 'category' | 'value'): 
   return {
     ...axis,
     axisTick: { ...part(axis, 'axisTick'), show: false },
-    axisLabel: { ...label, color: label.color === undefined || label.color === ink.ink ? ink.muted : label.color, fontSize: label.fontSize ?? 11 },
+    axisLabel: { ...label, color: label.color === undefined || label.color === ink.ink ? ink.muted : label.color, fontSize: label.fontSize ?? AXIS_LABEL_PT },
     ...(numeric ? { axisLine: { ...part(axis, 'axisLine'), show: false } } : {}),
-    ...(numeric || split.show === true ? { splitLine: { ...split, lineStyle: { ...part(split, 'lineStyle'), type: [3, 4], color: ink.grid } } } : {}),
+    ...(numeric || split.show === true ? { splitLine: { ...split, lineStyle: { ...part(split, 'lineStyle'), type: GRID_DASH, color: ink.grid } } } : {}),
   };
 }
-
-/** Swift Charts' line: 2pt, thinner left as it is. */
-const LINE_WIDTH = 2;
 
 function restyleSeries(series: Obj): Obj {
   if (series.type === 'line') {
@@ -53,7 +59,7 @@ function restyleSeries(series: Obj): Obj {
   }
   if (series.type === 'bar' && series.stack === undefined) {
     const item = part(series, 'itemStyle');
-    return item.borderRadius === undefined ? { ...series, itemStyle: { ...item, borderRadius: 4 } } : series;
+    return item.borderRadius === undefined ? { ...series, itemStyle: { ...item, borderRadius: BAR_RADIUS } } : series;
   }
   return series;
 }

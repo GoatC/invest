@@ -568,6 +568,7 @@
                       "note": "超過風險值",
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -576,6 +577,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -589,6 +591,7 @@
                       "note": "超過風險值",
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -597,6 +600,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -610,6 +614,7 @@
                       "note": "超過風險值",
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -618,6 +623,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -631,6 +637,7 @@
                       "note": "超過風險值",
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -639,6 +646,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -652,6 +660,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -660,6 +669,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -673,6 +683,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -681,6 +692,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -694,6 +706,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -702,6 +715,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -715,6 +729,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -723,6 +738,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -736,6 +752,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -744,6 +761,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -757,6 +775,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -765,6 +784,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -778,6 +798,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -786,6 +807,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -799,6 +821,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -807,6 +830,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -820,6 +844,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -828,6 +853,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -841,6 +867,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -849,6 +876,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -862,6 +890,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -870,6 +899,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -883,6 +913,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -891,6 +922,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -904,6 +936,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -912,6 +945,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -925,6 +959,7 @@
                       "note": null,
                       "end": false,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": true
                     },
@@ -933,6 +968,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -991,6 +1027,7 @@
                     "note": null,
                     "end": false,
                     "strong": true,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -999,6 +1036,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": true,
                     "nowrap": false
                   },
@@ -1007,6 +1045,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1015,6 +1054,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1023,6 +1063,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1036,6 +1077,7 @@
                     "note": null,
                     "end": false,
                     "strong": true,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1044,6 +1086,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": true,
                     "nowrap": false
                   },
@@ -1052,6 +1095,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1060,6 +1104,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1068,6 +1113,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1081,6 +1127,7 @@
                     "note": null,
                     "end": false,
                     "strong": true,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1089,6 +1136,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": true,
                     "nowrap": false
                   },
@@ -1097,6 +1145,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1105,6 +1154,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1113,6 +1163,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1126,6 +1177,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1134,6 +1186,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": true,
                     "nowrap": false
                   },
@@ -1142,6 +1195,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1150,6 +1204,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1158,6 +1213,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1173,6 +1229,7 @@
                     "note": null,
                     "end": false,
                     "strong": true,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1181,6 +1238,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": true,
                     "nowrap": false
                   },
@@ -1189,6 +1247,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1197,6 +1256,7 @@
                     "note": null,
                     "end": true,
                     "strong": true,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1205,6 +1265,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1251,7 +1312,8 @@
                       "text": "VT",
                       "note": null,
                       "end": false,
-                      "strong": true,
+                      "strong": false,
+                      "header": true,
                       "small": false,
                       "nowrap": false
                     },
@@ -1260,6 +1322,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     },
@@ -1268,6 +1331,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     },
@@ -1276,6 +1340,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -1288,7 +1353,8 @@
                       "text": "0050",
                       "note": null,
                       "end": false,
-                      "strong": true,
+                      "strong": false,
+                      "header": true,
                       "small": false,
                       "nowrap": false
                     },
@@ -1297,6 +1363,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     },
@@ -1305,6 +1372,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     },
@@ -1313,6 +1381,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -1325,7 +1394,8 @@
                       "text": "BND",
                       "note": null,
                       "end": false,
-                      "strong": true,
+                      "strong": false,
+                      "header": true,
                       "small": false,
                       "nowrap": false
                     },
@@ -1334,6 +1404,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     },
@@ -1342,6 +1413,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     },
@@ -1350,6 +1422,7 @@
                       "note": null,
                       "end": true,
                       "strong": false,
+                      "header": false,
                       "small": false,
                       "nowrap": false
                     }
@@ -1413,6 +1486,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": true
                   },
@@ -1421,6 +1495,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1429,6 +1504,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1442,6 +1518,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": true
                   },
@@ -1450,6 +1527,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1458,6 +1536,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1471,6 +1550,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": true
                   },
@@ -1479,6 +1559,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1487,6 +1568,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1500,6 +1582,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": true
                   },
@@ -1508,6 +1591,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1516,6 +1600,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1529,6 +1614,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": true
                   },
@@ -1537,6 +1623,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1545,6 +1632,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }
@@ -1558,6 +1646,7 @@
                     "note": null,
                     "end": false,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": true
                   },
@@ -1566,6 +1655,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   },
@@ -1574,6 +1664,7 @@
                     "note": null,
                     "end": true,
                     "strong": false,
+                    "header": false,
                     "small": false,
                     "nowrap": false
                   }

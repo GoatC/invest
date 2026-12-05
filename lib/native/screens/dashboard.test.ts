@@ -147,6 +147,9 @@ describe('the dashboard screen model (R3)', () => {
     assert.deepEqual([correlations?.summary, correlations?.content.columns.map((column) => column.label)], ['代理 ETF 週報酬的相關係數', ['', 'VT', '0050', 'BND']]);
     assert.deepEqual(correlations?.content.rows[1]?.cells.map((c) => c.text), ['0050', '0.62', '1.00', '—']);
     assert.equal(correlations?.content.cards, true);
+    // The row titles are the page's <th>: `header`, not a <strong> in a <td>.
+    assert.deepEqual(correlations?.content.rows.map((row) => [row.cells[0]?.header, row.cells[0]?.strong, row.cells[1]?.header]), [[true, false, false], [true, false, false], [true, false, false]]);
+    assert.equal(inputs?.table.rows[0]?.cells[0]?.header, false);
     // The two ⓘ folds of the details show their line "ⓘ 說明", as the page does under an h3.
     assert.deepEqual([details.distribution?.info.summary, details.distribution?.info.a11y, details.inputs?.info.summary], ['說明', 'How it works 說明', '說明']);
     assert.equal(details.formula?.label, '公式與今天的數值');

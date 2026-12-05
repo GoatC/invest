@@ -62,6 +62,18 @@ enum Tokens {
   static let tapMin: CGFloat = 44
   static let rootFontPt: CGFloat = 17
   static let bodyLineHeight: CGFloat = 1.35
+  static let alertCodeRadius: CGFloat = 6
+  static let alertGaugeRadius: CGFloat = 3
+  static let bannerRadius: CGFloat = 8
+  static let chartKeyRectRadius: CGFloat = 2
+  static let chartKeyLineRadius: CGFloat = 1
+  // The charts' marks (lib/chart-shell.ts, lib/risk-text.ts): the page's ECharts options read the same constants.
+  static let chartBarRadius: CGFloat = 4
+  static let chartBarEdge: CGFloat = 1
+  static let chartLabelPt: CGFloat = 11
+  static let chartGridDash: [CGFloat] = [3, 4]
+  static let chartCutoffWidth: CGFloat = 2
+  static let chartCutoffLabelPt: CGFloat = 12
 
   /// A class's line colour and the ink on it (html[data-shell] [data-line]); any other key gets the default.
   static func line(_ key: String) -> LVLine {

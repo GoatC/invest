@@ -16,6 +16,10 @@ final class DashboardBodyTests: XCTestCase {
         guard case .shown(let risk) = body.risk else { return XCTFail("risk should be shown") }
         XCTAssertFalse(risk.horizons.isEmpty)
         XCTAssertNotNil(risk.details.distribution?.histogram.bins.first)
+        // A row's title cell the page writes as a <th> carries `header` (the correlations table); an ordinary cell does not.
+        let correlations = risk.details.inputs?.correlations.content
+        XCTAssertEqual(correlations?.rows.first?.cells.first?.header, true)
+        XCTAssertEqual(correlations?.rows.first?.cells.dropFirst().first?.header, false)
         guard case .shown(let plan) = body.windfall.plan else { return XCTFail("windfall plan should be shown") }
         XCTAssertEqual(plan.text, "計畫 2/4 · 依排程進行 · 下一批 2027-03-01")
     }

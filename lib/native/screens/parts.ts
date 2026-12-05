@@ -127,7 +127,7 @@ export const infoFold = (text: Bilingual): Fold<InfoModel> => fold(HOW_LABEL, in
 
 /**
  * One cell of a table, with the styling the page's cell has: `end` is its `num` class (right-aligned), `strong` a
- * <strong> or <th>, `small` its `small` class, `nowrap` its `nowrap` class. In a table shown as cards (TableModel.cards)
+ * <strong>, `header` a <th> (a row's title cell: the page draws it as a column head, 0.8rem 600 muted), `small` its `small` class, `nowrap` its `nowrap` class. In a table shown as cards (TableModel.cards)
  * the page left-aligns and wraps every cell, so `end` and `nowrap` apply to the plain table only.
  */
 export interface TableCell {
@@ -136,6 +136,7 @@ export interface TableCell {
   note: string | null;
   end: boolean;
   strong: boolean;
+  header: boolean;
   small: boolean;
   nowrap: boolean;
 }
@@ -161,7 +162,7 @@ export interface TableModel {
   cards: boolean;
 }
 
-export const cell = (text: string, style: Partial<Omit<TableCell, 'text'>> = {}): TableCell => ({ text, note: null, end: false, strong: false, small: false, nowrap: false, ...style });
+export const cell = (text: string, style: Partial<Omit<TableCell, 'text'>> = {}): TableCell => ({ text, note: null, end: false, strong: false, header: false, small: false, nowrap: false, ...style });
 
 /** A column named by a bilingual label (or unnamed, as the correlations' corner), `end` for the page's `num` columns. */
 export type ColumnSpec = { label: Bilingual | null; end?: boolean };

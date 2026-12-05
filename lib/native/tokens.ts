@@ -1,3 +1,5 @@
+import { AXIS_LABEL_PT, BAR_EDGE, BAR_RADIUS, GRID_DASH } from '../chart-shell';
+import { CUTOFF_LABEL_PT, CUTOFF_LINE_WIDTH } from '../risk-text';
 import type { CssSheet } from './css';
 
 /**
@@ -16,7 +18,18 @@ export interface Tokens {
   defaultLine: { line: string; ink: string };
   rootFontPx: number;
   bodyLineHeight: number;
+  /** The border radii the native components draw with, by the name Tokens.swift gives them (RADII). */
+  radii: Record<string, number>;
 }
+
+/** The globals.css literals a native component needs as radii: Tokens.swift name → the rule that sets its `border-radius`. */
+export const RADII: Record<string, string> = {
+  alertCodeRadius: 'html[data-shell] .alert-code',
+  alertGaugeRadius: '.alert-gauge',
+  bannerRadius: '.banner',
+  chartKeyRectRadius: '.chart-key.rect',
+  chartKeyLineRadius: '.chart-key.line',
+};
 
 const SHELL = 'html[data-shell]';
 const LINE = /^html\[data-shell\] \[data-line='([a-z_]+)'\]$/;
@@ -109,6 +122,7 @@ export function readTokens(sheet: CssSheet): Tokens {
     defaultLine: { line: defaultLine, ink: defaultInk },
     rootFontPx: parseFloat(declared(sheet, SHELL, 'font-size') ?? 'NaN'),
     bodyLineHeight: parseFloat(declared(sheet, `${SHELL} body`, 'line-height') ?? 'NaN'),
+    radii: Object.fromEntries(Object.entries(RADII).map(([name, selector]) => [name, parseFloat(declared(sheet, selector, 'border-radius') ?? 'NaN')])),
   };
 }
 
@@ -173,6 +187,14 @@ export function tokensSwift(tokens: Tokens): string {
     ...lengths,
     `  static let rootFontPt: CGFloat = ${tokens.rootFontPx}`,
     `  static let bodyLineHeight: CGFloat = ${tokens.bodyLineHeight}`,
+    ...Object.entries(tokens.radii).map(([name, value]) => `  static let ${name}: CGFloat = ${value}`),
+    '  // The charts\' marks (lib/chart-shell.ts, lib/risk-text.ts): the page\'s ECharts options read the same constants.',
+    `  static let chartBarRadius: CGFloat = ${BAR_RADIUS}`,
+    `  static let chartBarEdge: CGFloat = ${BAR_EDGE}`,
+    `  static let chartLabelPt: CGFloat = ${AXIS_LABEL_PT}`,
+    `  static let chartGridDash: [CGFloat] = [${GRID_DASH.join(', ')}]`,
+    `  static let chartCutoffWidth: CGFloat = ${CUTOFF_LINE_WIDTH}`,
+    `  static let chartCutoffLabelPt: CGFloat = ${CUTOFF_LABEL_PT}`,
     '',
     '  /// A class\'s line colour and the ink on it (html[data-shell] [data-line]); any other key gets the default.',
     '  static func line(_ key: String) -> LVLine {',

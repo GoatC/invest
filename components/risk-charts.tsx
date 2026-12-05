@@ -14,7 +14,8 @@ import { useEffect, useRef, useState } from 'react';
 import { percent, twd } from '@/lib/format';
 import { bi, type Bilingual } from '@/lib/i18n';
 import type { Bin, VarPoint } from '@/lib/models/risk';
-import { BEYOND, binTip, cutoffText, histogramAxes, HORIZON_GROUP_NAME, isBeyond, OTHER, SPARKLINE_FILLS, sparklineCaption, sparklineSummary, varFigure, type Horizon } from '@/lib/risk-text';
+import { BAR_EDGE, BAR_RADIUS } from '@/lib/chart-shell';
+import { BEYOND, binTip, CUTOFF_LABEL_PT, CUTOFF_LINE_WIDTH, cutoffText, histogramAxes, HORIZON_GROUP_NAME, isBeyond, OTHER, SPARKLINE_FILLS, sparklineCaption, sparklineSummary, varFigure, type Horizon } from '@/lib/risk-text';
 
 import { Bi } from './bi';
 import { axisPercent, dataIndex, Legend, mount, tooltip, tooltipStyle, type Colors, type Option } from './echarts';
@@ -130,19 +131,19 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
     // A histogram's bins touch, as the returns run on; the 1px edge in the surface colour leaves
     // a 2px gap between neighbours.
     barCategoryGap: '0%',
-    itemStyle: { borderColor: colors.surface, borderWidth: 1 },
+    itemStyle: { borderColor: colors.surface, borderWidth: BAR_EDGE },
     emphasis: { itemStyle: { opacity: 0.8 } },
     data: bins.map((bin) => ({
       value: [(bin.from + bin.to) / 2, bin.count],
-      itemStyle: { color: isBeyond(bin, cutoff) ? colors.slots[0] : colors.context, borderRadius: [4, 4, 0, 0] },
+      itemStyle: { color: isBeyond(bin, cutoff) ? colors.slots[0] : colors.context, borderRadius: [BAR_RADIUS, BAR_RADIUS, 0, 0] },
     })),
     markLine: {
       silent: true,
       symbol: 'none',
       animation: false,
-      lineStyle: { color: colors.ink, width: 2, type: 'solid' },
+      lineStyle: { color: colors.ink, width: CUTOFF_LINE_WIDTH, type: 'solid' },
       // Short beside the line; the legend names it in full.
-      label: { show: true, position: 'end', color: colors.ink, fontFamily: colors.font, fontSize: 12, formatter: cutoffText(cutoff) },
+      label: { show: true, position: 'end', color: colors.ink, fontFamily: colors.font, fontSize: CUTOFF_LABEL_PT, formatter: cutoffText(cutoff) },
       data: [{ xAxis: -cutoff }],
     },
   };
