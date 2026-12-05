@@ -1,0 +1,70 @@
+import LongViewCore
+import SwiftUI
+
+/// A `<details>` (`Fold<T>`; app/globals.css "details", `.page details > summary`, `.rule-fold`), nestable. The content shows at once,
+/// without a height animation, as the page's does (nothing in the CSS animates a fold's height).
+///
+/// | selector | value |
+/// | details > summary | `--accent`, 400 (600 for `details.risk-details`: `weight`), padding 0.65rem 0, at least 44 pt tall |
+/// | summary marker (the page's own) | a triangle at the left, 1rem wide before the text; it turns with no transition |
+/// | .rule-fold > summary::after (`chevron`) | 0.5rem square, 2 pt right and bottom `--muted` edges, at the right; 45 degrees closed, -135 open; turns with Motion.ruleFoldSummaryAfterTransform |
+///
+/// shortcut: the marker is an SF Symbol triangle, as WebKit's own is not in the dump; compare the two in the fidelity shots.
+struct FoldView<Label: View, Content: View>: View {
+    var chevron = false
+    let a11y: String
+    @ViewBuilder let label: Label
+    @ViewBuilder let content: Content
+    @State private var isOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                var plain = Transaction(); plain.disablesAnimations = !chevron
+                withTransaction(plain) { isOpen.toggle() }
+            } label: {
+                HStack(spacing: chevron ? rem * 0.75 : 0) {
+                    if !chevron {
+                        Image(systemName: "arrowtriangle.right.fill").font(.system(size: rem * 0.5)).foregroundStyle(Tokens.accent.color)
+                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: rem)
+                    }
+                    label
+                    if chevron {
+                        Spacer(minLength: 0)
+                        Rectangle().fill(.clear).frame(width: rem * 0.5, height: rem * 0.5)
+                            .overlay(alignment: .trailing) { Rectangle().fill(Tokens.muted.color).frame(width: 2) }
+                            .overlay(alignment: .bottom) { Rectangle().fill(Tokens.muted.color).frame(height: 2) }
+                            .rotationEffect(.degrees(isOpen ? -135 : 45))
+                            .animation(Motion.ruleFoldSummaryAfterTransform.animation(reduceMotion: reduceMotion), value: isOpen)
+                    }
+                }
+                .padding(.vertical, rem * 0.65)
+                .frame(maxWidth: .infinity, minHeight: Tokens.tapMin, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(a11y)
+            .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
+            if isOpen { content }
+        }
+    }
+}
+
+extension FoldView where Label == FoldSummary {
+    /// The fold the model gives: its summary in the page's link colour, its content drawn by `content`.
+    init<T>(fold: Fold<T>, weight: Font.Weight = .regular, @ViewBuilder content: (T) -> Content) {
+        self.init(a11y: fold.a11y, label: { FoldSummary(text: fold.summary, weight: weight) }, content: { content(fold.content) })
+    }
+}
+
+struct FoldSummary: View {
+    let text: String
+    let weight: Font.Weight
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        Text(text).lv(rem, weight: weight).foregroundStyle(Tokens.accent.color)
+    }
+}

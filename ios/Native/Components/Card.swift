@@ -1,0 +1,53 @@
+import LongViewCore
+import SwiftUI
+
+/// A section's card and its head (app/globals.css `.card`, html[data-shell]; dump: `div.dash-row > div.dash-main > section.card`).
+///
+/// | selector | value |
+/// | section.card | padding 0.9rem 1rem; radius 22 (--radius-lg, fixed); `--surface`; no border, no shadow |
+/// | section.card > h2 | 1.18rem, 600, line height 1.35; 0.875rem above the content; padding-right 2.5rem with an ⓘ |
+/// | details.info.how > summary (the ⓘ) | 44 × 44 at 0.5rem from the card's top and right |
+/// | `.card > .row.spread > h2 + a` | `--accent`, min height 44 pt, a › after it (0.3rem, 1.2em) |
+struct Card<Content: View>: View {
+    let title: String
+    var link: ScreenLink?
+    var info: Say?
+    @ViewBuilder let content: Content
+    @EnvironmentObject private var context: NativeContext
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: rem * 0.875) {
+            head
+            content
+        }
+        .padding(.horizontal, rem * 1)
+        .padding(.vertical, rem * 0.9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.radiusLg, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            if let info { InfoButton(text: info.text, a11y: info.a11y).padding([.top, .trailing], rem * 0.5) }
+        }
+    }
+
+    private var head: some View {
+        HStack(alignment: .center, spacing: 0) {
+            Text(title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
+                .padding(.trailing, info == nil ? 0 : rem * 2.5)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if let link {
+                Button { context.open(link.href) } label: {
+                    HStack(spacing: rem * 0.3) {
+                        Text(link.label).lv(rem)
+                        Text("›").lv(rem * 1.2)
+                    }
+                    .foregroundStyle(Tokens.accent.color)
+                    .frame(minHeight: Tokens.tapMin)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(link.a11y)
+            }
+        }
+    }
+}
