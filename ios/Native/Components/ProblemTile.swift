@@ -6,10 +6,9 @@ import SwiftUI
 /// | selector | value |
 /// | section.card | as Card: padding 0.9rem 1rem, radius 22, `--surface` |
 /// | p.banner.danger | 1rem, `--danger-text` on `--danger-bg`, radius 8, padding 0.6rem 0.8rem |
-/// | p.muted | 1rem, `--muted`, below the banner |
+/// | p.muted | 1rem, `--muted`; `.banner { margin: 0 }` (globals.css:1075) but `.muted` sets only a colour (globals.css:840), so the hint keeps WebKit's 1em margins: 1rem above it and 1rem below it |
 ///
-/// shortcut: the page's data problem is not in the measured dashboard dump (the page was healthy), so the gap between the banner and
-/// the hint is the browser's default paragraph margin (1rem); measure with a failing read when one is at hand.
+/// Not in the measured dashboard dump (the page was healthy): the margins are from the CSS above, not from a dump.
 struct ProblemTile: View {
     let problem: Problem
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
@@ -19,9 +18,10 @@ struct ProblemTile: View {
             Text(problem.text).lv(rem).foregroundStyle(Tokens.dangerText.color)
                 .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Tokens.dangerBg.color, in: RoundedRectangle(cornerRadius: 8))
+                .background(Tokens.dangerBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
                 .accessibilityLabel(problem.a11y)
             Text(problem.hint.text).lv(rem).foregroundStyle(Tokens.muted.color)
+                .padding(.bottom, rem)
                 .accessibilityLabel(problem.hint.a11y)
         }
         .padding(.horizontal, rem).padding(.vertical, rem * 0.9)

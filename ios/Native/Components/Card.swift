@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// | selector | value |
 /// | section.card | padding 0.9rem 1rem; radius 22 (--radius-lg, fixed); `--surface`; no border, no shadow |
-/// | section.card > h2 | 1.18rem, 600, line height 1.35; 0.875rem above the content; padding-right 2.5rem with an ⓘ |
+/// | section.card > h2 | 1.18rem, 600, line height 1.35; 0.9rem above the content (the card is a `.form` grid, gap 0.9rem); padding-right 2.5rem with an ⓘ |
 /// | details.info.how > summary (the ⓘ) | 44 × 44 at 0.5rem from the card's top and right |
 /// | `.card > .row.spread > h2 + a` | `--accent`, min height 44 pt, a › after it (0.3rem, 1.2em) |
 struct Card<Content: View>: View {
@@ -17,7 +17,7 @@ struct Card<Content: View>: View {
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
 
     var body: some View {
-        VStack(alignment: .leading, spacing: rem * 0.875) {
+        VStack(alignment: .leading, spacing: rem * 0.9) {
             head
             content
         }

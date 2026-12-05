@@ -6,12 +6,16 @@ import SwiftUI
 ///
 /// | selector | value |
 /// | details > summary | `--accent`, 400 (600 for `details.risk-details`: `weight`), padding 0.65rem 0, at least 44 pt tall |
+/// | .rule-fold > summary (`chevron`) | padding 0 0.25rem (html[data-shell]), at least 44 pt tall |
+/// | open: summary to content (`openGap`) | 0.75rem under `details.risk-details[open] > summary` and `.rule-fold[open] > .alert-group`; none in a nested fold |
 /// | summary marker (the page's own) | a triangle at the left, 1rem wide before the text; it turns with no transition |
 /// | .rule-fold > summary::after (`chevron`) | 0.5rem square, 2 pt right and bottom `--muted` edges, at the right; 45 degrees closed, -135 open; turns with Motion.ruleFoldSummaryAfterTransform |
 ///
 /// shortcut: the marker is an SF Symbol triangle, as WebKit's own is not in the dump; compare the two in the fidelity shots.
 struct FoldView<Label: View, Content: View>: View {
     var chevron = false
+    /// The space between an open fold's summary and its content, in rem: 0.75 under `details.risk-details` and `.rule-fold`, 0 for a nested fold.
+    var openGap = 0.0
     let a11y: String
     @ViewBuilder let label: Label
     @ViewBuilder let content: Content
@@ -40,22 +44,23 @@ struct FoldView<Label: View, Content: View>: View {
                             .animation(Motion.ruleFoldSummaryAfterTransform.animation(reduceMotion: reduceMotion), value: isOpen)
                     }
                 }
-                .padding(.vertical, rem * 0.65)
+                .padding(.vertical, chevron ? 0 : rem * 0.65)
+                .padding(.horizontal, chevron ? rem * 0.25 : 0)
                 .frame(maxWidth: .infinity, minHeight: Tokens.tapMin, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(a11y)
             .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
-            if isOpen { content }
+            if isOpen { content.padding(.top, rem * openGap) }
         }
     }
 }
 
 extension FoldView where Label == FoldSummary {
     /// The fold the model gives: its summary in the page's link colour, its content drawn by `content`.
-    init<T>(fold: Fold<T>, weight: Font.Weight = .regular, @ViewBuilder content: (T) -> Content) {
-        self.init(a11y: fold.a11y, label: { FoldSummary(text: fold.summary, weight: weight) }, content: { content(fold.content) })
+    init<T>(fold: Fold<T>, weight: Font.Weight = .regular, openGap: Double = 0, @ViewBuilder content: (T) -> Content) {
+        self.init(openGap: openGap, a11y: fold.a11y, label: { FoldSummary(text: fold.summary, weight: weight) }, content: { content(fold.content) })
     }
 }
 

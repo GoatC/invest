@@ -7,7 +7,8 @@ import SwiftUI
 /// | selector | value |
 /// | table | 0.88rem, tabular digits |
 /// | th | 0.8rem, 600, `--muted`; padding 0.45rem 0.35rem (none at the table's left and right edge); `end` right |
-/// | td | padding as th; 1 pt `--border` below, none under the last row; `end` right and one line; `strong` 700 (900 inside a 600 cell); td.small is 0.88rem too |
+/// | th in a body row (`header`) | 0.8rem, 600, `--muted`, as a column head |
+/// | td | padding as th; 1 pt `--border` below, none under the last row; `end` right; `nowrap` keeps its column as wide as the text; `strong` 700 (900 inside a 600 cell); td.small is 0.88rem too |
 /// | first column | takes the width the others leave |
 /// | tr (cards) | padding 0.7rem 0; two columns, gap 0.35rem 1rem; 1 pt `--border` below |
 /// | tr > :first-child (cards) | the whole width, 600 |
@@ -33,7 +34,7 @@ struct ScreenTableView: View {
         Grid(alignment: .topLeading, horizontalSpacing: rem * 0.7, verticalSpacing: 0) {
             GridRow {
                 ForEach(Array(table.columns.enumerated()), id: \.offset) { index, column in
-                    Text(column.label).lv(rem * 0.8, weight: .semibold, lineHeight: 1.08).foregroundStyle(Tokens.muted.color)
+                    Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
                         .accessibilityLabel(column.a11y)
                         .frame(maxWidth: index == 0 ? .infinity : nil, alignment: column.end ? .trailing : .leading)
                         .gridColumnAlignment(column.end ? .trailing : .leading)
@@ -46,7 +47,7 @@ struct ScreenTableView: View {
                     ForEach(Array(row.cells.enumerated()), id: \.offset) { index, cell in
                         text(cell, weight: .regular)
                             .frame(maxWidth: index == 0 ? .infinity : nil, alignment: cell.end ? .trailing : .leading)
-                            .lineLimit(cell.nowrap ? 1 : nil)
+                            .fixedSize(horizontal: cell.nowrap, vertical: false)
                     }
                 }
                 .padding(.vertical, rem * 0.45)
@@ -74,7 +75,7 @@ struct ScreenTableView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel((column?.a11y ?? "") + " " + cell.text)
+                        .accessibilityLabel((column?.a11y ?? "") + " " + cell.text + (cell.note.map { " " + $0 } ?? ""))
                     }
                 }
             }
@@ -84,10 +85,12 @@ struct ScreenTableView: View {
     }
 
     /// A cell's text, its note after it in `--muted`.
-    private func text(_ cell: TableCell, weight: Font.Weight) -> some View {
+    private func text(_ cell: TableCell, weight: Font.Weight) -> AnyView {
+        // A <th> in a body row (the correlations' row titles) is drawn as a column head: 0.8rem, 600, --muted.
+        if cell.header { return AnyView(Text(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
         let figure = weight == .semibold ? Font.Weight.black : .bold
         let main = cell.strong ? Text(cell.text).fontWeight(figure) : Text(cell.text)
         let line = cell.note.map { main + Text(" ") + Text($0).foregroundStyle(Tokens.muted.color) } ?? main
-        return line.lv(rem * 0.88, weight: weight, lineHeight: 1.35).foregroundStyle(Tokens.text.color)
+        return AnyView(line.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color))
     }
 }

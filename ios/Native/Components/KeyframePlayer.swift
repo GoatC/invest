@@ -1,78 +1,140 @@
+import LongViewCore
 import SwiftUI
 
-/// Plays an `LVAnimation`'s keyframes on a view (Generated/Motion.swift; docs/prd/12-native-app.md gate F3): opacity, translate
-/// (pt, em or percent of the view's own box), scale, clip from the right, inset, `transform: none`. Delay and curve come from the
-/// animation, Reduce Motion from its `reduced` entry. A value a frame leaves out is the element's own (1, 0, no clip).
+/// Plays an `LVAnimation`'s keyframes on a view (Generated/Motion.swift; docs/prd/12-native-app.md gate F3). The rules of the page's CSS
+/// (resting values, `em`, fill, per-interval easing) live in LongViewCore's `Keyframes`, where KeyframesTests pins each one; this is the
+/// thin adapter that feeds it the view's own numbers and the clock.
 ///
-/// `playing` false shows the first frame (CSS fill backwards); true runs to the last and stays there.
+/// Properties: opacity, translate (pt, em of the element's own font size, or percent of its own box), scale, clip from the right,
+/// inset (a negative inset grows the box, as CSS), `transform: none`. A property a frame leaves out, or writes as a `var()` / `calc()`
+/// (`raw`), rests at `resting` there.
 ///
-/// shortcut: one curve over the whole duration, where CSS eases each keyframe interval; exact for two frames, so upgrade when a
-/// three-frame animation is drawn natively. `em` is taken as 1rem, and `raw` declarations (a var(), a calc()) are not played.
+/// Three states:
+/// - `enabled` false: the animation does not apply at all; the view shows its `resting` values (an intro that is not due today).
+/// - `enabled`, `playing` false: waiting to start; the first frame shows when the fill is `backwards` or `both`, else the resting values.
+/// - `playing` true: runs the delay and the iterations, then keeps the last frame for a `forwards` or `both` fill, else rests.
+/// Reduce Motion turns `reduced: .off` into the first state and `reduced: .timing` into its (shorter) timing.
+///
+/// shortcut: an animation that repeats for ever repeats its delay too, and `raw` declarations (rotate, scaleX) are not played;
+/// upgrade when a native screen draws one. `curve: .css` (a linear() string) is eased linearly.
 extension View {
-    func keyframes(_ animation: LVAnimation, playing: Bool) -> some View {
-        modifier(KeyframePlayer(animation: animation, playing: playing))
+    func keyframes(_ animation: LVAnimation, playing: Bool, enabled: Bool = true, resting: KeyframeResting = KeyframeResting(), fontSize: CGFloat? = nil) -> some View {
+        modifier(KeyframePlayer(animation: animation, playing: playing, enabled: enabled, resting: resting, fontSize: fontSize))
     }
+}
+
+/// The element's own values, where an animation does not set them.
+struct KeyframeResting {
+    var opacity = 1.0
+    var scale = 1.0
+    var translateX = 0.0
+    var translateY = 0.0
+    var clipRight = 0.0
+    var inset = 0.0
 }
 
 private struct KeyframePlayer: ViewModifier {
     let animation: LVAnimation
     let playing: Bool
+    let enabled: Bool
+    let resting: KeyframeResting
+    let fontSize: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
     @State private var size = CGSize.zero
-    @State private var progress = 0.0
+    @State private var clock = 0.0
+
+    private var timing: KeyframeTiming? {
+        var duration = animation.duration, delay = animation.delay
+        if reduceMotion, let reduced = animation.reduced {
+            guard case .timing(let reducedDuration, let reducedDelay) = reduced else { return nil }
+            duration = reducedDuration
+            delay = reducedDelay
+        }
+        return KeyframeTiming(duration: duration, delay: delay, iterations: animation.iterations, fill: animation.fill.core, curve: animation.curve.core)
+    }
 
     func body(content: Content) -> some View {
         content
             .background { GeometryReader { box in Color.clear.onChange(of: box.size, initial: true) { size = $1 } } }
-            .modifier(Frames(progress: progress, frames: animation.frames, rem: rem, size: size))
+            .modifier(Frames(clock: clock, timing: enabled ? timing : nil, frames: animation.frames, resting: resting, fontSize: Double(fontSize ?? rem), size: size))
             .onChange(of: playing, initial: true) { _, on in
-                if on, let curve = animation.animation(reduceMotion: reduceMotion) {
-                    withAnimation(curve) { progress = 1 }
+                guard let timing, enabled else { return }
+                if on {
+                    let run = timing.total.isFinite ? Animation.linear(duration: timing.total) : Animation.linear(duration: timing.delay + timing.duration).repeatForever(autoreverses: false)
+                    withAnimation(run) { clock = timing.total.isFinite ? timing.total : timing.delay + timing.duration }
                 } else {
                     var plain = Transaction(); plain.disablesAnimations = true
-                    withTransaction(plain) { progress = on ? 1 : 0 }
+                    withTransaction(plain) { clock = 0 }
                 }
             }
     }
 }
 
-/// The view at one point of the animation; SwiftUI feeds `progress` frame by frame because it is the animatable data.
+/// The view at one moment of the clock; SwiftUI feeds `clock` frame by frame because it is the animatable data (linear: the easing is per keyframe interval).
 private struct Frames: ViewModifier, Animatable {
-    var progress: Double
+    var clock: Double
+    let timing: KeyframeTiming?
     let frames: [LVFrame]
-    let rem: CGFloat
+    let resting: KeyframeResting
+    let fontSize: Double
     let size: CGSize
     var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
+        get { clock }
+        set { clock = newValue }
     }
 
     func body(content: Content) -> some View {
-        let inset = value(0) { $0.inset }
-        let scale = value(1) { $0.identity ? 1 : $0.scale }
-        let x = value(0) { $0.identity ? 0 : $0.translateX?.points(fontSize: rem, box: size.width).native }
-        let y = value(0) { $0.identity ? 0 : $0.translateY?.points(fontSize: rem, box: size.height).native }
-        return clipped(content.padding(-inset))
-            .scaleEffect(scale)
-            .offset(x: x, y: y)
-            .opacity(value(1) { $0.opacity })
+        let progress = timing?.progress(at: clock)
+        let curve = timing?.curve ?? .linear
+        func number(_ rest: Double, _ read: (LVFrame) -> Double?) -> Double {
+            Keyframes.sample(frames.map { (offset: $0.offset, value: read($0)) }, progress: progress, resting: rest, curve: curve)
+        }
+        func length(_ rest: Double, box: CGFloat, _ read: (LVFrame) -> LVLength?) -> Double {
+            Keyframes.sample(lengths: frames.map { (offset: $0.offset, value: stop($0, read)) }, progress: progress, resting: rest, curve: curve, fontSize: fontSize, box: Double(box))
+        }
+        let clip = number(resting.clipRight) { $0.clipRight }
+        return clipped(content.padding(number(resting.inset) { $0.inset }), hidden: clip)
+            .scaleEffect(number(resting.scale) { $0.identity ? 1 : $0.scale })
+            .offset(x: length(resting.translateX, box: size.width) { $0.translateX }, y: length(resting.translateY, box: size.height) { $0.translateY })
+            .opacity(number(resting.opacity) { $0.opacity })
+    }
+
+    private func stop(_ frame: LVFrame, _ read: (LVFrame) -> LVLength?) -> KeyframeLength? {
+        frame.identity ? .pt(0) : read(frame)?.core
     }
 
     /// Only an animation that clips clips: a view's own overflow (a glow) stays otherwise.
-    @ViewBuilder private func clipped(_ view: some View) -> some View {
-        if frames.contains(where: { $0.clipRight != nil }) { view.clipShape(RightClip(hidden: value(0) { $0.clipRight })) } else { view }
+    @ViewBuilder private func clipped(_ view: some View, hidden: Double) -> some View {
+        if frames.contains(where: { $0.clipRight != nil }) { view.clipShape(RightClip(hidden: hidden)) } else { view }
     }
+}
 
-    /// Linear between the frames that give a value; before the first and after the last it holds the nearest; none given, `none`.
-    private func value(_ none: Double, _ read: (LVFrame) -> Double?) -> Double {
-        let known = frames.compactMap { frame in read(frame).map { (frame.offset, $0) } }.sorted { $0.0 < $1.0 }
-        guard let first = known.first, let last = known.last else { return none }
-        if progress <= first.0 { return first.1 }
-        if progress >= last.0 { return last.1 }
-        let next = known.firstIndex { $0.0 >= progress }!
-        let (from, to) = (known[next - 1], known[next])
-        return from.1 + (to.1 - from.1) * (progress - from.0) / (to.0 - from.0)
+private extension LVFill {
+    var core: KeyframeFill {
+        switch self {
+        case .none: return .none
+        case .forwards: return .forwards
+        case .backwards: return .backwards
+        case .both: return .both
+        }
+    }
+}
+
+private extension LVCurve {
+    var core: KeyframeCurve {
+        if case .cubic(let x1, let y1, let x2, let y2) = self { return .cubic(x1, y1, x2, y2) }
+        return .linear
+    }
+}
+
+private extension LVLength {
+    var core: KeyframeLength {
+        switch self {
+        case .pt(let value): return .pt(value)
+        case .em(let value): return .em(value)
+        case .percent(let value, let plusPt): return .percent(value, plusPt: plusPt)
+        }
     }
 }
 
@@ -80,8 +142,4 @@ private struct Frames: ViewModifier, Animatable {
 private struct RightClip: Shape {
     var hidden: Double
     func path(in rect: CGRect) -> Path { Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width * (1 - hidden), height: rect.height)) }
-}
-
-private extension CGFloat {
-    var native: Double { Double(self) }
 }
