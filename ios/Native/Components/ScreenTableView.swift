@@ -24,7 +24,7 @@ struct ScreenTableView: View {
             if table.cards {
                 ForEach(rows, id: \.key) { card($0) }
             } else {
-                plain(rows)
+                TableWrap { plain(rows) }
             }
         }
         .accessibilityElement(children: .contain)
@@ -119,5 +119,18 @@ struct ScreenTableView: View {
         var line: Text = main
         if let note = cell.note { line = main + Text(" ") + Text(note).foregroundStyle(Tokens.muted.color) }
         return AnyView(line.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color))
+    }
+}
+
+/// `.table-wrap { overflow-x: auto }` (app/globals.css): a table fills the box when its columns fit, and when they do not (a nowrap column,
+/// a large text size) it keeps its own width and slides sideways inside the box; the box and the card stay the page's width.
+struct TableWrap<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            content
+            ScrollView(.horizontal, showsIndicators: false) { content }
+        }
     }
 }

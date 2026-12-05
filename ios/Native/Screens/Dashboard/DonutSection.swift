@@ -206,7 +206,7 @@ private struct SliceTable: View {
     @Rem private var rem
 
     var body: some View {
-        if lens.cards { cards } else { grid }
+        if lens.cards { cards } else { TableWrap { grid } }
     }
 
     private var grid: some View {
@@ -269,7 +269,8 @@ private struct SliceTable: View {
         Button { selected = selected == slice.key ? nil : slice.key } label: {
             HStack(spacing: rem * 0.45) {
                 RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice)).frame(width: 10, height: 10)
-                Text(slice.label).lv(rem * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color)
+                // In the plain table the name keeps its line (the column is as wide as the longest name; the table scrolls instead).
+                Text(slice.label).lv(rem * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color).fixedSize(horizontal: !lens.cards, vertical: false)
             }
             // The row is 0.45rem of padding either side of its line, 35.5 pt: the hit area reaches 12 pt beyond the line, for 44.
             .contentShape(Rectangle().inset(by: -(Tokens.tapMin - rem * 0.88 * Tokens.bodyLineHeight) / 2))

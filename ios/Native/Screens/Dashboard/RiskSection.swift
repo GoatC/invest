@@ -86,12 +86,11 @@ private struct RiskCardView: View {
     private var stat: some View {
         VStack(alignment: .leading, spacing: rem * 0.25) {
             Text(horizon.label).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
-            Text(horizon.value).lv(rem * 2, weight: .semibold, lineHeight: 1.15, tabular: false).foregroundStyle(Tokens.text.color)
+            Text(horizon.value).lv(rem * 2, weight: .semibold, lineHeight: 1.15, tabular: false).foregroundStyle(Tokens.text.color).fixedSize(horizontal: true, vertical: false)
             Text(horizon.share).lv(rem).foregroundStyle(Tokens.text.color)
         }
-        // The page's `.stat` is a grid whose one column is as wide as its widest unbreakable run (the figure, 529 pt at AX5, `container-type: inline-size`
-        // takes the grid's own width out of it), so the label and the share beside it lie on one line past the card's edge instead of wrapping at it.
-        // shortcut: the column is as wide as the widest line's own width, not the figure's: a label longer than the figure would not wrap here; upgrade when one is.
+        // The page's `.stat` is a grid whose one column is as wide as the card or its widest unbreakable run, whichever is more (the figure, 529 pt at AX5;
+        // `container-type: inline-size` takes the grid's own width out of it): the label and the share lie in that width, past the card's edge at AX5.
         .modifier(WidestRun())
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -116,20 +115,25 @@ private struct RiskCardView: View {
     }
 }
 
-/// Lays its one child out at its own ideal width, but is itself only as wide as it is offered: the child runs past the card's edge, the card
-/// stays the page's width (a `fixedSize` would widen the card and everything in it).
+/// Lays its one child out at the offered width or the child's narrowest width (its unbreakable runs), whichever is more, but is itself only as
+/// wide as it is offered: the child runs past the card's edge, the card stays the page's width (a `fixedSize` would widen the card and everything in it).
 private struct WidestRun: ViewModifier {
     func body(content: Content) -> some View { RunLayout { content } }
 
     private struct RunLayout: Layout {
+        private func inner(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGSize {
+            let narrowest = subviews[0].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width
+            let width = max(proposal.width ?? 0, narrowest)
+            return subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        }
+
         func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-            let ideal = subviews[0].sizeThatFits(.unspecified)
-            return CGSize(width: proposal.width ?? ideal.width, height: ideal.height)
+            let size = inner(proposal, subviews)
+            return CGSize(width: proposal.width ?? size.width, height: size.height)
         }
 
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-            let ideal = subviews[0].sizeThatFits(.unspecified)
-            subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(ideal))
+            subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(inner(proposal, subviews)))
         }
     }
 }

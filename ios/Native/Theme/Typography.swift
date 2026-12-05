@@ -100,3 +100,9 @@ struct Rem: DynamicProperty {
         }
     }
 }
+
+extension String {
+    /// A run CSS never breaks inside: ASCII with no space (a figure, a currency, a ticker). SwiftUI's Text would break it between characters
+    /// when the column is narrower; the page lets it run past the column, so such a run is laid out at its own width (`fixedSize`).
+    var neverBreaks: Bool { !isEmpty && allSatisfy { $0.isASCII && !$0.isWhitespace } }
+}
