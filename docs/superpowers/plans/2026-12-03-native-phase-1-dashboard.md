@@ -230,17 +230,17 @@
 - Modify: `ios/Native/Host/NativeLayer.swift`, `ios/Shell/ShellViewController.swift`, `ios/Native/Screens/Dashboard/*` as needed
 
 Each item is checked in the simulator against the web page doing the same, and recorded in the F6 checklist below:
-- [ ] The cover: on a cold launch the opening cover lifts when the page has opened and the dashboard's model is in hand (or failed), never later than today's failsafe; the intro starts as it lifts, as on the page.
-- [ ] The data toast: on a cold launch it slides in and out over the native dashboard exactly when the page's does (mirrored from the state), with its text and its ✕.
-- [ ] A refresh run (the bar's ↻): the page runs it as today; when it finishes the page is read again, its `at` advances, and the native model is fetched again.
-- [ ] Pull to refresh: the page is read again (`window.longview.refresh()`), then the model; the spinner as the page's.
-- [ ] A link out (a tile, a section's link, a ticker): the page opens it; the native screen lowers when the page's state says it is there, never before.
-- [ ] Back to the dashboard from a page opened from it: the native screen goes up when the page's state arrives; the swap does not show.
-- [ ] A swipe from the left edge where the page could go back: the same as on the page (go back), or Hugo's decision recorded if it cannot be matched (ask before Task 12).
-- [ ] The app back after `Timing.resume` away: the model fetched again with the pages.
-- [ ] Signed out in the meantime (a 401): the native screen lowers; the page shows sign-in on its next step, as today.
+- [x] The cover: on a cold launch the opening cover lifts when the page has opened and the dashboard's model is in hand (or failed), never later than today's failsafe; the intro starts as it lifts, as on the page.
+- [x] The data toast: on a cold launch it slides in and out over the native dashboard exactly when the page's does (mirrored from the state), with its text and its ✕.
+- [x] A refresh run (the bar's ↻): the page runs it as today; when it finishes the page is read again, its `at` advances, and the native model is fetched again.
+- [x] Pull to refresh: the page is read again (`window.longview.refresh()`), then the model; the spinner as the page's.
+- [x] A link out (a tile, a section's link, a ticker): the page opens it; the native screen lowers when the page's state says it is there, never before.
+- [x] Back to the dashboard from a page opened from it: the native screen goes up when the page's state arrives; the swap does not show.
+- [x] A swipe from the left edge where the page could go back: the same as on the page (go back), or Hugo's decision recorded if it cannot be matched (ask before Task 12).
+- [x] The app back after `Timing.resume` away: the model fetched again with the pages.
+- [x] Signed out in the meantime (a 401): the native screen lowers; the page shows sign-in on its next step, as today.
 
-- [ ] **Commit** `Native: the dashboard's behaviours match the page's`.
+- [x] **Commit** `Native: the dashboard's behaviours match the page's`.
 
 ### Task 11: F4 parity on the Mac [Haiku]
 
