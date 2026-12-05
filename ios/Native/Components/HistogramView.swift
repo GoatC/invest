@@ -21,7 +21,7 @@ import SwiftUI
 /// A touch on a bin shows its tip, the model's strings, as the shell's tooltip does (`tooltipStyle`: Tokens.tooltip*).
 struct HistogramView: View {
     let histogram: Histogram
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
     @State private var picked: Double?
 
     var body: some View {

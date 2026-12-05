@@ -7,7 +7,7 @@ import SwiftUI
 /// | `.card .banner.info` | 1rem, `--muted`, no background, padding 0.6rem 0 |
 struct UnavailableLine: View {
     let unavailable: Unavailable
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Text(unavailable.text).lv(rem).foregroundStyle(Tokens.muted.color)

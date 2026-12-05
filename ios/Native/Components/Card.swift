@@ -17,7 +17,7 @@ struct Card<Content: View>: View {
     var a11y: String?
     @ViewBuilder let content: Content
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.9) {

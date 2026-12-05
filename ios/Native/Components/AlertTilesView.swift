@@ -22,7 +22,7 @@ struct AlertTilesView: View {
     var inCard = false
     @EnvironmentObject private var context: NativeContext
     @Environment(\.displayScale) private var displayScale
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         VStack(spacing: 0) {

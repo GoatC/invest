@@ -16,7 +16,7 @@ struct UpdatesSection: View {
 
 private struct UpdateView: View {
     let card: UpdateCard
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Card(title: card.title, a11y: card.a11y) {

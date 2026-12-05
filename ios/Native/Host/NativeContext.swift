@@ -15,6 +15,9 @@ final class NativeContext: ObservableObject {
     /// The room the status bar and the shell's bar take at the top of the screen (the page's `--shell-top-inline`: the window's safe
     /// area plus the bar's 44): where a poster that runs up under them starts its text. 0 until the shell says.
     @Published var barInline: CGFloat = 0
+    /// The room the shell tells the page the bar takes at the foot (`--shell-bottom`, ShellViewController.sayBottom: the largest it has shown):
+    /// the page ends this far under its last line, so a native screen's content does too. 0 until the shell says.
+    @Published var barBottom: CGFloat = 0
     /// The page's data toast while it shows.
     @Published var toast: ShellToast?
     /// When the screen's one-time motions end (its intro, its ring): set by the screen as they start, read by the DEBUG look run's

@@ -11,7 +11,7 @@ import SwiftUI
 struct AgainstPlanSection: View {
     let section: ScreenSection<PlanCard>
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         switch section {

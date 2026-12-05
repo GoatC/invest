@@ -40,7 +40,7 @@ private struct KeyframePlayer: ViewModifier {
     let resting: KeyframeResting
     let fontSize: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
     @State private var size = CGSize.zero
     @State private var clock = KeyframeTiming.armed
 

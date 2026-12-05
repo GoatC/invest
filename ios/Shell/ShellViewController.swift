@@ -439,6 +439,7 @@ final class ShellViewController: UITabBarController {
         bottom = bottom.rounded()
         guard bottom != saidBottom else { return }
         saidBottom = bottom
+        native?.context.barBottom = bottom
         web.evaluateJavaScript("document.documentElement.style.setProperty('--shell-bottom','\(Int(bottom))px')", completionHandler: nil)
     }
 

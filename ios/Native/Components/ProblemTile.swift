@@ -11,7 +11,7 @@ import SwiftUI
 /// Not in the measured dashboard dump (the page was healthy): the margins are from the CSS above, not from a dump.
 struct ProblemTile: View {
     let problem: Problem
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem) {

@@ -10,7 +10,7 @@ import SwiftUI
 /// | p.muted | 1rem `--muted` when nothing is watched |
 struct WatchlistSection: View {
     let section: ScreenSection<WatchlistCard>
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         switch section {

@@ -16,7 +16,7 @@ import SwiftUI
 /// | tr > * (cards) | left, wraps; an empty cell is not drawn |
 struct ScreenTableView: View {
     let table: ScreenTable
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         let rows = table.rows + table.foot

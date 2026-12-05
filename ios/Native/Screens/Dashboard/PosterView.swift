@@ -32,7 +32,7 @@ struct PosterView: View {
     /// The screen's height: the ground runs on above the poster for 60vh (`.page > .hero::before`).
     let viewportHeight: CGFloat
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     private var intro: Bool { context.play.contains("intro") }
     private var introPlaying: Bool { intro && context.introAllowed }

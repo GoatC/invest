@@ -14,7 +14,7 @@ import SwiftUI
 struct ComingWeekSection: View {
     let card: WeekCard
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Card(title: card.title, a11y: card.a11y) {
@@ -48,7 +48,7 @@ struct ComingWeekSection: View {
 private struct Stop: View {
     let first: Bool
     let last: Bool
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         GeometryReader { box in

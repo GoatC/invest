@@ -19,7 +19,7 @@ struct RiskSection: View {
     static let anchor = "value-at-risk"
 
     let section: ScreenSection<RiskCard>
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         switch section {
@@ -34,7 +34,7 @@ private struct RiskCardView: View {
     /// A tab just pressed, until the page's chart says it shows that horizon (`tag`): the choice itself is the page's, never kept here.
     @State private var tapped: Int?
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Card(title: card.title, info: card.info.map { ($0.text, $0.a11y, $0.mark) }, a11y: card.a11y) {
@@ -89,6 +89,10 @@ private struct RiskCardView: View {
             Text(horizon.value).lv(rem * 2, weight: .semibold, lineHeight: 1.15, tabular: false).foregroundStyle(Tokens.text.color)
             Text(horizon.share).lv(rem).foregroundStyle(Tokens.text.color)
         }
+        // The page's `.stat` is a grid whose one column is as wide as its widest unbreakable run (the figure, 529 pt at AX5, `container-type: inline-size`
+        // takes the grid's own width out of it), so the label and the share beside it lie on one line past the card's edge instead of wrapping at it.
+        // shortcut: the column is as wide as the widest line's own width, not the figure's: a label longer than the figure would not wrap here; upgrade when one is.
+        .modifier(WidestRun())
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(horizon.a11y)
@@ -112,6 +116,24 @@ private struct RiskCardView: View {
     }
 }
 
+/// Lays its one child out at its own ideal width, but is itself only as wide as it is offered: the child runs past the card's edge, the card
+/// stays the page's width (a `fixedSize` would widen the card and everything in it).
+private struct WidestRun: ViewModifier {
+    func body(content: Content) -> some View { RunLayout { content } }
+
+    private struct RunLayout: Layout {
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let ideal = subviews[0].sizeThatFits(.unspecified)
+            return CGSize(width: proposal.width ?? ideal.width, height: ideal.height)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            let ideal = subviews[0].sizeThatFits(.unspecified)
+            subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(ideal))
+        }
+    }
+}
+
 // MARK: - Behind the figure
 
 /// `details.risk-details`: folded under the figure; opened, its parts one under the other (D10 of the phase plan: all native).
@@ -125,7 +147,7 @@ private struct RiskCardView: View {
 /// | the method's list | bulleted, 0.3rem under its summary, 1rem; then 0.88rem above, a 44 pt link in 0.88rem `--accent` |
 private struct RiskDetailsView: View {
     let details: RiskDetails
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         FoldView(openGap: 0.75, a11y: details.a11y, label: { summary }, content: { parts })
@@ -153,7 +175,7 @@ private struct RiskDetailsView: View {
 
 private struct RiskPart<Content: View>: View {
     @ViewBuilder let content: Content
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.9) { content }
@@ -165,7 +187,7 @@ private struct RiskPart<Content: View>: View {
 
 private struct PartTitle: View {
     let text: String
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Text(text).lv(rem, weight: .semibold).foregroundStyle(Tokens.text.color).accessibilityAddTraits(.isHeader)
@@ -177,7 +199,7 @@ private struct InfoFold<Content: View>: View {
     let summary: String
     let a11y: String
     @ViewBuilder let content: Content
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         FoldView(openGap: 0.5, a11y: a11y, label: { Text(summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
@@ -200,7 +222,7 @@ private struct DistributionPart: View {
 
 private struct InputsPart: View {
     let inputs: RiskDetails.Inputs
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         RiskPart {
@@ -215,7 +237,7 @@ private struct InputsPart: View {
 
 private struct FormulaPart: View {
     let formula: RiskDetails.Formula
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         RiskPart {
@@ -227,7 +249,7 @@ private struct FormulaPart: View {
 private struct MethodPart: View {
     let method: RiskDetails.Method
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         RiskPart {
@@ -247,7 +269,7 @@ private struct MethodPart: View {
 /// A fold's body text (`.info-body`): 0.9rem, `--muted`.
 private struct SayText: View {
     let say: Say
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Text(say.text).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(say.a11y)

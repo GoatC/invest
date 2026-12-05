@@ -11,7 +11,7 @@ import SwiftUI
 /// | span.fact-note | 0.82rem, `--muted` |
 struct FactsView: View {
     let facts: [Fact]
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: rem * 0.5) {

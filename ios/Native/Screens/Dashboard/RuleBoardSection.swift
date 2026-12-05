@@ -14,10 +14,11 @@ import SwiftUI
 struct RuleBoardSection: View {
     let rules: RulesCard
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         FoldView(chevron: true, openGap: 0.75, a11y: rules.a11y, label: { head }, content: { open })
+            .lookFrame("card")
     }
 
     private var head: some View {
@@ -31,7 +32,8 @@ struct RuleBoardSection: View {
                     Text(rules.title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
                     Text(rules.count).lv(rem * 0.9, weight: .bold).foregroundStyle(ToneStyle.status(rules.tone).color)
                 }
-                if let which = rules.which { Text(which).lv(rem * 0.82).foregroundStyle(Tokens.muted.color) }
+                // `.rule-fold-which`: nowrap, cut with an ellipsis (it is one line at any size).
+                if let which = rules.which { Text(which).lv(rem * 0.82).lineLimit(1).foregroundStyle(Tokens.muted.color) }
             }
         }
     }

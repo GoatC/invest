@@ -14,7 +14,7 @@ struct InfoButton: View {
     /// The glyph: text in the page's markup (components/info.tsx), so the model's.
     let mark: String
     @EnvironmentObject private var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Button { context.info(text) } label: {

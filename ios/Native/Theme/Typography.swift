@@ -7,7 +7,7 @@ import UIKit
 /// digit is tabular (html[data-shell] body { font-variant-numeric: tabular-nums }); figures that the
 /// page sets in ui-rounded use SF Rounded.
 ///
-/// In a view: `@ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt`, then
+/// In a view: `@Rem private var rem`, then
 /// `Text(x).lv(rem * 1.3, weight: .bold, rounded: true, lineHeight: 1.2)`.
 extension View {
     /// The font, tracking and CSS line height of one run of text. `tracking` is CSS letter-spacing in em; `tabular` false gives proportional digits;
@@ -69,6 +69,34 @@ private extension Font.Weight {
         case .heavy: return .heavy
         case .black: return .black
         default: return .regular
+        }
+    }
+}
+
+/// One rem: the body text style's point size at the Dynamic Type size the view is in (`UIFont.preferredFont(forTextStyle: .body).pointSize`,
+/// 17 at the default size, 53 at the largest accessibility size: the page's `rootFontPx`). Updates with the size, as ScaledMetric does.
+@propertyWrapper
+struct Rem: DynamicProperty {
+    @Environment(\.dynamicTypeSize) private var size
+
+    var wrappedValue: CGFloat {
+        UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: category)).pointSize
+    }
+
+    private var category: UIContentSizeCategory {
+        switch size {
+        case .xSmall: return .extraSmall
+        case .small: return .small
+        case .medium: return .medium
+        case .large: return .large
+        case .xLarge: return .extraLarge
+        case .xxLarge: return .extraExtraLarge
+        case .xxxLarge: return .extraExtraExtraLarge
+        case .accessibility1: return .accessibilityMedium
+        case .accessibility2: return .accessibilityLarge
+        case .accessibility3: return .accessibilityExtraLarge
+        case .accessibility4: return .accessibilityExtraExtraLarge
+        default: return .accessibilityExtraExtraExtraLarge
         }
     }
 }

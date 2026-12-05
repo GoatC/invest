@@ -17,7 +17,7 @@ import SwiftUI
 /// The colour of a slice is the chart palette entry the model names, fixed whatever else is held (SLICE_SLOT, lib/donut-text.ts).
 struct DonutSection: View {
     let card: DonutCard
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Card(title: card.title, link: card.link, a11y: card.a11y) {
@@ -37,7 +37,7 @@ private struct DonutFigure: View {
     let figure: DonutCard.Figure
     @State private var lensIndex = 0
     @State private var selected: String?
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     private var lens: DonutLens { figure.lenses.items[min(lensIndex, figure.lenses.items.count - 1)] }
     private var chosen: DonutSlice? { lens.slices.first { $0.key == selected } }
@@ -71,7 +71,7 @@ private struct DonutFigure: View {
 private struct DonutChart: View {
     let lens: DonutLens
     @Binding var selected: String?
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     /// The ECharts option's width under which the ring is drawn smaller (components/echarts.ts NARROW).
     private static let narrow: CGFloat = 520
@@ -203,7 +203,7 @@ private struct DonutChart: View {
 private struct SliceTable: View {
     let lens: DonutLens
     @Binding var selected: String?
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         if lens.cards { cards } else { grid }
@@ -287,7 +287,7 @@ private struct SliceCard: View {
     let nothingHeld: Say
     let close: DonutCard.Close
     let dismiss: () -> Void
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.4) {

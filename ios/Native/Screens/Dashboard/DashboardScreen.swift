@@ -12,7 +12,7 @@ struct DashboardScreen: View {
     /// The line under every page (app/layout.tsx), after the content.
     let footer: Say?
     @ObservedObject var context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
     /// The anchor is gone to once, after layout, when the screen goes up.
     @State private var anchored = false
 
@@ -39,7 +39,7 @@ struct DashboardScreen: View {
                         if let footer { SiteFooter(line: footer) }
                     }
                     .frame(width: box.size.width, alignment: .topLeading)
-                    .padding(.bottom, (footer == nil ? rem * 2 : 0) + SiteFooter.bodyTail)
+                    .padding(.bottom, (footer == nil ? rem * 2 : 0) + SiteFooter.bodyTail + max(0, context.barBottom - box.safeAreaInsets.bottom))
                     .lookContentSpace()
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if $0 > 0 { goToAnchor(scroll, box) } }
                 }
@@ -78,7 +78,7 @@ struct SiteFooter: View {
     let line: Say
     /// `body.signed-in { padding-bottom: calc(var(--tabbar-space) + 16px) }`: the bar's room is the scroll view's own inset, the 16 CSS px stay.
     static let bodyTail: CGFloat = 16
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Text(line.text).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
@@ -93,7 +93,7 @@ struct DashboardProblemScreen: View {
     let problem: Problem
     let footer: Say?
     let context: NativeContext
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         GeometryReader { box in
@@ -119,7 +119,7 @@ struct DashboardProblemScreen: View {
 /// A section the page could not read (app/page.tsx `Unavailable`: `p.banner.info`): outside a card a tinted box (`.banner.info`).
 struct UnavailableBanner: View {
     let unavailable: Unavailable
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Text(unavailable.text).lv(rem).foregroundStyle(Tokens.infoText.color)
@@ -140,7 +140,7 @@ struct TabRow: View {
     let selected: Int
     let a11y: String
     let choose: (Int) -> Void
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -213,7 +213,7 @@ struct InlineText: View {
 /// The disc of a list item (`::marker`): about 0.32em across, its centre 0.32em above the baseline of the text it sits by.
 struct Bullet: View {
     var size: CGFloat
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Circle().frame(width: size * 0.32, height: size * 0.32)
@@ -229,7 +229,7 @@ struct BulletList: View {
     var size: CGFloat
     var color: LVColor = Tokens.text
     var gap: CGFloat = 0
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         VStack(alignment: .leading, spacing: gap) {

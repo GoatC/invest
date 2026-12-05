@@ -10,7 +10,7 @@ import SwiftUI
 /// | p.small (no plan) | the same, `--muted` (the model's `muted`); with a plan the colour is the body's `--text` |
 struct WindfallSection: View {
     let card: WindfallCard
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Card(title: card.title, link: card.link, a11y: card.a11y) {

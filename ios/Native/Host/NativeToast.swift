@@ -5,7 +5,7 @@ import SwiftUI
 struct NativeToast: View {
     let toast: ShellToast
     let close: () -> Void
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     @State private var height: CGFloat = 0

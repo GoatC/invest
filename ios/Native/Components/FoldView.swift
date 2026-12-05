@@ -21,7 +21,7 @@ struct FoldView<Label: View, Content: View>: View {
     @ViewBuilder let content: Content
     @State private var isOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -79,7 +79,7 @@ extension FoldView where Label == FoldSummary {
 struct FoldSummary: View {
     let text: String
     let weight: Font.Weight
-    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+    @Rem private var rem
 
     var body: some View {
         Text(text).lv(rem, weight: weight).foregroundStyle(Tokens.accent.color)
