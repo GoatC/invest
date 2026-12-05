@@ -56,7 +56,7 @@ struct PosterView: View {
     /// The date, the label, the value and the week capsule.
     private var texts: some View {
         VStack(alignment: .leading, spacing: rem * 0.2) {
-            Text(poster.date).lv(rem * 0.85).foregroundStyle(Tokens.muted.color).fixedSize(horizontal: true, vertical: false)
+            Text(poster.date).lv(rem * 0.85).foregroundStyle(Tokens.muted.color).fixedSize(horizontal: false, vertical: true)
             Text(poster.label).lv(rem * 1.35, weight: .semibold).foregroundStyle(Tokens.text.color)
                 .accessibilityLabel(poster.a11y).accessibilityAddTraits(.isHeader).padding(.top, rem * 0.5)
             value.padding(.top, rem * 0.35)
@@ -71,7 +71,10 @@ struct PosterView: View {
     // MARK: The value
 
     private var value: some View {
-        let size = valueSize
+        let size = valueSize, line = max(size, rem * 1.875)
+        // D14: the page's figure cannot break and runs past the screen at the largest sizes; here the whole value (currency, figure and decimals) scales
+        // down together just enough to fit, and never at a size where it fits.
+        let k = min(1, (width - rem * 2) / naturalWidth(size))
         return HStack(alignment: .lastTextBaseline, spacing: 0) {
             Text(poster.value.currency).font(rounded(rem * 1.125)).foregroundStyle(Tokens.muted.color).padding(.trailing, rem * 0.2)
             Text(poster.value.whole).font(rounded(size)).tracking(-0.02 * size).foregroundStyle(Tokens.text.color)
@@ -80,12 +83,25 @@ struct PosterView: View {
         }
         .fixedSize()
         // The line box is the tallest of its runs at line height 1: at the largest text sizes the decimals' (1.875rem) is taller than the value.
-        .frame(height: max(size, rem * 1.875))
+        .frame(height: line)
         .overlay { ringMark(size) }
         .keyframes(Motion.heroValue, playing: introPlaying, enabled: intro, fontSize: size)
+        .scaleEffect(k, anchor: .topLeading)
+        .frame(width: naturalWidth(size) * k, height: line * k, alignment: .topLeading)
+        .lookFrame("value")
         .frame(width: width - rem * 2, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(poster.value.a11y)
+    }
+
+    /// The value's width at full size (the three runs and the currency's gap), measured with the fonts it is drawn in.
+    private func naturalWidth(_ size: CGFloat) -> CGFloat {
+        func run(_ text: String, _ pt: CGFloat) -> CGFloat {
+            var font = UIFont.systemFont(ofSize: pt, weight: .bold)
+            if let d = font.fontDescriptor.withDesign(.rounded)?.addingAttributes([.featureSettings: [[UIFontDescriptor.FeatureKey.type: 6, UIFontDescriptor.FeatureKey.selector: 0]]]) { font = UIFont(descriptor: d, size: pt) }
+            return (text as NSString).size(withAttributes: [.font: font, .kern: -0.02 * size]).width
+        }
+        return run(poster.value.currency, rem * 1.125) + rem * 0.2 + run(poster.value.whole, size) + run(poster.value.decimals, rem * 1.875)
     }
 
     private func rounded(_ size: CGFloat) -> Font {
@@ -104,12 +120,13 @@ struct PosterView: View {
 
     private func capsule(_ week: Poster.Week) -> some View {
         let fill = weekFill(week.tone), ink = weekInk(week.tone)
-        return HStack(spacing: rem * 0.4) {
+        // D14: the parts wrap onto a second line where the page's capsule runs past the screen (one line where they fit).
+        return FlowLayout(column: rem * 0.4, row: 0) {
             Text(week.mark)
             if let change = week.change { Text(change) }
             Text(week.text).fontWeight(.semibold)
         }
-        .lv(rem * 0.95, weight: .bold).lineLimit(1).fixedSize()
+        .lv(rem * 0.95, weight: .bold)
         .foregroundStyle(ink.color)
         .padding(.horizontal, rem * 0.8)
         .frame(minHeight: rem * 2)
