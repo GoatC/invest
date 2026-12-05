@@ -8,6 +8,10 @@
 #   ios/tests/fidelity.sh record  <path> <id>   a cold launch of each, recorded, cut into frames and pairs
 #   FOLDS='<css selector>' ios/tests/fidelity.sh measure <path> <id>
 #                                               the same with the <details> the selector matches open, into out/<id>/web-open/
+#   STATES='<step>|<step>|...' ios/tests/fidelity.sh measure <path> <id>
+#                                               the page in each state (light, large): after the open, each step, then `still; dump`,
+#                                               one dump per state into out/<id>/web-states/ (a `js <code>` step may hold ; and quotes)
+#                                               The dashboard's: STATES="$(paste -sd'|' ios/tests/fidelity/dashboard-states.txt)"
 #
 # Everything lands in ios/tests/fidelity/out/<id>/ (git-ignored: it holds real figures).
 # Each screenshot and dump is taken after the app says the screen is still (ShellViewController.runLookScript).
@@ -27,6 +31,10 @@ WEB=web; FOLD_STEPS=""; LEAD=0
 if [ -n "${FOLDS:-}" ]; then
   [ "$MODE" = measure ] || die "FOLDS goes with measure only"
   WEB=web-open; FOLD_STEPS="still; details $FOLDS; "; LEAD=2
+fi
+
+if [ -n "${STATES:-}" ]; then
+  [ "$MODE" = measure ] && [ -z "${FOLDS:-}" ] || die "STATES goes with measure only, without FOLDS"
 fi
 
 # --- The simulator: found by name, created only when it is not there. ---
@@ -136,7 +144,30 @@ shoot() {
 each_combo() { local c; for c in $COMBOS; do "$1" "${c%%:*}" "${c##*:}"; done; }
 measure_one() { shoot web "$1" "$2"; }
 native_one() { shoot native "$1" "$2"; }
-measure() { each_combo measure_one; }
+# states: STATES (items split at |). The look script splits its steps at ";", so a `js` item is sent
+# percent-encoded and decoded in the page. Dumps are dump-<state number>.json: after the open (step 1) and
+# a first still (2), state k (from 0) is step 3+3k, its still, and its dump at 5+3k.
+states() {
+  local steps="$OPEN; still" item j=0 k=0 dest="$OUT/web-states"
+  THEME=light
+  xcrun simctl ui "$UDID" appearance light
+  xcrun simctl ui "$UDID" content_size large
+  while IFS= read -r item; do
+    [ -n "$item" ] || continue
+    case "$item" in
+      "js "*) item="js eval(decodeURIComponent(\"$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "${item#js }")\"))" ;;
+    esac
+    steps="$steps; $item; still; dump"; j=$((j + 1))
+  done <<<"$(printf '%s' "$STATES" | tr '|' '\n')"
+  rm -rf "${dest:?}"; mkdir -p "$dest"
+  run web "$steps" "" 0
+  while [ "$k" -lt "$j" ]; do
+    [ -f "$LOOK/dump-$((5 + 3 * k)).json" ] || die "no dump for state $((k + 1))"
+    cp "$LOOK/dump-$((5 + 3 * k)).json" "$dest/dump-$((k + 1)).json"; k=$((k + 1))
+  done
+  echo "fidelity: $j states in $dest"
+}
+measure() { if [ -n "${STATES:-}" ]; then states; else each_combo measure_one; fi; }
 
 compare() {
   local report="$OUT/report.md" c theme size png n pair res
@@ -178,9 +209,25 @@ def walk(n):
             if not (k in NOT_SHOWN and isinstance(v, str)): walk(v)
 model = json.load(open(out + "/native/model-light-large.json"))
 walk(model["body"])
-text = "\n".join(b["text"] for b in json.load(open(out + "/web/dump-light-large.json"))["boxes"] if b["text"])
-missing = [s for s in found if s not in text]
+# The text of every web dump present, per folder: boxes joined with "\n" and with nothing (one string can be split across boxes), whitespace runs as one space.
+import glob
+norm = lambda t: " ".join(t.split())
+hay = {}
+for folder in ("web", "web-open", "web-states"):
+    texts = [[b["text"] for b in json.load(open(f))["boxes"] if b["text"]] for f in sorted(glob.glob("%s/%s/dump-*.json" % (out, folder)))]
+    hay[folder] = [norm(j.join(t)) for t in texts for j in ("\n", "")]
+INFO_MARK = "\u24d8"
+def where(s):
+    s = norm(s)
+    for folder, hs in hay.items():
+        if any(s in h for h in hs): return folder
+    # components/info.tsx draws "ⓘ " in an aria-hidden span (lib/i18n.ts INFO_MARK), so a dump holds the label without it.
+    if s.startswith(INFO_MARK + " "): return where(s[len(INFO_MARK) + 1:])
+    return None
+places = [(s, where(s)) for s in found]
+missing = [s for s, w in places if w is None]
 print("\n## F4 words\n%d display strings, %d missing from the page's text" % (len(found), len(missing)))
+print("found in: " + ", ".join("%s %d" % (f, sum(1 for _, w in places if w == f)) for f in hay))
 for s in missing: print("- %s" % s)
 PY
   echo "fidelity: wrote $report"
