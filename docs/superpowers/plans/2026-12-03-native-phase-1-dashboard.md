@@ -244,8 +244,8 @@ Each item is checked in the simulator against the web page doing the same, and r
 
 ### Task 11: F4 parity on the Mac [Haiku]
 
-- [ ] Run `ios/tests/fidelity.sh compare / dashboard` and read `report.md`'s F4 lines: every display string of the model appears in the web dump's texts, and the debug log has no `F4: top differs` (NativeLayer compares the model's `shell.top` with the page's state for the same path and logs a difference in DEBUG builds; add that line to NativeLayer if Task 2 did not).
-- [ ] Report the lists; a missing string goes back to Task 6's implementer.
+- [x] Run `ios/tests/fidelity.sh compare / dashboard` and read `report.md`'s F4 lines: every display string of the model appears in the web dump's texts, and the debug log has no `F4: top differs` (NativeLayer compares the model's `shell.top` with the page's state for the same path and logs a difference in DEBUG builds; add that line to NativeLayer if Task 2 did not).
+- [x] Report the lists; a missing string goes back to Task 6's implementer.
 
 ### Task 12: R7 The fidelity gate [Opus, the fidelity-judge agent]
 
