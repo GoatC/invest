@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// What every native screen is handed: the shell's doing of what a screen cannot do itself, and what the
@@ -11,8 +12,15 @@ final class NativeContext: ObservableObject {
     @Published var introAllowed = false
     /// The web view's URL fragment when the screen went up (`/#value-at-risk`).
     @Published var anchor: String?
+    /// The room the status bar and the shell's bar take at the top of the screen (the page's `--shell-top-inline`: the window's safe
+    /// area plus the bar's 44): where a poster that runs up under them starts its text. 0 until the shell says.
+    @Published var barInline: CGFloat = 0
     /// The page's data toast while it shows.
     @Published var toast: ShellToast?
+    /// When the screen's one-time motions end (its intro, its ring): set by the screen as they start, read by the DEBUG look run's
+    /// `still` step, as the page's wait reads `document.getAnimations()`. Not published: nothing draws from it.
+    var motionEnds = Date.distantPast
+    var motionRunning: Bool { motionEnds > Date() }
 
     private var openPath: ((String) -> Void)?
     private var showInfo: ((String) -> Void)?

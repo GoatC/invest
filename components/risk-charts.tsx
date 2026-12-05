@@ -98,7 +98,7 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
     <div className="form">
       <div className="segmented" role="group" aria-label={HORIZON_GROUP_NAME}>
         {horizons.map((option, index) => (
-          <button key={option.tab.en} type="button" className={index === selected ? 'tab selected' : 'tab'} aria-pressed={index === selected} onClick={() => setSelected(index)}>
+          <button key={option.tab.en} type="button" className={index === selected ? 'tab selected' : 'tab'} aria-pressed={index === selected} data-shell-item={`var:${option.tab.en}`} onClick={() => setSelected(index)}>
             <Bi {...option.tab} />
           </button>
         ))}

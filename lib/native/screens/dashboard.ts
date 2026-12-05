@@ -231,6 +231,8 @@ export interface DonutSlice extends Named {
   /** Its colour is the class's chart line, by key. */
   line: string;
   share: string;
+  /** The share as the ring's label says it on a phone: no decimals. */
+  ring: string;
   weight: number;
   value: string;
   /** The target as the table prints it: a dash where the lens has none. */
@@ -566,6 +568,7 @@ function donut(view: DashboardView): DonutCard {
                     key: slice.key,
                     line: slice.key,
                     share: percent(slice.weight),
+                    ring: percent(slice.weight, 0),
                     weight: slice.weight,
                     value: twd(slice.valueTwd),
                     target: sliceTarget(slice),

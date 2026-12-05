@@ -72,6 +72,8 @@ final class NativeLayer {
         self.web = web
         if context.play != state.play { context.play = state.play }
         if context.toast != state.toast { context.toast = state.toast }
+        // As ShellViewController.sayTop tells the page: the safe area at the top plus the bar's one line.
+        if let inset = host.view.window?.safeAreaInsets.top, context.barInline != inset + 44 { context.barInline = inset + 44 }
         if state.path != lastPath {
             lastPath = state.path
             declined = nil
@@ -113,6 +115,9 @@ final class NativeLayer {
     }
 
     var scrollView: UIScrollView? { raised?.controller.view.firstScrollView }
+
+    /// The screen's one-time motions are still playing (the DEBUG look run waits them out).
+    var motionRunning: Bool { context.motionRunning }
 
     // MARK: Deciding
 
@@ -178,6 +183,7 @@ final class NativeLayer {
         guard state?.path == path else { return true }
         do {
             let view = try NativeScreens.view(for: id, data: data, context: context)
+            log.info("native: model \(id, privacy: .public) ok")
             let root = AnyView(NativeLayerRoot(content: view, context: context))
             if let up = raised, up.path == path {
                 up.controller.rootView = root

@@ -1,0 +1,222 @@
+import LongViewCore
+import SwiftUI
+
+/// The dashboard (app/page.tsx) as a native screen: the poster, then the sections in the page's order, each from the screen model.
+/// The page is `.page { padding: 1.25rem 1rem 2rem; display: grid; gap: 1.25rem }` with the poster edge to edge (margin 0 -1rem), so
+/// every section sits 1.25 rem below the one before, 1 rem in from the sides, and the page ends 2 rem under the last (dump: `div.dash-row`).
+///
+/// The poster runs under the status bar and the shell's bar (`ignoresSafeArea` at the top); the bars follow this scroll view
+/// (NativeLayer.target). Pull to refresh is the scroll view's own; the run itself is `context.refresh()`.
+struct DashboardScreen: View {
+    let model: DashboardBody
+    @ObservedObject var context: NativeContext
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    /// `body` is the screen's model here, as the task names it; a View's own `body` is below.
+    init(body model: DashboardBody, context: NativeContext) {
+        self.model = model
+        self.context = context
+    }
+
+    /// Where the poster's text starts: under the bars (the shell's word for it, else this view's own safe area).
+    private func bars(_ box: GeometryProxy) -> CGFloat { context.barInline > 0 ? context.barInline : box.safeAreaInsets.top }
+
+    var body: some View {
+        // The outer reader keeps the safe area (its top is the bars' height); the scroll view inside runs up under them.
+        GeometryReader { box in
+            ScrollViewReader { scroll in
+                ScrollView {
+                    // What a section cannot fit (the poster's value at the largest sizes) runs past the edge as the page's does,
+                    // never widening the page: the column is the screen's width and its parts the screen's less 1 rem a side.
+                    VStack(alignment: .leading, spacing: rem * 1.25) {
+                        PosterView(poster: model.poster, width: box.size.width, top: bars(box))
+                        sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem)
+                    }
+                    .frame(width: box.size.width, alignment: .topLeading)
+                    .padding(.bottom, rem * 2)
+                }
+                .refreshable { await context.refresh() }
+                .onAppear { goToAnchor(scroll, box) }
+                .ignoresSafeArea(.container, edges: .top)
+            }
+        }
+        .background(Tokens.bg.color.ignoresSafeArea())
+        .typesettingLanguage(.explicit(.init(languageCode: .chinese, script: .hanTraditional)))
+        .environmentObject(context)
+    }
+
+    private var sections: some View {
+        VStack(alignment: .leading, spacing: rem * 1.25) {
+            if let rules = model.rules { RuleBoardSection(rules: rules) }
+            RiskSection(section: model.risk)
+            WatchlistSection(section: model.watchlist)
+            ComingWeekSection(card: model.week)
+            DonutSection(card: model.donut)
+            WindfallSection(card: model.windfall)
+            AgainstPlanSection(section: model.plan)
+            UpdatesSection(updates: model.updates)
+        }
+    }
+
+    /// `/#value-at-risk`: the card scrolls to just under the bars, as the browser puts an anchor.
+    private func goToAnchor(_ scroll: ScrollViewProxy, _ box: GeometryProxy) {
+        guard context.anchor == RiskSection.anchor else { return }
+        scroll.scrollTo(RiskSection.anchor, anchor: UnitPoint(x: 0.5, y: bars(box) / max(1, box.size.height + box.safeAreaInsets.top)))
+    }
+}
+
+/// What the page shows in place of itself when its first read failed (components/data-problem.tsx).
+struct DashboardProblemScreen: View {
+    let problem: Problem
+    let context: NativeContext
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        GeometryReader { box in
+            ScrollView {
+                ProblemTile(problem: problem)
+                    .padding(.horizontal, rem)
+                    .padding(.top, box.safeAreaInsets.top + rem * 0.15)
+            }
+            .refreshable { await context.refresh() }
+            .ignoresSafeArea(.container, edges: .top)
+        }
+        .background(Tokens.bg.color.ignoresSafeArea())
+        .environmentObject(context)
+    }
+}
+
+// MARK: - Pieces the sections share
+
+/// A section the page could not read (app/page.tsx `Unavailable`: `p.banner.info`): outside a card a tinted box (`.banner.info`).
+struct UnavailableBanner: View {
+    let unavailable: Unavailable
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        Text(unavailable.text).lv(rem).foregroundStyle(Tokens.infoText.color)
+            .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Tokens.infoBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
+            .accessibilityLabel(unavailable.a11y)
+    }
+}
+
+/// A row of choices (`.segmented` > `button.tab`): one line that slides sideways, the chosen one in the accent.
+///
+/// | selector | value |
+/// | .segmented | gap 0.4rem, padding 0.25rem and margin -0.25rem on the sides, so its tabs start at the content edge |
+/// | button.tab | 0.9rem, padding 0.6rem 0.9rem, at least 44 pt tall, capsule, 1 pt `--border-strong` on `--surface`; chosen: `--accent` fill and border, `--accent-text` |
+struct TabRow: View {
+    let tabs: [Named]
+    let selected: Int
+    let a11y: String
+    let choose: (Int) -> Void
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: rem * 0.4) {
+                ForEach(Array(tabs.enumerated()), id: \.offset) { index, tab in button(tab, index) }
+            }
+            .padding(rem * 0.25)
+        }
+        .padding(.horizontal, -rem * 0.25)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(a11y)
+    }
+
+    private func button(_ tab: Named, _ index: Int) -> some View {
+        let on = index == selected
+        return Button { choose(index) } label: {
+            Text(tab.label).lv(rem * 0.9).lineLimit(1)
+                .foregroundStyle((on ? Tokens.accentText : Tokens.text).color)
+                .padding(.horizontal, rem * 0.9).padding(.vertical, rem * 0.6)
+                .frame(minHeight: Tokens.tapMin)
+                .background((on ? Tokens.accent : Tokens.surface).color, in: Capsule())
+                .overlay(Capsule().strokeBorder((on ? Tokens.accent : Tokens.borderStrong).color, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tab.a11y)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// A line of text with links in it, as the page's `<a>` inside a sentence: underlined, in the accent.
+struct InlineText: View {
+    struct Run {
+        var text: String
+        var href: String?
+        var color: LVColor?
+        var bold = false
+    }
+
+    let runs: [Run]
+    var size: CGFloat
+    var color: LVColor = Tokens.text
+    @EnvironmentObject private var context: NativeContext
+
+    var body: some View {
+        Text(attributed).lv(size).foregroundStyle(color.color).tint(Tokens.accent.color)
+            .environment(\.openURL, OpenURLAction { url in
+                context.open(url.relativeString)
+                return .handled
+            })
+    }
+
+    private var attributed: AttributedString {
+        var all = AttributedString()
+        for run in runs {
+            var part = AttributedString(run.text)
+            if let href = run.href, let url = URL(string: href) {
+                part.link = url
+                part.underlineStyle = .single
+                part.foregroundColor = Tokens.accent.color
+            } else if let color = run.color {
+                part.foregroundColor = color.color
+            }
+            if run.bold { part.inlinePresentationIntent = .stronglyEmphasized }
+            all.append(part)
+        }
+        return all
+    }
+}
+
+/// The disc of a list item (`::marker`): about 0.32em across, its centre 0.32em above the baseline of the text it sits by.
+struct Bullet: View {
+    var size: CGFloat
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        Circle().frame(width: size * 0.32, height: size * 0.32)
+            .alignmentGuide(.firstTextBaseline) { $0.height + size * 0.16 }
+            .frame(width: rem * 1.2, alignment: .leading)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A bulleted list (`ul` with `padding-left: 1.2rem`).
+struct BulletList: View {
+    let items: [Say]
+    var size: CGFloat
+    var color: LVColor = Tokens.text
+    var gap: CGFloat = 0
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: gap) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Bullet(size: size)
+                    Text(item.text).lv(size).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(item.a11y)
+                }
+                .foregroundStyle(color.color)
+            }
+        }
+    }
+}
+
+/// A hairline of one pixel in `--border` (a `1px` border or a table rule).
+struct Hairline: View {
+    var body: some View { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+}

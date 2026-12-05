@@ -207,6 +207,7 @@ public struct DonutSlice: Decodable, Equatable, Sendable {
     public let key: String
     public let line: String
     public let share: String
+    public let ring: String
     public let weight: Double
     public let value: String
     public let target: String

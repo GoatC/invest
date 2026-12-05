@@ -7,11 +7,13 @@ import SwiftUI
 /// | section.card | padding 0.9rem 1rem; radius 22 (--radius-lg, fixed); `--surface`; no border, no shadow |
 /// | section.card > h2 | 1.18rem, 600, line height 1.35; 0.9rem above the content (the card is a `.form` grid, gap 0.9rem); padding-right 2.5rem with an ⓘ |
 /// | details.info.how > summary (the ⓘ) | 44 × 44 at 0.5rem from the card's top and right |
-/// | `.card > .row.spread > h2 + a` | `--accent`, min height 44 pt, a › after it (0.3rem, 1.2em) |
+/// | `.card > .row.spread > h2 + a` | `--accent`, min height 44 pt, a › after it (0.3rem, 1.2em); the row wraps (`.row`: gap 0.5rem 1rem), the link then on a line of its own at the start |
 struct Card<Content: View>: View {
     let title: String
     var link: ScreenLink?
     var info: Say?
+    /// The title's VoiceOver name (the model's `a11y`).
+    var a11y: String?
     @ViewBuilder let content: Content
     @EnvironmentObject private var context: NativeContext
     @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
@@ -30,24 +32,41 @@ struct Card<Content: View>: View {
         }
     }
 
-    private var head: some View {
-        HStack(alignment: .center, spacing: 0) {
-            Text(title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
-                .padding(.trailing, info == nil ? 0 : rem * 2.5)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            if let link {
-                Button { context.open(link.href) } label: {
-                    HStack(spacing: rem * 0.3) {
-                        Text(link.label).lv(rem)
-                        Text("›").lv(rem * 1.2)
-                    }
-                    .foregroundStyle(Tokens.accent.color)
-                    .frame(minHeight: Tokens.tapMin)
+    private var heading: some View {
+        Text(title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
+            .padding(.trailing, info == nil ? 0 : rem * 2.5)
+            .accessibilityLabel(a11y ?? title)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var head: some View {
+        if let link {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: rem) {
+                    heading
+                    Spacer(minLength: 0)
+                    linkButton(link)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(link.a11y)
+                VStack(alignment: .leading, spacing: rem * 0.5) {
+                    heading
+                    linkButton(link)
+                }
             }
+        } else {
+            heading.frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func linkButton(_ link: ScreenLink) -> some View {
+        Button { context.open(link.href) } label: {
+            HStack(spacing: rem * 0.3) {
+                Text(link.label).lv(rem)
+                Text("›").lv(rem * 1.2)
+            }
+            .foregroundStyle(Tokens.accent.color)
+            .frame(minHeight: Tokens.tapMin)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(link.a11y)
     }
 }

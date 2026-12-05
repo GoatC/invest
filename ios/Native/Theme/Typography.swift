@@ -10,10 +10,10 @@ import UIKit
 /// In a view: `@ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt`, then
 /// `Text(x).lv(rem * 1.3, weight: .bold, rounded: true, lineHeight: 1.2)`.
 extension View {
-    /// The font, tracking and CSS line height of one run of text. `tracking` is CSS letter-spacing in em;
+    /// The font, tracking and CSS line height of one run of text. `tracking` is CSS letter-spacing in em; `tabular` false gives proportional digits;
     /// `lineHeight` is the CSS unitless line height (the body's 1.35 when the page sets none).
-    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0) -> some View {
-        modifier(LVText(size: size, weight: weight, rounded: rounded, lineHeight: lineHeight, tracking: tracking))
+    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0, tabular: Bool = true) -> some View {
+        modifier(LVText(size: size, weight: weight, rounded: rounded, lineHeight: lineHeight, tracking: tracking, tabular: tabular))
     }
 }
 
@@ -23,14 +23,17 @@ private struct LVText: ViewModifier {
     let rounded: Bool
     let lineHeight: CGFloat
     let tracking: CGFloat
+    /// False for the few figures the page sets in proportional digits (`font-variant-numeric: normal`: the VaR figure).
+    let tabular: Bool
 
     func body(content: Content) -> some View {
         // CSS puts half the line box's extra height above the first line and below the last; SwiftUI only
         // between lines, so the rest goes on as padding: the box is then line-height × size, as the page's.
-        let extra = max(0, size * lineHeight - Self.natural(size: size, weight: weight, rounded: rounded))
+        // A line height under the font's own (the VaR figure's 1.15) takes space away, as CSS's negative half-leading does.
+        let extra = size * lineHeight - Self.natural(size: size, weight: weight, rounded: rounded)
+        let font = Font.system(size: size, weight: weight, design: rounded ? .rounded : .default)
         content
-            .font(.system(size: size, weight: weight, design: rounded ? .rounded : .default))
-            .monospacedDigit()
+            .font(tabular ? font.monospacedDigit() : font)
             .tracking(size * tracking)
             .lineSpacing(extra)
             .padding(.vertical, extra / 2)

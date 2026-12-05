@@ -1,0 +1,242 @@
+import LongViewCore
+import SwiftUI
+
+/// The Value at Risk card (components/risk-card.tsx, risk-charts.tsx `VarFigure`, risk-details.tsx): the figure with its toggle and line, and
+/// everything behind it folded under it, all drawn natively from `risk.details` (the page's own distribution chart is not handed over).
+///
+/// | selector | value |
+/// | section.card#value-at-risk | as Card; a card with an ⓘ has one more row's gap (0.9rem) before its fold: the ⓘ's own empty grid row |
+/// | div.form | gap 0.9rem: the tabs, the stat, the note, the chart |
+/// | div.stat | gap 0.25rem: the label 0.88rem `--muted`, the figure (`.var-value`: 2rem, 650, line 1.15, proportional digits), the share 1rem |
+/// | p | the note, 1rem |
+/// | figure.chart-figure | the page's `var` chart, 72 pt tall, then the caption 0.88rem `--muted`; gap 0.5rem |
+///
+/// The toggle is pressed on the page too (`context.press`, `data-shell-item="var:<key>"`), so the page's next hand-over of `var` is the other horizon's.
+///
+/// shortcut: the figure's 650 weight is drawn semibold; upgrade with a variable-weight font.
+struct RiskSection: View {
+    /// The fragment `/risk` redirects to (`/#value-at-risk`): the screen opens scrolled here.
+    static let anchor = "value-at-risk"
+
+    let section: ScreenSection<RiskCard>
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        switch section {
+        case .unavailable(let unavailable): UnavailableBanner(unavailable: unavailable)
+        case .shown(let card): RiskCardView(card: card).id(Self.anchor)
+        }
+    }
+}
+
+private struct RiskCardView: View {
+    let card: RiskCard
+    @State private var selected = 0
+    @EnvironmentObject private var context: NativeContext
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        Card(title: card.title, info: card.info, a11y: card.a11y) {
+            if let notice = card.notice { self.notice(notice) }
+            if !card.horizons.isEmpty { figure }
+            RiskDetailsView(details: card.details).padding(.top, card.info == nil ? 0 : rem * 0.9)
+        }
+    }
+
+    @ViewBuilder private func notice(_ notice: RiskCard.Notice) -> some View {
+        if notice.tone == "watch" {
+            Text(notice.text).lv(rem).foregroundStyle(Tokens.warnText.color)
+                .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Tokens.warnBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
+                .accessibilityLabel(notice.a11y)
+        } else {
+            Text(notice.text).lv(rem).foregroundStyle(Tokens.muted.color)
+                .padding(.vertical, rem * 0.6).frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(notice.a11y)
+        }
+    }
+
+    private var horizon: VarHorizon { card.horizons[min(selected, card.horizons.count - 1)] }
+
+    private var figure: some View {
+        VStack(alignment: .leading, spacing: rem * 0.9) {
+            TabRow(tabs: card.horizons.map(\.tab), selected: selected, a11y: card.toggle.a11y) { index in
+                selected = index
+                context.press("var:" + card.horizons[index].key)
+            }
+            stat
+            Text(horizon.note).lv(rem).foregroundStyle(Tokens.text.color)
+            chart
+        }
+    }
+
+    private var stat: some View {
+        VStack(alignment: .leading, spacing: rem * 0.25) {
+            Text(horizon.label).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            Text(horizon.value).lv(rem * 2, weight: .semibold, lineHeight: 1.15, tabular: false).foregroundStyle(Tokens.text.color)
+            Text(horizon.share).lv(rem).foregroundStyle(Tokens.text.color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(horizon.a11y)
+    }
+
+    @ViewBuilder private var chart: some View {
+        if let ref = horizon.chart {
+            VStack(alignment: .leading, spacing: rem * 0.5) {
+                ZStack {
+                    Color.clear
+                    if let spec = context.charts[ref.chart] { NativeChartView(spec: spec) }
+                }
+                .frame(height: 72)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(ref.a11y)
+                Text(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            }
+        } else {
+            Text(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+        }
+    }
+}
+
+// MARK: - Behind the figure
+
+/// `details.risk-details`: folded under the figure; opened, its parts one under the other (D10 of the phase plan: all native).
+///
+/// | selector | value |
+/// | details.risk-details | a 1 pt `--border` rule above, 0.75rem padding above the summary; summary 600 `--accent`, then ` · ` and the share beyond in `--muted`; 0.75rem under it when open |
+/// | div.risk-part | a 1 pt `--border` rule above, 0.9rem padding above; parts 0.9rem apart; its own parts 0.9rem apart |
+/// | h3 | 1rem, 600 |
+/// | details.info > summary | ⓘ and its name, 0.85rem `--muted`, its triangle first; the body 0.5rem under it, 0.9rem `--muted`, gap 0.5rem |
+/// | details (a table) | its summary in `--accent`, the table right under it |
+/// | the method's list | bulleted, 0.3rem under its summary, 1rem; then 0.88rem above, a 44 pt link in 0.88rem `--accent` |
+private struct RiskDetailsView: View {
+    let details: RiskDetails
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        FoldView(openGap: 0.75, a11y: details.a11y, label: { summary }, content: { parts })
+            .padding(.top, rem * 0.75)
+            .overlay(alignment: .top) { Hairline() }
+    }
+
+    private var summary: some View {
+        let accent: Text = Text(details.summary).foregroundStyle(Tokens.accent.color)
+        let beyond: Text = Text(" · " + (details.beyond ?? "")).foregroundStyle(Tokens.muted.color)
+        return (details.beyond == nil ? accent : accent + beyond).lv(rem, weight: .semibold)
+    }
+
+    private var parts: some View {
+        VStack(alignment: .leading, spacing: rem * 0.9) {
+            if let distribution = details.distribution { DistributionPart(distribution: distribution) }
+            if let inputs = details.inputs { InputsPart(inputs: inputs) }
+            if let formula = details.formula { FormulaPart(formula: formula) }
+            if let weekly = details.weekly { RiskPart { FoldView(fold: weekly) { ScreenTableView(table: $0) } } }
+            MethodPart(method: details.method)
+        }
+    }
+}
+
+private struct RiskPart<Content: View>: View {
+    @ViewBuilder let content: Content
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: rem * 0.9) { content }
+            .padding(.top, rem * 0.9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { Hairline() }
+    }
+}
+
+private struct PartTitle: View {
+    let text: String
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        Text(text).lv(rem, weight: .semibold).foregroundStyle(Tokens.text.color).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// `details.info` inside a part: ⓘ and its name, its text folded under it.
+private struct InfoFold<Content: View>: View {
+    let summary: String
+    let a11y: String
+    @ViewBuilder let content: Content
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        FoldView(openGap: 0.5, a11y: a11y, label: { Text("ⓘ " + summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
+    }
+}
+
+private struct DistributionPart: View {
+    let distribution: RiskDetails.Distribution
+
+    var body: some View {
+        RiskPart {
+            PartTitle(text: distribution.title)
+            FactsView(facts: distribution.facts)
+            InfoFold(summary: distribution.info.summary, a11y: distribution.info.a11y) { SayText(say: distribution.info.content) }
+            HistogramView(histogram: distribution.histogram)
+            FoldView(fold: distribution.returns) { ScreenTableView(table: $0) }
+        }
+    }
+}
+
+private struct InputsPart: View {
+    let inputs: RiskDetails.Inputs
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        RiskPart {
+            PartTitle(text: inputs.title)
+            InfoFold(summary: inputs.info.summary, a11y: inputs.info.a11y) { SayText(say: inputs.info.content) }
+            ScreenTableView(table: inputs.table)
+            if let standIns = inputs.standIns { Text(standIns.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(standIns.a11y) }
+            FoldView(fold: inputs.correlations) { ScreenTableView(table: $0) }
+        }
+    }
+}
+
+private struct FormulaPart: View {
+    let formula: RiskDetails.Formula
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        RiskPart {
+            InfoFold(summary: formula.label, a11y: formula.a11y) { BulletList(items: formula.lines, size: rem * 0.9, color: Tokens.muted, gap: rem * 0.35) }
+        }
+    }
+}
+
+private struct MethodPart: View {
+    let method: RiskDetails.Method
+    @EnvironmentObject private var context: NativeContext
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        RiskPart {
+            VStack(alignment: .leading, spacing: 0) {
+                FoldView(openGap: 0.3, a11y: method.a11y, label: { FoldSummary(text: method.summary, weight: .regular) }, content: { BulletList(items: method.notes, size: rem) })
+                Button { context.open(method.link.href) } label: {
+                    Text(method.link.label).lv(rem * 0.88).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(method.link.a11y)
+                .padding(.vertical, rem * 0.88)
+            }
+        }
+    }
+}
+
+/// A fold's body text (`.info-body`): 0.9rem, `--muted`.
+private struct SayText: View {
+    let say: Say
+    @ScaledMetric(relativeTo: .body) private var rem = Tokens.rootFontPt
+
+    var body: some View {
+        Text(say.text).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(say.a11y)
+    }
+}

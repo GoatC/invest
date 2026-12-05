@@ -812,7 +812,9 @@ extension ShellViewController {
     /// The native screen's scroll view when one is up, else the page.
     func lookScroll(to y: Double) {
         if let scroll = native?.scrollView {
-            scroll.setContentOffset(CGPoint(x: 0, y: y - scroll.adjustedContentInset.top), animated: false)
+            // Not past the end of the content, as the web view's own scroll stops there (so a page's last screens compare with the page's).
+            let most = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
+            scroll.setContentOffset(CGPoint(x: 0, y: max(-scroll.adjustedContentInset.top, min(y - scroll.adjustedContentInset.top, most))), animated: false)
         } else {
             web.evaluateJavaScript("window.scrollTo(0,\(y))", completionHandler: nil)
         }
@@ -824,8 +826,8 @@ extension ShellViewController {
     func lookStill() async {
         for _ in 0..<150 where cover.superview != nil || state?.toast != nil { try? await Task.sleep(for: .milliseconds(200)) }
         _ = try? await web.callAsyncJavaScript(SpecDump.still, contentWorld: .page)
-        // shortcut: a fixed wait for the screen's own motion, as no screen reports it done yet; upgrade when Task 9's screen can say so.
-        if native?.scrollView != nil { try? await Task.sleep(for: .seconds(2)) }
+        // The screen says when its own one-time motions end (NativeContext.motionEnds), as the page's animations say it.
+        if let native, native.scrollView != nil { while native.motionRunning { try? await Task.sleep(for: .milliseconds(100)) } }
     }
 
     /// Writes the screen model it shows (`model-N.json`) when a native screen is up, else the page's spec

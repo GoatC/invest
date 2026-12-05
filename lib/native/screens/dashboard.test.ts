@@ -203,6 +203,7 @@ describe('the dashboard screen model (R3)', () => {
     assert.match(product?.a11y ?? '', /^一般資金池的資產配置圓餅圖；資產配置頁列出每個區塊。 · Product type 產品類別$/);
     const slice = product?.slices[0];
     assert.deepEqual([slice?.key, slice?.label, slice?.line, slice?.share, slice?.value], ['equity_etf', '股票 ETF', 'equity_etf', '46.7%', 'NT$467,000']);
+    assert.equal(slice?.ring, '47%');
     assert.deepEqual([slice?.card.a11y, slice?.card.head], ['Equity ETF 股票 ETF 成分', '46.7% · NT$467,000']);
     assert.deepEqual(body.donut.figure?.close, { label: '✕', a11y: 'Close 關閉' });
     assert.equal(slice?.target, '—');
