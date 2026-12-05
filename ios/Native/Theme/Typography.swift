@@ -102,7 +102,20 @@ struct Rem: DynamicProperty {
 }
 
 extension String {
-    /// A run CSS never breaks inside: ASCII with no space (a figure, a currency, a ticker). SwiftUI's Text would break it between characters
-    /// when the column is narrower; the page lets it run past the column, so such a run is laid out at its own width (`fixedSize`).
-    var neverBreaks: Bool { !isEmpty && allSatisfy { $0.isASCII && !$0.isWhitespace } }
+    /// A run CSS never breaks inside: no whitespace and no CJK (Latin, digits and symbols, the minus sign U+2212 of a negative figure included).
+    var neverBreaks: Bool { !isEmpty && unicodeScalars.allSatisfy { !$0.properties.isWhitespace && !Self.isCJK($0) } }
+
+    /// The same run with a zero-width space after each comma, currency sign and slash, so a column narrower than the figure (D12: a native
+    /// screen keeps a figure inside its card where the page lets it run past) wraps at those points rather than between any two digits.
+    var softBreaks: String {
+        guard neverBreaks else { return self }
+        return reduce(into: "") { out, ch in out.append(ch); if ",$/".contains(ch) { out.append("\u{200B}") } }
+    }
+
+    private static func isCJK(_ s: Unicode.Scalar) -> Bool {
+        switch s.value {
+        case 0x2E80...0x9FFF, 0xF900...0xFAFF, 0xFF00...0xFFEF: return true
+        default: return false
+        }
+    }
 }

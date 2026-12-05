@@ -209,6 +209,16 @@ private struct SliceTable: View {
         if lens.cards { cards } else { TableWrap { grid } }
     }
 
+    /// The page's row is taller than its padding and line: the name button is an inline-flex whose baseline is its 10 pt key's bottom, so it hangs
+    /// from the line's baseline and the line box grows (AX5: row 123 against 112; `td` > `button.slice-button`, y 36 under the row's top, not 24).
+    private var keyShift: CGFloat {
+        let size = rem * 0.88, box = size * Tokens.bodyLineHeight
+        let font = UIFont.systemFont(ofSize: size)
+        // 0.35: at the default size the formula gives about 0.3, the page's row is within 0.1 of its padding, line and rule (36.61); only the
+        // large sizes carry the shift (AX5: 11.3).
+        return max(0, font.ascender + (box - font.lineHeight) / 2 - (box / 2 + 5) - 0.35)
+    }
+
     private var grid: some View {
         Grid(alignment: .topLeading, horizontalSpacing: rem * 0.7, verticalSpacing: 0) {
             GridRow {
@@ -227,7 +237,7 @@ private struct SliceTable: View {
                     figure(slice.share)
                     figure(slice.value)
                 }
-                .padding(.vertical, rem * 0.45)
+                .padding(.vertical, rem * 0.45).padding(.top, keyShift)
                 .background(selected == slice.key ? Tokens.infoBg.color : .clear)
                 if index < lens.slices.count - 1 { Hairline().gridCellColumns(lens.columns.count) }
             }

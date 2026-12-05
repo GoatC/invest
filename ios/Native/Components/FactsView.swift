@@ -27,7 +27,7 @@ struct FactsView: View {
     private func fact(_ fact: Fact) -> some View {
         VStack(alignment: .leading, spacing: rem * 0.15) {
             label(fact)
-            Text(fact.value).lv(rem * 1.06, weight: .bold, rounded: true).foregroundStyle(Tokens.text.color).fixedSize(horizontal: fact.value.neverBreaks, vertical: false)
+            Text(fact.value.softBreaks).lv(rem * 1.06, weight: .bold, rounded: true).foregroundStyle(Tokens.text.color)
             if let note = fact.note { Text(note).lv(rem * 0.82).foregroundStyle(Tokens.muted.color) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

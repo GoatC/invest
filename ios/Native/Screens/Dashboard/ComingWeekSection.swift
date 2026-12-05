@@ -30,7 +30,8 @@ struct ComingWeekSection: View {
     }
 
     private func station(_ event: WeekCard.Event, first: Bool, last: Bool) -> some View {
-        StationLine(event: event)
+        (Text(event.when).fontWeight(.semibold) + Text(" ") + Text(event.text))
+            .lv(rem).foregroundStyle(Tokens.text.color)
             .padding(.vertical, rem * 0.55).padding(.leading, rem * 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { Stop(first: first, last: last) }
@@ -61,35 +62,5 @@ private struct Stop: View {
             .frame(width: rem, height: rem).offset(x: rem * 0.22, y: height / 2 - rem / 2)
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// One station's line: the date and time are `span.nowrap` (white-space: nowrap), so when the column is narrower than they are (the largest text
-/// sizes) they take a line to themselves, running past the edge, and the text wraps under them; otherwise the two run on as one paragraph.
-private struct StationLine: View {
-    let event: WeekCard.Event
-    @State private var whenWidth: CGFloat = 0
-    @State private var room: CGFloat = .infinity
-    @Rem private var rem
-
-    var body: some View {
-        Group {
-            if whenWidth > room {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Past the edge: a frame of no width, so the line takes none of the card's.
-                    Text(event.when).lv(rem, weight: .semibold).fixedSize(horizontal: true, vertical: false).frame(width: 0, alignment: .leading)
-                    Text(event.text).lv(rem)
-                }
-            } else {
-                (Text(event.when).fontWeight(.semibold) + Text(" ") + Text(event.text)).lv(rem)
-            }
-        }
-        .foregroundStyle(Tokens.text.color)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
-        .background(alignment: .leading) {
-            Text(event.when).lv(rem, weight: .semibold).fixedSize().hidden().accessibilityHidden(true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { whenWidth = $0 }
-        }
     }
 }
