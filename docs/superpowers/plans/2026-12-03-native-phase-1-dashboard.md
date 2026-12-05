@@ -283,5 +283,5 @@ Each item is checked in the simulator against the web page doing the same, and r
 | 13 | Dynamic Type at AX5: the tiles reflow as the page's | | | [ ] |
 | 14 | Reduce Motion: every animation instant | | | [ ] |
 | 15 | VoiceOver reads each tile's accessible name, in the page's order | | | [ ] |
-| 16 | The left-edge swipe where the page can go back | WKWebView's back swipe (canGoBack true on return) | NOT MATCHED: see task-10-report.md (the screen is a sibling above the web view; its recogniser never sees the touch). Hugo's decision needed | [ ] |
+| 16 | The left-edge swipe where the page can go back | WKWebView's back swipe (canGoBack true on return) | No back swipe, by Hugo's decision D13 (2026-12-05): like the first screen of an iPhone tab, tabs move with the tab bar; a known difference from the page | [ ] |
 | 17 | Offline or a server error: the web dashboard shows | Error page / dashboard | `fake401` step: the screen lowered at once and the web dashboard showed (dump instead of model); retried when the page's `at` advances or on any resume | [ ] |

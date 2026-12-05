@@ -147,13 +147,19 @@ function readAt(): string | undefined {
   return document.querySelector<HTMLElement>('.page > .hero')?.dataset.at;
 }
 
-/** The data toast as drawn now: its tile (`data-tile`, set from the same data the banner shows) and whether it fades out; null while none shows. */
+/**
+ * The data toast as drawn now; null while none shows. `tile` (`data-tile`, set from the same data the banner shows) is what the native
+ * toast draws; `text` and `tone` stay for a shell build from before it, which reads them.
+ */
 function readToast(): ShellToast | null {
   const toast = document.querySelector<HTMLElement>('.data-toast');
   const raw = toast?.dataset.tile;
   if (!toast || !raw) return null;
   try {
-    return { tile: JSON.parse(raw) as ShellToast['tile'], leaving: toast.classList.contains('leaving') };
+    const tile = JSON.parse(raw) as ShellToast['tile'];
+    const text = [...toast.childNodes].filter((node) => !(node instanceof HTMLElement && node.matches('.toast-close'))).map((node) => node.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
+    const tone = (['alert', 'watch', 'ok'] as const).find((name) => toast.querySelector(`.alert-group.${name}`)) ?? 'info';
+    return { text, leaving: toast.classList.contains('leaving'), tone, tile };
   } catch {
     return null;
   }
@@ -293,9 +299,9 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     changes.observe(document.body, { childList: true, subtree: true, characterData: true });
     // The opening screen lifting marks <html> (components/preload.tsx).
     changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-opened', 'data-theme', 'data-theme-choice'] });
-    // Its progress, which the shell's cover shows on the mark's line.
+    // Its progress, which the shell's cover shows on the mark's line, and its `leaving` class, which releases the poster's paused intro (no animation event says so).
     const splash = document.getElementById('splash');
-    if (splash) changes.observe(splash, { attributes: true, attributeFilter: ['style'] });
+    if (splash) changes.observe(splash, { attributes: true, attributeFilter: ['style', 'class'] });
     window.addEventListener('scroll', soon, { passive: true });
     for (const event of ['animationstart', 'animationend', 'animationcancel']) document.addEventListener(event, motionChanged, true);
     return () => {

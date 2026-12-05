@@ -91,11 +91,16 @@ export interface ShellNext {
   tone: 'act' | 'info';
 }
 
-/** The data toast (components/data-toast.tsx) while it shows: its tile as data, never scraped from the page's text. */
+/** The data toast (components/data-toast.tsx) while it shows. */
 export interface ShellToast {
+  /** Its tile as data (never scraped): what the native toast draws. */
   tile: AlertTileModel;
+  /** The page's text of it, kept for a shell build from before `tile`. */
+  text: string;
   /** It is fading out. */
   leaving: boolean;
+  /** The tone of the alert tile inside it (components/alert-tiles.tsx), kept for the same builds. */
+  tone: 'alert' | 'watch' | 'info' | 'ok';
 }
 
 /** One message from the page to the shell, sent whenever any of it changes. */
