@@ -23,7 +23,7 @@ struct NativeToast: View {
             AlertTilesView(tiles: toast.tiles)
             // .toast-close: absolute, top and right 0, --tap-min wide (and as high).
             Button(action: close) {
-                Text("✕").lv(rem).foregroundStyle(Tokens.text.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
+                StatusMark(text: "✕", size: rem).foregroundStyle(Tokens.text.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
             }
             .accessibilityLabel("關閉 Close")
         }

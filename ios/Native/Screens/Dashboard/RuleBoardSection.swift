@@ -23,7 +23,7 @@ struct RuleBoardSection: View {
 
     private var head: some View {
         HStack(spacing: rem * 0.75) {
-            Text(rules.icon).lv(rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(rules.tone).color)
+            StatusMark(text: rules.icon, size: rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(rules.tone).color)
                 .frame(width: rem * 1.4, height: rem * 1.4)
                 .background(ToneStyle.badge(rules.tone).color, in: Circle())
                 .accessibilityHidden(true)

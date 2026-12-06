@@ -220,29 +220,22 @@ private struct SliceTable: View {
     }
 
     private var grid: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: rem * 0.7, verticalSpacing: 0) {
-            GridRow {
-                ForEach(Array(lens.columns.enumerated()), id: \.offset) { index, column in
-                    Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
-                        .accessibilityLabel(column.a11y)
-                        .frame(maxWidth: index == 0 ? .infinity : nil, alignment: column.end ? .trailing : .leading)
-                        .gridColumnAlignment(column.end ? .trailing : .leading)
-                }
+        AutoTableLayout(columns: lens.columns.count) {
+            ForEach(Array(lens.columns.enumerated()), id: \.offset) { index, column in
+                Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+                    .accessibilityLabel(column.a11y)
+                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true)
             }
-            .padding(.vertical, rem * 0.45)
-            Hairline().gridCellColumns(lens.columns.count)
             ForEach(Array(lens.slices.enumerated()), id: \.element.key) { index, slice in
-                GridRow {
-                    name(slice).frame(maxWidth: .infinity, alignment: .leading)
-                    figure(slice.share)
-                    figure(slice.value)
-                }
-                .padding(.vertical, rem * 0.45).padding(.top, keyShift)
-                .background(selected == slice.key ? Tokens.infoBg.color : .clear)
-                if index < lens.slices.count - 1 { Hairline().gridCellColumns(lens.columns.count) }
+                let rule = index < lens.slices.count - 1
+                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, topExtra: keyShift).background(highlight(slice))
+                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, topExtra: keyShift).background(highlight(slice))
+                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, topExtra: keyShift).background(highlight(slice))
             }
         }
     }
+
+    private func highlight(_ slice: DonutSlice) -> Color { selected == slice.key ? Tokens.infoBg.color : .clear }
 
     private var cards: some View {
         VStack(alignment: .leading, spacing: 0) {

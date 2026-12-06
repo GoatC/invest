@@ -181,7 +181,7 @@ private struct InfoFold<Content: View>: View {
     @Rem private var rem
 
     var body: some View {
-        FoldView(openGap: 0.5, a11y: a11y, label: { Text(summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
+        FoldView(openGap: 0.5, markerColor: Tokens.muted, markerEm: 0.85, a11y: a11y, label: { Text(summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
     }
 }
 

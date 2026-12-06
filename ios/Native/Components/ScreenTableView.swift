@@ -9,7 +9,7 @@ import SwiftUI
 /// | th | 0.8rem, 600, `--muted`; padding 0.45rem 0.35rem (none at the table's left and right edge); `end` right |
 /// | th in a body row (`header`) | 0.8rem, 600, `--muted`, as a column head |
 /// | td | padding as th; 1 pt `--border` below, none under the last row; `end` right; `nowrap` keeps its column as wide as the text; `strong` 700 (900 inside a 600 cell); td.small is 0.88rem too |
-/// | first column | takes the width the others leave |
+/// | columns | the page's automatic layout (AutoTableLayout): spare width goes to every column in proportion to its max-content width |
 /// | tr (cards) | padding 0.7rem 0; two columns, gap 0.35rem 1rem; 1 pt `--border` below |
 /// | tr > :first-child (cards) | the whole width, 600 |
 /// | tr > :not(:first-child)::before (cards) | the column's name above the value: 0.75rem, 400, `--muted`, line 1.1rem; none when the column has no name |
@@ -31,42 +31,24 @@ struct ScreenTableView: View {
     }
 
     private func plain(_ rows: [LongViewCore.TableRow]) -> some View {
-        Grid(alignment: .topLeading, horizontalSpacing: rem * 0.7, verticalSpacing: 0) {
-            GridRow {
-                ForEach(Array(table.columns.enumerated()), id: \.offset) { index, column in headCell(column, index) }
-            }
-            .padding(.vertical, rem * 0.45)
-            line
+        AutoTableLayout(columns: table.columns.count) {
+            ForEach(Array(table.columns.enumerated()), id: \.offset) { index, column in headCell(column, index) }
             ForEach(Array(rows.enumerated()), id: \.element.key) { rowIndex, row in
-                GridRow {
-                    ForEach(Array(row.cells.enumerated()), id: \.offset) { index, cell in bodyCell(cell, index) }
-                }
-                .padding(.vertical, rem * 0.45)
-                if rowIndex < rows.count - 1 { line }
+                ForEach(Array(row.cells.enumerated()), id: \.offset) { index, cell in bodyCell(cell, index, rule: rowIndex < rows.count - 1) }
             }
         }
     }
 
-    /// The first column takes the width the others leave.
-    private func grow(_ index: Int) -> CGFloat? { index == 0 ? CGFloat.infinity : nil }
-
     private func headCell(_ column: LongViewCore.TableColumn, _ index: Int) -> some View {
-        let side: Alignment = column.end ? .trailing : .leading
-        return Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+        Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
             .accessibilityLabel(column.a11y)
-            .frame(maxWidth: grow(index), alignment: side)
-            .gridColumnAlignment(column.end ? .trailing : .leading)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true)
     }
 
-    private func bodyCell(_ cell: TableCell, _ index: Int) -> some View {
-        let side: Alignment = cell.end ? .trailing : .leading
-        return text(cell, weight: .regular)
-            .frame(maxWidth: grow(index), alignment: side)
+    private func bodyCell(_ cell: TableCell, _ index: Int, rule: Bool) -> some View {
+        text(cell, weight: .regular)
             .fixedSize(horizontal: cell.nowrap, vertical: false)
-    }
-
-    private var line: some View {
-        Rectangle().fill(Tokens.border.color).frame(height: 1).gridCellColumns(table.columns.count)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule)
     }
 
     private func card(_ row: LongViewCore.TableRow) -> some View {

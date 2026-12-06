@@ -1,0 +1,83 @@
+import SwiftUI
+
+/// The page's automatic table layout (CSS 2.1 §17.5.2.2, `table { width: 100%; border-collapse: collapse }`, no `table-layout: fixed`):
+/// a column is never narrower than its widest unbreakable run (min-content) nor, while there is room, narrower than its longest line
+/// (max-content). With room to spare the spare width goes to every column in proportion to its max-content width; between the two it
+/// goes in proportion to the room each column has to grow (max - min). Cells are placed row-major, `columns` to a row; a row is as high
+/// as its tallest cell at its column's width, and each cell is given the whole row to fill.
+///
+/// Measured on the dashboard's slice table at 334 pt: cells 174.5 / 63.39 / 96.14 wide (verdict item 8), where one `Grid` gave all the
+/// spare width to the first column.
+struct AutoTableLayout: Layout {
+    let columns: Int
+
+    private func widths(_ subviews: Subviews, available: CGFloat?) -> [CGFloat] {
+        let rows = subviews.count / max(columns, 1)
+        var mins = [CGFloat](repeating: 0, count: columns), maxs = mins
+        for index in subviews.indices where index / columns < rows {
+            let column = index % columns
+            mins[column] = max(mins[column], subviews[index].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width)
+            maxs[column] = max(maxs[column], subviews[index].sizeThatFits(.unspecified).width)
+        }
+        let sumMin = mins.reduce(0, +), sumMax = maxs.reduce(0, +)
+        guard let available, available.isFinite, available > sumMin else { return mins }
+        if available >= sumMax {
+            let spare = available - sumMax
+            return maxs.map { sumMax > 0 ? $0 + spare * $0 / sumMax : available / CGFloat(columns) }
+        }
+        let room = sumMax - sumMin
+        return zip(mins, maxs).map { $0 + (available - sumMin) * ($1 - $0) / room }
+    }
+
+    private func heights(_ subviews: Subviews, _ widths: [CGFloat]) -> [CGFloat] {
+        stride(from: 0, to: subviews.count - columns + 1, by: columns).map { start in
+            (0..<columns).map { subviews[start + $0].sizeThatFits(ProposedViewSize(width: widths[$0], height: nil)).height }.max() ?? 0
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard columns > 0, subviews.count >= columns else { return .zero }
+        let column = widths(subviews, available: proposal.width)
+        return CGSize(width: column.reduce(0, +), height: heights(subviews, column).reduce(0, +))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard columns > 0, subviews.count >= columns else { return }
+        let column = widths(subviews, available: bounds.width)
+        var y = bounds.minY
+        for (row, height) in heights(subviews, column).enumerated() {
+            var x = bounds.minX
+            for c in 0..<columns {
+                subviews[row * columns + c].place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(width: column[c], height: height))
+                x += column[c]
+            }
+            y += height
+        }
+    }
+}
+
+extension View {
+    /// A table cell as the page's `th` / `td` draws it (html[data-shell] `.table-wrap > table`): padding 0.45rem 0.35rem, none at the table's
+    /// left (first column) and right (last); a 1 pt `--border` below unless it is the last row; `end` aligns right. `topExtra` is room a row
+    /// carries above its content (the slice name's key hanging from the baseline).
+    func tableCell(rem: CGFloat, column: Int, of count: Int, end: Bool, rule: Bool, topExtra: CGFloat = 0) -> some View {
+        modifier(TableCellStyle(rem: rem, first: column == 0, last: column == count - 1, end: end, rule: rule, topExtra: topExtra))
+    }
+}
+
+private struct TableCellStyle: ViewModifier {
+    let rem: CGFloat
+    let first: Bool
+    let last: Bool
+    let end: Bool
+    let rule: Bool
+    let topExtra: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, rem * 0.45 + topExtra).padding(.bottom, rem * 0.45)
+            .padding(.leading, first ? 0 : rem * 0.35).padding(.trailing, last ? 0 : rem * 0.35)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: end ? .topTrailing : .topLeading)
+            .overlay(alignment: .bottom) { if rule { Rectangle().fill(Tokens.border.color).frame(height: 1) } }
+    }
+}

@@ -70,7 +70,7 @@ struct AlertTilesView: View {
     }
 
     private func badge(_ tile: AlertTile) -> some View {
-        Text(tile.icon).lv(rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(tile.tone).color)
+        StatusMark(text: tile.icon, size: rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(tile.tone).color)
             .frame(width: rem * 1.4, height: rem * 1.4)
             .background(ToneStyle.badge(tile.tone).color, in: Circle())
     }
@@ -105,11 +105,12 @@ private struct AlertGaugeBar: View {
             let top = max(gauge.value, gauge.limit, gauge.target ?? 0) * 1.15
             let at = { (value: Double) -> CGFloat in top > 0 ? CGFloat(min(1, max(0, value / top))) * box.size.width : 0 }
             let fill: Color = (gauge.value > gauge.limit ? Tokens.dangerText : Tokens.okText).color
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: Tokens.alertGaugeRadius).fill(Tokens.border.color)
-                RoundedRectangle(cornerRadius: Tokens.alertGaugeRadius).fill(fill).frame(width: at(gauge.value))
-                if let target = gauge.target { tick(Tokens.okText).offset(x: at(target)) }
-                tick(Tokens.text).offset(x: at(gauge.limit))
+            // The track and the fill are 6 pt high; only the ticks (12 pt, 3 pt above and below) stand out of them.
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: Tokens.alertGaugeRadius).fill(Tokens.border.color).frame(height: 6)
+                RoundedRectangle(cornerRadius: Tokens.alertGaugeRadius).fill(fill).frame(width: at(gauge.value), height: 6)
+                if let target = gauge.target { tick(Tokens.okText).offset(x: at(target), y: -3) }
+                tick(Tokens.text).offset(x: at(gauge.limit), y: -3)
             }
         }
         .frame(height: 6)
