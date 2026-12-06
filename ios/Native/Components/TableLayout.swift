@@ -58,7 +58,7 @@ struct AutoTableLayout: Layout {
 
 extension View {
     /// A table cell as the page's `th` / `td` draws it (html[data-shell] `.table-wrap > table`): padding 0.45rem 0.35rem, none at the table's
-    /// left (first column) and right (last); a 1 pt `--border` below unless it is the last row; `end` aligns right. `topExtra` is room a row
+    /// left (first column) and right (last); a 1 pt `--border` below (part of the cell's own height, as `border-bottom` is) unless it is the last row; `end` aligns right. `topExtra` is room a row
     /// carries above its content (the slice name's key hanging from the baseline).
     func tableCell(rem: CGFloat, column: Int, of count: Int, end: Bool, rule: Bool, topExtra: CGFloat = 0) -> some View {
         modifier(TableCellStyle(rem: rem, first: column == 0, last: column == count - 1, end: end, rule: rule, topExtra: topExtra))
@@ -75,7 +75,7 @@ private struct TableCellStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(.top, rem * 0.45 + topExtra).padding(.bottom, rem * 0.45)
+            .padding(.top, rem * 0.45 + topExtra).padding(.bottom, rem * 0.45 + (rule ? 1 : 0))
             .padding(.leading, first ? 0 : rem * 0.35).padding(.trailing, last ? 0 : rem * 0.35)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: end ? .topTrailing : .topLeading)
             .overlay(alignment: .bottom) { if rule { Rectangle().fill(Tokens.border.color).frame(height: 1) } }
