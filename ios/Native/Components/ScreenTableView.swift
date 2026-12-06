@@ -40,9 +40,11 @@ struct ScreenTableView: View {
     }
 
     private func headCell(_ column: LongViewCore.TableColumn, _ index: Int) -> some View {
+        // `th .bi > [lang='zh-Hant'] { white-space: nowrap }`: a column's name keeps its line.
         Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+            .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel(column.a11y)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, minContent: MinContent.width(column.label, size: rem * 0.8, weight: .semibold))
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true)
     }
 
     private func bodyCell(_ cell: TableCell, _ index: Int, rule: Bool) -> some View {

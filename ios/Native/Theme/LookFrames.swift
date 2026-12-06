@@ -10,7 +10,7 @@ import SwiftUI
 /// | head | `section.card > h2` (the card's head row) |
 /// | text | a text box: its leaf element with `text` (matched by position, the model's strings are not kept here) |
 /// | row | `tr` of a row-card table |
-/// | cell | `td` / `th` of a plain table (the cell's whole box, padding and rule included) |
+/// | cell | `td` / `th` of a plain table (the cell's whole box, padding and rule included); kept after it scrolls away, the run scrolls the whole page |
 /// | poster | `section.hero`; poster-texts: `div.hero-body`; poster-chart: `div.hero-chart` |
 #if DEBUG
 @MainActor
@@ -55,7 +55,7 @@ private struct LookFrame: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("lookContent")) } action: { LookFrames.shared.set(id, kind, $0) }
-            .onDisappear { LookFrames.shared.remove(id) }
+            .onDisappear { if kind != "cell" { LookFrames.shared.remove(id) } }
     }
 }
 
