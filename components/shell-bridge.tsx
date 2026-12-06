@@ -165,6 +165,11 @@ function readToast(): ShellToast | null {
   }
 }
 
+/** Whether the opening screen has begun to leave: the instant the page's paused intro is released (no animation event says so). */
+function readLeaving(): boolean {
+  return document.getElementById('splash')?.classList.contains('leaving') ?? false;
+}
+
 /** The one-time motions the page decided to play. */
 function readPlay(): string[] {
   const poster = document.querySelector<HTMLElement>('.page > .hero');
@@ -246,10 +251,11 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     let toast = readToast();
     let play = readPlay();
     let playing = readPlaying();
+    let leaving = readLeaving();
     // The poster's animations are read again only when something that can change them did (an animation started or ended, the poster's
     // attributes or the page's nodes changed), not on every scroll frame.
     let motionStale = false;
-    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing }) : shellState(path, sheet, true));
+    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing, leaving }) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
     const check = () => {
@@ -263,9 +269,10 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       const shown = readToast();
       const motions = readPlay();
       const running = motionStale ? readPlaying() : playing;
+      const going = readLeaving();
       motionStale = false;
       watch();
-      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join() && running === playing) return;
+      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join() && running === playing && going === leaving) return;
       told = top;
       waiting = next;
       ready = now;
@@ -275,7 +282,8 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       toast = shown;
       play = motions;
       playing = running;
-      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions, playing: running }));
+      leaving = going;
+      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions, playing: running, leaving: going }));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -286,6 +294,10 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     };
     // The whole body: the layout's banner streams in beside the page, not inside it.
     const changes = new MutationObserver(motionChanged);
+    const leave = new MutationObserver(() => {
+      motionStale = true;
+      check();
+    });
     // The toast's class (it fades out) and the poster's attributes (the motions it decided on, the instant it was read) change in
     // place: only those nodes are watched, found again whenever the page's nodes change.
     const attrs = new MutationObserver(motionChanged);
@@ -301,11 +313,16 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-opened', 'data-theme', 'data-theme-choice'] });
     // Its progress, which the shell's cover shows on the mark's line, and its `leaving` class, which releases the poster's paused intro (no animation event says so).
     const splash = document.getElementById('splash');
-    if (splash) changes.observe(splash, { attributes: true, attributeFilter: ['style', 'class'] });
+    if (splash) {
+      changes.observe(splash, { attributes: true, attributeFilter: ['style'] });
+      // `.leaving` is told at once, not on the next frame (which a page busy opening may be late to run): the native intro starts on it.
+      leave.observe(splash, { attributes: true, attributeFilter: ['class'] });
+    }
     window.addEventListener('scroll', soon, { passive: true });
     for (const event of ['animationstart', 'animationend', 'animationcancel']) document.addEventListener(event, motionChanged, true);
     return () => {
       changes.disconnect();
+      leave.disconnect();
       attrs.disconnect();
       window.removeEventListener('scroll', soon);
       for (const event of ['animationstart', 'animationend', 'animationcancel']) document.removeEventListener(event, motionChanged, true);

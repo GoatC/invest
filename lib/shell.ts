@@ -140,9 +140,11 @@ export interface ShellState {
   play?: string[];
   /** Whether a one-time motion is running on the poster now (its Web Animations; `play` only says one was decided on). */
   playing?: boolean;
+  /** The opening screen has started to leave (`#splash.leaving`, components/preload.tsx): the page's one-time motions are released at that moment, 0.36 s before `opened`. */
+  leaving?: boolean;
 }
 
-export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[]; playing?: boolean } = {}): ShellState {
+export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[]; playing?: boolean; leaving?: boolean } = {}): ShellState {
   return {
     v: 1,
     signedIn,
@@ -158,6 +160,7 @@ export function shellState(path: string, sheet: boolean, signedIn: boolean, top?
     ...(extra.toast !== undefined ? { toast: extra.toast } : {}),
     ...(extra.play !== undefined ? { play: extra.play } : {}),
     ...(extra.playing !== undefined ? { playing: extra.playing } : {}),
+    ...(extra.leaving !== undefined ? { leaving: extra.leaving } : {}),
   };
 }
 
