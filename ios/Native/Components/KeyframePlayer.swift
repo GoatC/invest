@@ -18,8 +18,8 @@ import SwiftUI
 /// shortcut: an animation that repeats for ever repeats its delay too, and `raw` declarations (rotate, scaleX) are not played;
 /// upgrade when a native screen draws one. `curve: .css` (a linear() string) is eased linearly.
 extension View {
-    func keyframes(_ animation: LVAnimation, playing: Bool, enabled: Bool = true, resting: KeyframeResting = KeyframeResting(), fontSize: CGFloat? = nil) -> some View {
-        modifier(KeyframePlayer(animation: animation, playing: playing, enabled: enabled, resting: resting, fontSize: fontSize))
+    func keyframes(_ animation: LVAnimation, playing: Bool, enabled: Bool = true, resting: KeyframeResting = KeyframeResting(), fontSize: CGFloat? = nil, origin: Date? = nil) -> some View {
+        modifier(KeyframePlayer(animation: animation, playing: playing, enabled: enabled, resting: resting, fontSize: fontSize, origin: origin))
     }
 }
 
@@ -39,6 +39,8 @@ private struct KeyframePlayer: ViewModifier {
     let enabled: Bool
     let resting: KeyframeResting
     let fontSize: CGFloat?
+    /// The moment the run began where it was not now (the page's own start, told late): the clock starts that far in.
+    let origin: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Rem private var rem
     @State private var size = CGSize.zero
@@ -66,7 +68,12 @@ private struct KeyframePlayer: ViewModifier {
         guard let timing, enabled else { return }
         if playing {
             let end = timing.total.isFinite ? timing.total : timing.delay + timing.duration
-            let run = Animation.linear(duration: end)
+            let skipped = timing.total.isFinite ? min(end, max(0, origin.map { Date().timeIntervalSince($0) } ?? 0)) : 0
+            if skipped > 0 {
+                var plain = Transaction(); plain.disablesAnimations = true
+                withTransaction(plain) { clock = skipped }
+            }
+            let run = Animation.linear(duration: end - skipped)
             withAnimation(timing.total.isFinite ? run : run.repeatForever(autoreverses: false)) { clock = end }
         } else {
             var plain = Transaction(); plain.disablesAnimations = true

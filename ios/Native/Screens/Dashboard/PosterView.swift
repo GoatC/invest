@@ -84,13 +84,13 @@ struct PosterView: View {
             Text(poster.value.currency).font(rounded(rem * 1.125)).foregroundStyle(Tokens.muted.color).padding(.trailing, rem * 0.2)
             Text(poster.value.whole).font(rounded(size)).tracking(-0.02 * size).foregroundStyle(Tokens.text.color)
             Text(poster.value.decimals).font(rounded(rem * 1.875)).tracking(-0.02 * size).foregroundStyle(Tokens.muted.color)
-                .keyframes(Motion.heroDecimals, playing: introPlaying, enabled: intro, fontSize: rem * 1.875)
+                .keyframes(Motion.heroDecimals, playing: introPlaying, enabled: intro, fontSize: rem * 1.875, origin: context.introOrigin)
         }
         .fixedSize()
         // The line box is the tallest of its runs at line height 1: at the largest text sizes the decimals' (1.875rem) is taller than the value.
         .frame(height: line)
         .overlay { ringMark(size) }
-        .keyframes(Motion.heroValue, playing: introPlaying, enabled: intro, fontSize: size)
+        .keyframes(Motion.heroValue, playing: introPlaying, enabled: intro, fontSize: size, origin: context.introOrigin)
         .scaleEffect(k, anchor: .topLeading)
         .frame(width: naturalWidth(size) * k, height: line * k, alignment: .topLeading)
         .lookFrame("value")
@@ -178,7 +178,7 @@ struct PosterView: View {
         let edge = tone == "up" ? direction.glowUpEdge : tone == "down" ? direction.glowDownEdge : Tokens.glowFlatEdge
         return GlowGradient(core: core.color, edge: edge.color)
             .padding(.bottom, 1)
-            .keyframes(Motion.heroGlow, playing: introPlaying, enabled: intro, resting: KeyframeResting(opacity: poster.glow.k))
+            .keyframes(Motion.heroGlow, playing: introPlaying, enabled: intro, resting: KeyframeResting(opacity: poster.glow.k), origin: context.introOrigin)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

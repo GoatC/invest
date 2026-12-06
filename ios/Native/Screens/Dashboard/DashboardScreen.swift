@@ -165,6 +165,7 @@ struct TabRow: View {
                 .overlay(Capsule().strokeBorder((on ? Tokens.accent : Tokens.borderStrong).color, lineWidth: 1))
         }
         .buttonStyle(.plain)
+        .lookID("look-tab")
         .accessibilityLabel(tab.a11y)
         .accessibilityAddTraits(on ? .isSelected : [])
     }

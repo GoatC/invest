@@ -10,6 +10,8 @@ final class NativeContext: ObservableObject {
     @Published var play: [String] = []
     /// False while the opening cover shows: an intro that plays under it would be missed.
     @Published var introAllowed = false
+    /// When the intro's timeline starts (NativeLayerRule.introOrigin): the page's own moment, so a motion that starts after the message arrives skips the lag. Nil until allowed.
+    @Published var introOrigin: Date?
     /// The web view's URL fragment when the screen went up (`/#value-at-risk`).
     @Published var anchor: String?
     /// The room the status bar and the shell's bar take at the top of the screen (the page's `--shell-top-inline`: the window's safe

@@ -215,8 +215,8 @@ final class ShellViewController: UITabBarController {
         if let theme = launchEnv["LOOK_THEME"], ["light", "dark"].contains(theme) { prefs += "localStorage.setItem('theme','\(theme)');" }
         if launchEnv["LOOK_FRESH"] == "1" { prefs += "localStorage.removeItem('longview.intro.date');localStorage.removeItem('longview.milestone.played');" }
         if !prefs.isEmpty { content.addUserScript(WKUserScript(source: "try{\(prefs)}catch(e){}", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
-        // The page's own moment the opening screen starts to leave (`#splash.leaving`), stamped beside the native intro's (LookStamp).
-        content.addUserScript(WKUserScript(source: "new MutationObserver(function(){var s=document.getElementById('splash');if(s&&s.classList.contains('leaving')){this.disconnect();webkit.messageHandlers.lookstamp.postMessage(Date.now())}}).observe(document,{subtree:true,attributes:true,attributeFilter:['class'],childList:true})", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // The page's own moment the opening screen starts to leave (`#splash.leaving`), stamped beside the native intro's (LookStamp), in look runs only (the observer adds some cost to the page it times, so the stamp has some bias).
+        if launchEnv["LOOK_SCRIPT"] != nil { content.addUserScript(WKUserScript(source: "new MutationObserver(function(){var s=document.getElementById('splash');if(s&&s.classList.contains('leaving')){this.disconnect();webkit.messageHandlers.lookstamp.postMessage(Date.now())}}).observe(document,{subtree:true,attributes:true,attributeFilter:['class'],childList:true})", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         content.add(self, name: "lookstamp")
         #endif
         content.add(self, name: "shell")
@@ -881,8 +881,8 @@ extension ShellViewController {
     /// - `openfolds`: opens every fold (the page's `details.rule-fold, details.risk-details, details.risk-details details:not(.info)`);
     /// - `toast`, `toastleave`, `toastclose`: a data toast injected into the page (the native one follows the bridge), fading out, its ✕ pressed;
     /// - `ring`: stages the milestone ring (the page: a ring span and `data-milestone`; native: the poster shows its ring too), test-only;
-    /// - `bar <key|bell|closesheet>`: a tap on the bar's button of that key, the bell's first line, or the sheet's ✕ (never 稍後再說: it writes a dismissal to the real data);
-    /// - `tapax <text>`: activates the control whose accessible name holds the text; `axdump`: writes `ax-<N>.json`, the accessible names in order.
+    /// - `bar <account|search|bell|closesheet>`: a tap on that bar button, the bell's first line (its page opens, nothing is pressed there), or the sheet's ✕; nothing else (an allow-list);
+    /// - `tapax <text>`: activates a fold header or a tab / segment choice whose accessible name holds the text; nothing else; `axdump`: writes `ax-<N>.json`, the accessible names in order.
     func lookAct(_ step: String, _ parts: [String]) async {
         let arg = parts.count == 2 ? parts[1] : ""
         switch parts.first ?? "" {
@@ -917,17 +917,27 @@ extension ShellViewController {
             native?.context.debugRing = true
             web.evaluateJavaScript("(() => { const h = document.querySelector('.page > .hero'), v = h && h.querySelector('.hero-value'); if (!v) return; if (!v.querySelector('.hero-ring')) { const r = document.createElement('span'); r.className = 'hero-ring'; r.setAttribute('aria-hidden', 'true'); v.appendChild(r) } h.setAttribute('data-milestone', '') })()", completionHandler: nil)
         case "bar":
+            // An allow-list: only these reach the bar, and none of them writes. The bell opens the page its first line leads to, never 稍後再說.
             switch arg {
             case "bell": if let path = nextPath { open(path: path) }
             case "closesheet": closeSheet()
-            default: if let action = state?.top?.actions.first(where: { $0.key == arg }) { perform(action) }
+            case "account", "search": if let action = state?.top?.actions.first(where: { $0.key == arg }) { perform(action) }
+            default: refuse(step)
             }
         case "tapax":
+            // An allow-list too: only a fold's header or a tab or segment choice is pressed (a button that calls a server action, 更新最新資料, 稍後再說, 略過, 登出,
+            // is none of them, whatever its name says).
             if native?.scrollView != nil {
                 await Self.enableAX()
-                if let element = Self.axRows(native?.rootView).first(where: { ($0.object.accessibilityLabel ?? "").contains(arg) })?.object { element.accessibilityActivate() }
+                if let element = Self.axRows(native?.rootView).first(where: { ($0.object.accessibilityLabel ?? "").contains(arg) && Self.axPressable($0.object) })?.object {
+                    element.accessibilityActivate()
+                } else {
+                    refuse(step)
+                }
+                Self.setAX(false)
             } else if let data = try? JSONSerialization.data(withJSONObject: [arg]), let list = String(data: data, encoding: .utf8) {
-                web.evaluateJavaScript("(() => { const t = \(list)[0]; const name = (e) => e.getAttribute('aria-label') || e.textContent || ''; const hit = [...document.querySelectorAll('main button, main summary, main a, main [role=tab], main [aria-label]')].find((e) => name(e).includes(t)); hit && hit.click() })()", completionHandler: nil)
+                let pressed = try? await web.callAsyncJavaScript("const t = \(list)[0]; const name = (e) => e.getAttribute('aria-label') || e.textContent || ''; const hit = [...document.querySelectorAll('main summary, main [role=tab], main .segmented button')].find((e) => name(e).includes(t)); if (hit) hit.click(); return !!hit", contentWorld: .page) as? Bool
+                if pressed != true { refuse(step) }
             }
         default: break
         }
@@ -941,6 +951,7 @@ extension ShellViewController {
         if native?.scrollView != nil {
             await Self.enableAX()
             rows = Self.axRows(native?.rootView).map { ["label": $0.object.accessibilityLabel ?? "", "value": $0.object.accessibilityValue ?? "", "y": $0.object.accessibilityFrame.minY] }
+            Self.setAX(false)
         } else {
             let script = """
             const out = []; const skip = (e) => !!e.closest('[aria-hidden=true]');
@@ -961,13 +972,30 @@ extension ShellViewController {
     }
 
     /// A SwiftUI screen builds its accessibility tree only while an assistive technology runs: the automation switch (what UI tests turn on)
-    /// stands in for it, and the tree is given a moment to appear.
+    /// stands in for it, and the tree is given a moment to appear. A step turns it off again when it is done (`setAX(false)`).
     static func enableAX() async {
+        setAX(true)
+        try? await Task.sleep(for: .milliseconds(800))
+    }
+
+    static func setAX(_ on: Bool) {
         guard let handle = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else { return }
         for name in ["AXSSetAutomationEnabled", "AXSApplicationAccessibilitySetEnabled"] {
-            if let symbol = dlsym(handle, name) { unsafeBitCast(symbol, to: (@convention(c) (Bool) -> Void).self)(true) }
+            if let symbol = dlsym(handle, name) { unsafeBitCast(symbol, to: (@convention(c) (Bool) -> Void).self)(on) }
         }
-        try? await Task.sleep(for: .milliseconds(800))
+    }
+
+    /// A native control `tapax` may press: one a screen marked (`lookID`) as a fold's header or a tab choice. An element whose mark cannot be read is not.
+    static func axPressable(_ object: NSObject) -> Bool {
+        guard object.responds(to: Selector(("accessibilityIdentifier"))), let id = object.value(forKey: "accessibilityIdentifier") as? String else { return false }
+        return id == "look-fold" || id == "look-tab"
+    }
+
+    /// A step that is not on an allow-list presses nothing: `refused` in the look folder says which, and fidelity.sh stops the run on it.
+    func refuse(_ step: String) {
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? "refused: \(step)\n".write(to: folder.appendingPathComponent("refused"), atomically: true, encoding: .utf8)
     }
 
     /// The accessibility elements under `root` in order.

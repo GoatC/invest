@@ -71,4 +71,15 @@ final class NativeLayerRuleTests: XCTestCase {
         XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at, signedOut: true), .failed)
         XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at, signedOut: false), .ready(at: at))
     }
+
+    func testTheIntroStartsWhereThePageLeavesItsOpeningScreenNotWhereTheMessageArrives() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // The page said when its opening screen began to leave, 0.15 s before the message came: that is the origin.
+        XCTAssertEqual(NativeLayerRule.introOrigin(opened: false, leavingAt: 1_799_999_999_850, now: now), Date(timeIntervalSince1970: 1_799_999_999.85))
+        XCTAssertEqual(NativeLayerRule.introOrigin(opened: true, leavingAt: 1_799_999_999_850, now: now), Date(timeIntervalSince1970: 1_799_999_999.85))
+        // Opened without a `leavingAt` (a page from before, or no opening screen): now. Still opening: not yet.
+        XCTAssertEqual(NativeLayerRule.introOrigin(opened: true, leavingAt: nil, now: now), now)
+        XCTAssertEqual(NativeLayerRule.introOrigin(opened: nil, leavingAt: nil, now: now), now)
+        XCTAssertNil(NativeLayerRule.introOrigin(opened: false, leavingAt: nil, now: now))
+    }
 }

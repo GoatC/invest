@@ -11,14 +11,17 @@
 #                                               the same with the <details> the selector matches open, into out/<id>/web-open/
 #   FOLDS='<css selector>' ios/tests/fidelity.sh compare <path> <id>
 #                                               the native screen with every fold open (the look script's `openfolds`: all of them, the ⓘ ones are
-#                                               sheets), into out/<id>/native-open/ and diff-open/; appends "## open folds" to report.md. Measure with the
+#                                               sheets), into out/<id>/native-open/ and diff-open/; appends "## open folds" to report.md, so it runs AFTER the plain
+#                                               compare (that one rewrites report.md and would drop the section). Measure with the
 #                                               same FOLDS first. The dashboard's: FOLDS='details.rule-fold, details.risk-details, details.risk-details details:not(.info)'
 #   COMBOS='light:ax5' ios/tests/fidelity.sh measure|compare <path> <id>
 #                                               only those theme:size combinations (default light:large dark:large light:ax5)
 #   ACT='<step>|<step>|...' ACTNAME=<name> [REC=1] [FAIL=401|500|offline] ios/tests/fidelity.sh act <path> <id>
 #                                               after the open and a first still, each step (the look script's: `toast`, `ring`, `openfolds`, `bar <key>`,
 #                                               `tapax <text>`, `axdump`, `fake <kind>`, `wait N`, `still`, `dump`, `js <code>`), a screenshot after each into
-#                                               out/<id>/act-<name>/<side>-<step>.png and side-by-side pairs/<step>.png; `sim <simctl args>` runs on the host
+#                                               out/<id>/act-<name>/<side>-<step>.png and side-by-side pairs/<step>.png. `bar` (account, search, bell, closesheet) and `tapax`
+#                                               (a fold header or a tab / segment choice) reach read-only controls only: anything else presses nothing, writes `refused` in
+#                                               the app's look folder and stops the run. `sim <simctl args>` runs on the host
 #                                               (`sim ui appearance dark`, `sim spawn defaults write ...`, the UDID inserted after the first word); REC=1 also
 #                                               records both sides from the first step, frames every REC_EVERY s into frames/ and pairs-motion/
 #                                               FAIL launches the native side with its model fetch failing (a cold launch: the web dashboard must show)
@@ -93,6 +96,7 @@ run() {
     n=0
     while [ ! -f "$LOOK/ready-$i" ] && [ "$n" -lt 300 ]; do sleep 0.5; n=$((n + 1)); done
     [ -f "$LOOK/ready-$i" ] || die "step $i never settled (the app is stuck or the server is down)"
+    [ ! -f "$LOOK/refused" ] || die "a step was refused: $(cat "$LOOK/refused")"
     if [ "$((i - LEAD))" -ge 2 ] && [ $(((i - LEAD) % 2)) -eq 0 ] && [ "$((i - LEAD))" -le $((2 * $4)) ]; then xcrun simctl io "$UDID" screenshot --type=png "$3-$(((i - LEAD - 2) / 2)).png" >/dev/null 2>&1; fi
     touch "$LOOK/shot-$i"
     i=$((i + 1))
@@ -326,15 +330,19 @@ record() {
 # ready, not in the app (the UDID goes after the first word: `sim ui appearance dark`); the app waits it out with a short `wait`. After every
 # step a screenshot, <side>-<step number>.png (step 1 the open, 2 the first still, then the items from 3); steps that write files (`dump`, `axdump`)
 # are copied as <side>-<kind>-<step number>.json. With REC=1 each side is recorded from the first item.
-# Whatever a `sim` step changed is put back before the next side starts, at the end and when the run stops early: the appearance chosen, Reduce Motion off.
+# After each side, at the end and when the run stops early: the simulator's appearance is set to the run's (THEME, light unless given), the text size to large, Reduce Motion to off
+# (not read first: these are the run's defaults, not what they were), and a recording still running is stopped.
 act_restore() {
+  [ -n "${REC_PID:-}" ] && kill -INT "$REC_PID" 2>/dev/null
+  REC_PID=""
   xcrun simctl ui "$UDID" appearance "${THEME:-light}" >/dev/null 2>&1 || true
+  xcrun simctl ui "$UDID" content_size large >/dev/null 2>&1 || true
   xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false >/dev/null 2>&1 || true
 }
 
 act() {
   trap act_restore EXIT
-  local name="${ACTNAME:-}" d item i n k c side arg steps rec ms f cmd
+  local name="${ACTNAME:-}" d item i n k sk c side arg steps rec ms f cmd
   [ -n "${ACT:-}" ] && [ -n "$name" ] || die "act needs ACT='<step>|<step>' and ACTNAME=<name>"
   d="$OUT/act-$name"
   rm -rf "${d:?}"; mkdir -p "$d/pairs" "$d/frames" "$d/pairs-motion"
@@ -360,18 +368,19 @@ act() {
     while [ "$i" -lt "$n" ]; do
       c=0; while [ ! -f "$LOOK/ready-$i" ] && [ "$c" -lt 400 ]; do sleep 0.5; c=$((c + 1)); done
       [ -f "$LOOK/ready-$i" ] || die "step $i never settled ($side)"
+      [ ! -f "$LOOK/refused" ] || die "a step was refused ($side): $(cat "$LOOK/refused")"
       if [ "$i" -ge 1 ]; then xcrun simctl io "$UDID" screenshot --type=png "$d/$side-$i.png" >/dev/null 2>&1; fi
       for f in "$LOOK"/dump-$i.json "$LOOK"/ax-$i.json "$LOOK"/model-$i.json; do [ -f "$f" ] && cp "$f" "$d/$side-$(basename "$f")"; done
       if [ "${REC:-}" = 1 ] && [ "$i" = 2 ]; then
         xcrun simctl io "$UDID" recordVideo --codec h264 --force "$d/$side.mp4" >/dev/null 2>&1 &
-        rec=$!; sleep 1.5
+        rec=$!; REC_PID=$rec; sleep 1.5
       fi
       # The host's own steps run once their (empty) app step is ready, before the next is released.
       if [ -f "$d/sim-$side" ]; then
-        while read -r k cmd; do
-          if [ "$k" = "$i" ]; then
+        while read -r sk cmd; do
+          if [ "$sk" = "$i" ]; then
             # shellcheck disable=SC2086
-            xcrun simctl "${cmd%% *}" "$UDID" ${cmd#* } >/dev/null 2>&1 || true
+            xcrun simctl "${cmd%% *}" "$UDID" ${cmd#* } >/dev/null 2>&1 </dev/null || true
             sleep 1
           fi
         done <"$d/sim-$side"
@@ -381,7 +390,7 @@ act() {
     done
     if [ -n "$rec" ]; then
       sleep "${REC_AFTER:-1}"
-      kill -INT "$rec"; wait "$rec" 2>/dev/null || true
+      kill -INT "$rec"; wait "$rec" 2>/dev/null || true; REC_PID=""
       swift ios/tests/frames.swift "$d/$side.mp4" "$d/$side-cut" --from 0 --every "${REC_EVERY:-0.1}"
       for f in "$d/$side-cut"/*.png; do mv "$f" "$d/frames/$side-$(basename "$f")"; done
       rmdir "$d/$side-cut"

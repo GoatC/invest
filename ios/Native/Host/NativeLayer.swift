@@ -72,13 +72,14 @@ final class NativeLayer {
         self.web = web
         if context.play != state.play { context.play = state.play }
         // The page's intro starts when its opening screen starts to leave (`.leaving`: its animations are paused until then), 0.36 s before `opened`.
-        if !context.introAllowed, state.opened != false || state.leaving {
+        if !context.introAllowed, let origin = NativeLayerRule.introOrigin(opened: state.opened, leavingAt: state.leavingAt, now: Date()) {
+            context.introOrigin = origin
             context.introAllowed = true
             #if DEBUG
-            LookStamp.note("native intro allowed")
+            LookStamp.note("native intro message arrived")
+            LookStamp.note("native intro origin", at: origin.timeIntervalSince1970 * 1000)
             #endif
         }
-        if context.toast != state.toast { context.toast = state.toast }
         // As ShellViewController.sayTop tells the page: the safe area at the top plus the bar's one line.
         if let inset = host.view.window?.safeAreaInsets.top, context.barInline != inset + 44 { context.barInline = inset + 44 }
         if state.path != lastPath {

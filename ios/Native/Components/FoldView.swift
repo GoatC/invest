@@ -27,6 +27,7 @@ struct FoldView<Label: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: toggle) { summary }
                 .buttonStyle(.plain)
+                .lookID("look-fold")
                 .accessibilityLabel(a11y)
                 .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
             if isOpen { VStack(alignment: .leading, spacing: 0) { content }.padding(.top, rem * openGap) }

@@ -251,11 +251,13 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     let toast = readToast();
     let play = readPlay();
     let playing = readPlaying();
-    let leaving = readLeaving();
+    // The moment `.leaving` was seen (epoch ms), taken in the observer's own callback so a late `check` does not move it.
+    let leavingAt: number | undefined = readLeaving() ? Date.now() : undefined;
+    let sawLeaving: number | undefined;
     // The poster's animations are read again only when something that can change them did (an animation started or ended, the poster's
     // attributes or the page's nodes changed), not on every scroll frame.
     let motionStale = false;
-    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing, leaving }) : shellState(path, sheet, true));
+    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing, leavingAt }) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
     const check = () => {
@@ -269,10 +271,10 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       const shown = readToast();
       const motions = readPlay();
       const running = motionStale ? readPlaying() : playing;
-      const going = readLeaving();
+      const going = leavingAt === undefined && readLeaving() ? (sawLeaving ?? Date.now()) : leavingAt;
       motionStale = false;
       watch();
-      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join() && running === playing && going === leaving) return;
+      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join() && running === playing && going === leavingAt) return;
       told = top;
       waiting = next;
       ready = now;
@@ -282,8 +284,8 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       toast = shown;
       play = motions;
       playing = running;
-      leaving = going;
-      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions, playing: running, leaving: going }));
+      leavingAt = going;
+      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions, playing: running, leavingAt: going }));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -296,6 +298,8 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     const changes = new MutationObserver(motionChanged);
     const leave = new MutationObserver(() => {
       motionStale = true;
+      sawLeaving = Date.now();
+      // Synchronous on purpose: no rAF wait. A frame already queued runs `check()` once more later, a no-op through the same-state guard.
       check();
     });
     // The toast's class (it fades out) and the poster's attributes (the motions it decided on, the instant it was read) change in

@@ -22,6 +22,14 @@ public enum NativeLayerRule {
         !showing && refetch(model: model, pageAt: pageAt) ? .loading : model
     }
 
+    /// The moment the native intro's timeline starts, once it may: when the page's opening screen began to leave (`leavingAt`, epoch milliseconds,
+    /// told by the bridge: the page's own animations are released then, and a late message does not move it), else now when the page has opened
+    /// (or does not say), else not yet.
+    public static func introOrigin(opened: Bool?, leavingAt: Double?, now: Date) -> Date? {
+        if let leavingAt { return Date(timeIntervalSince1970: leavingAt / 1000) }
+        return opened != false ? now : nil
+    }
+
     /// A model that arrives after the page: raise it only on a still page.
     public static func canRaiseLate(atTop: Bool, touching: Bool, playing: Bool) -> Bool {
         atTop && !touching && !playing

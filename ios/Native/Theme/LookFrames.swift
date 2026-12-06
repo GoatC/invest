@@ -59,11 +59,14 @@ private struct LookFrame: ViewModifier {
 }
 
 extension View {
+    /// The look script's `tapax` presses only controls marked `look-fold` or `look-tab` (ShellViewController.axPressable).
+    func lookID(_ id: String) -> some View { accessibilityIdentifier(id) }
     func lookFrame(_ kind: String) -> some View { modifier(LookFrame(kind: kind)) }
     func lookContentSpace() -> some View { coordinateSpace(.named("lookContent")) }
 }
 #else
 extension View {
+    func lookID(_ id: String) -> some View { self }
     func lookFrame(_ kind: String) -> some View { self }
     func lookContentSpace() -> some View { self }
 }
