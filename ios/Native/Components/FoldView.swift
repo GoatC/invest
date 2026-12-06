@@ -31,6 +31,9 @@ struct FoldView<Label: View, Content: View>: View {
                 .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
             if isOpen { VStack(alignment: .leading, spacing: 0) { content }.padding(.top, rem * openGap) }
         }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: .lookOpenFolds)) { _ in isOpen = true }
+        #endif
     }
 
     private func toggle() {
@@ -85,3 +88,10 @@ struct FoldSummary: View {
         Text(text).lv(rem, weight: weight).foregroundStyle(Tokens.accent.color)
     }
 }
+
+#if DEBUG
+extension Notification.Name {
+    /// The look script's `openfolds` step: every fold on screen opens (posted again for the folds inside).
+    static let lookOpenFolds = Notification.Name("longview.look.openfolds")
+}
+#endif

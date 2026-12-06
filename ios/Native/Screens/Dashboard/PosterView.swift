@@ -36,7 +36,12 @@ struct PosterView: View {
 
     private var intro: Bool { context.play.contains("intro") }
     private var introPlaying: Bool { intro && context.introAllowed }
-    private var ring: Bool { poster.ring != nil && context.play.contains("milestone") }
+    #if DEBUG
+    private var hasRing: Bool { poster.ring != nil || context.debugRing }
+    #else
+    private var hasRing: Bool { poster.ring != nil }
+    #endif
+    private var ring: Bool { hasRing && context.play.contains("milestone") }
     private var ringPlaying: Bool { ring && context.introAllowed }
     private var valueSize: CGFloat { min(rem * 2.875, (width - rem * 2) / 7.8) }
 

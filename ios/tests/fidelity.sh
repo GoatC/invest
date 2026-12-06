@@ -6,8 +6,22 @@
 #   ios/tests/fidelity.sh measure <path> <id>   the web page: screenshots and a spec dump
 #   ios/tests/fidelity.sh compare <path> <id>   the native screen the same way, diffs and report.md
 #   ios/tests/fidelity.sh record  <path> <id>   a cold launch of each, recorded, cut into frames and pairs
+#   ios/tests/fidelity.sh act     <path> <id>   the page and then the native screen run the same steps (ACT, below), screenshot after each
 #   FOLDS='<css selector>' ios/tests/fidelity.sh measure <path> <id>
 #                                               the same with the <details> the selector matches open, into out/<id>/web-open/
+#   FOLDS='<css selector>' ios/tests/fidelity.sh compare <path> <id>
+#                                               the native screen with every fold open (the look script's `openfolds`: all of them, the ⓘ ones are
+#                                               sheets), into out/<id>/native-open/ and diff-open/; appends "## open folds" to report.md. Measure with the
+#                                               same FOLDS first. The dashboard's: FOLDS='details.rule-fold, details.risk-details, details.risk-details details:not(.info)'
+#   COMBOS='light:ax5' ios/tests/fidelity.sh measure|compare <path> <id>
+#                                               only those theme:size combinations (default light:large dark:large light:ax5)
+#   ACT='<step>|<step>|...' ACTNAME=<name> [REC=1] [FAIL=401|500|offline] ios/tests/fidelity.sh act <path> <id>
+#                                               after the open and a first still, each step (the look script's: `toast`, `ring`, `openfolds`, `bar <key>`,
+#                                               `tapax <text>`, `axdump`, `fake <kind>`, `wait N`, `still`, `dump`, `js <code>`), a screenshot after each into
+#                                               out/<id>/act-<name>/<side>-<step>.png and side-by-side pairs/<step>.png; `sim <simctl args>` runs on the host
+#                                               (`sim ui appearance dark`, `sim spawn defaults write ...`, the UDID inserted after the first word); REC=1 also
+#                                               records both sides from the first step, frames every REC_EVERY s into frames/ and pairs-motion/
+#                                               FAIL launches the native side with its model fetch failing (a cold launch: the web dashboard must show)
 #   STATES='<step>|<step>|...' ios/tests/fidelity.sh measure <path> <id>
 #                                               the page in each state (light, large): after the open, each step, then `still; dump`,
 #                                               one dump per state into out/<id>/web-states/ (a `js <code>` step may hold ; and quotes)
@@ -18,19 +32,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 MODE="${1:-}"; PAGE="${2:-}"; ID="${3:-}"
-case "$MODE" in measure|compare|record) ;; *) echo "usage: ios/tests/fidelity.sh measure|compare|record <path> <id>" >&2; exit 1 ;; esac
+case "$MODE" in measure|compare|record|act) ;; *) echo "usage: ios/tests/fidelity.sh measure|compare|record|act <path> <id>" >&2; exit 1 ;; esac
 [ -n "$PAGE" ] && [ -n "$ID" ] || { echo "usage: ios/tests/fidelity.sh $MODE <path> <id>" >&2; exit 1; }
 OUT="ios/tests/fidelity/out/$ID"
 BUILD="ios/build/fidelity"
-COMBOS="light:large dark:large light:ax5"
+COMBOS="${COMBOS:-light:large dark:large light:ax5}"
 size_name() { if [ "$1" = ax5 ]; then echo accessibility-extra-extra-extra-large; else echo large; fi; }
 die() { echo "fidelity: $*" >&2; exit 1; }
 # FOLDS: a measure with folds open (the look script's `details` step, after a first still-wait): its two extra
 # steps shift every later step by LEAD, and it lands in web-open/, so the closed-fold measure stays the baseline.
-WEB=web; FOLD_STEPS=""; LEAD=0
+WEB=web; NATIVE=native; DIFF=diff; WEB_FOLDS=""; NATIVE_FOLDS=""; LEAD=0
 if [ -n "${FOLDS:-}" ]; then
-  [ "$MODE" = measure ] || die "FOLDS goes with measure only"
-  WEB=web-open; FOLD_STEPS="still; details $FOLDS; "; LEAD=2
+  [ "$MODE" = measure ] || [ "$MODE" = compare ] || die "FOLDS goes with measure and compare only"
+  WEB=web-open; NATIVE=native-open; DIFF=diff-open; WEB_FOLDS="still; details $FOLDS; "; NATIVE_FOLDS="still; openfolds; "; LEAD=2
 fi
 
 if [ -n "${STATES:-}" ]; then
@@ -64,7 +78,7 @@ LOOK="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/look"
 launch() {
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   rm -rf "${LOOK:?}"; mkdir -p "$LOOK"
-  SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" SIMCTL_CHILD_LOOK_THEME="${THEME:-}" SIMCTL_CHILD_LOOK_FRESH="${FRESH:-}" SIMCTL_CHILD_LOOK_NO_ASK=1 xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
+  SIMCTL_CHILD_LOOK_SCRIPT="${2:-}" SIMCTL_CHILD_LOOK_THEME="${THEME:-}" SIMCTL_CHILD_LOOK_FRESH="${FRESH:-}" SIMCTL_CHILD_LOOK_FAIL="${FAIL:-}" SIMCTL_CHILD_LOOK_NO_ASK=1 xcrun simctl launch "$UDID" "$BUNDLE" -LVNative "$1" >/dev/null
 }
 
 # run <native-arg> <steps> <shot-prefix> <screens>: launches, and follows look.sh's handshake. The steps
@@ -90,7 +104,7 @@ if [ "$PAGE" = "/" ]; then OPEN="wait 1"; else OPEN="open $PAGE"; fi
 
 # probe: the page's dump alone, to learn its height and to refuse a page that is not the one asked for.
 probe() {
-  run web "$OPEN; ${FOLD_STEPS}still; dump" "" 0
+  run web "$OPEN; ${WEB_FOLDS}still; dump" "" 0
   [ -f "$LOOK/dump-$((3 + LEAD)).json" ] || die "no dump: the page never settled"
   python3 - "$LOOK/dump-$((3 + LEAD)).json" "$PAGE" <<'PY'
 import json, sys
@@ -100,45 +114,71 @@ if path.startswith("/login"):
 PY
 }
 
-# screens <dump>: how many screens tall the page is, and the screen's height, from a dump.
+# screens <dump>: how many screens tall the page is (no cap: AX5 runs to the page's end, 47 screens today; 120 is a sanity stop), and the screen's height, from a dump.
 screens() {
   python3 - "$1" <<'PY'
 import json, math, sys
 d = json.load(open(sys.argv[1]))
 h = max([b["y"] + b["h"] for b in d["boxes"]] + [1])
 v = d["viewport"]["h"]
-print(min(12, max(1, math.ceil(h / v))), int(v))
+print(min(120, max(1, math.ceil(h / v))), int(v))
 PY
+}
+
+# native_screens <web count> <height>: the native page may run longer than the page (AX5 especially): one probe launch reads its
+# content height (the frames' `contentHeight`, Debug only), and the native side goes down to its end.
+native_screens() {
+  local count="$1" height="$2" tall
+  run "$ID" "$OPEN; ${NATIVE_FOLDS}still; dump" "" 0
+  [ -f "$LOOK/frames-$((3 + LEAD)).json" ] || die "the native screen for $ID never came up on $PAGE (probe)"
+  tall="$(python3 - "$LOOK/frames-$((3 + LEAD)).json" "$height" <<'PY'
+import json, math, sys
+print(min(120, max(1, math.ceil(json.load(open(sys.argv[1]))["contentHeight"] / float(sys.argv[2])))))
+PY
+)"
+  if [ "$tall" -gt "$count" ]; then echo "$tall"; else echo "$count"; fi
 }
 
 # shoot <web|native> <theme> <size>: one screenshot per screen down the page, then the dump (or the model).
 shoot() {
-  local side="$1" theme="$2" size="$3" dest="$OUT/$1" arg steps k count height
-  mkdir -p "$dest"
-  # The page keeps its own appearance (localStorage `theme`); the launch input sets it, the system's follows.
+  local side="$1" theme="$2" size="$3" dest="$OUT/$1" arg steps k count height folds
   THEME="$theme"
   xcrun simctl ui "$UDID" appearance "$theme"
   xcrun simctl ui "$UDID" content_size "$(size_name "$size")"
   if [ "$side" = web ]; then
-    arg=web; dest="$OUT/$WEB"; mkdir -p "$dest"
+    arg=web; dest="$OUT/$WEB"; folds="$WEB_FOLDS"; mkdir -p "$dest"
     probe
     cp "$LOOK/dump-$((3 + LEAD)).json" "$dest/dump-$theme-$size.json"
   else
-    arg="$ID"
-    [ -f "$OUT/web/dump-$theme-$size.json" ] || die "no web dump for $theme-$size: run measure first"
+    arg="$ID"; dest="$OUT/$NATIVE"; folds="$NATIVE_FOLDS"; mkdir -p "$dest"
+    [ -f "$OUT/$WEB/dump-$theme-$size.json" ] || die "no web dump for $theme-$size: run measure first"
   fi
   read -r count height < <(screens "$OUT/$WEB/dump-$theme-$size.json")
-  steps="$OPEN; ${FOLD_STEPS}still"
+  [ "$side" = native ] && count="$(native_screens "$count" "$height")"
+  steps="$OPEN; ${folds}still"
   k=1; while [ "$k" -lt "$count" ]; do steps="$steps; scroll $((k * height)); still"; k=$((k + 1)); done
   steps="$steps; scroll 0; still; dump"
   run "$arg" "$steps" "$dest/$theme-$size" "$count"
   if [ "$side" = native ]; then
-    [ -f "$LOOK/model-$((2 * count + 3)).json" ] || die "the native screen for $ID never came up on $PAGE (see: xcrun simctl spawn $UDID log show --last 2m --predicate 'subsystem == \"longview\"')"
-    cp "$LOOK/model-$((2 * count + 3)).json" "$dest/model-$theme-$size.json"
+    [ -f "$LOOK/model-$((2 * count + 3 + LEAD)).json" ] || die "the native screen for $ID never came up on $PAGE (see: xcrun simctl spawn $UDID log show --last 2m --predicate 'subsystem == \"longview\"')"
+    cp "$LOOK/model-$((2 * count + 3 + LEAD)).json" "$dest/model-$theme-$size.json"
     # The native frames (Debug only): each card, head, text block, row and the poster's parts, in the web dump's document coordinates.
-    cp "$LOOK/frames-$((2 * count + 3)).json" "$dest/frames-$theme-$size.json"
+    cp "$LOOK/frames-$((2 * count + 3 + LEAD)).json" "$dest/frames-$theme-$size.json"
   fi
   echo "fidelity: $side $theme $size: $count screens"
+}
+
+# seams <web|native>: the places the bars hide in the shots of the screens (the fold summary at scroll 800, the donut at 1450), light, large:
+# seam-0 (the top) to seam-2, as seam-N.png beside the screens.
+seams() {
+  local side="$1" arg=web dest="$OUT/$1"
+  [ "$side" = native ] && arg="$ID"
+  THEME=light
+  xcrun simctl ui "$UDID" appearance light
+  xcrun simctl ui "$UDID" content_size large
+  mkdir -p "$dest"
+  run "$arg" "$OPEN; still; scroll 800; still; scroll 1450; still" "$dest/seam" 3
+  echo "fidelity: $side seams"
 }
 
 each_combo() { local c; for c in $COMBOS; do "$1" "${c%%:*}" "${c##*:}"; done; }
@@ -167,20 +207,14 @@ states() {
   done
   echo "fidelity: $j states in $dest"
 }
-measure() { if [ -n "${STATES:-}" ]; then states; else each_combo measure_one; fi; }
+measure() { if [ -n "${STATES:-}" ]; then states; else each_combo measure_one; [ -n "${FOLDS:-}" ] || seams web; fi; }
 
-compare() {
-  local report="$OUT/report.md" c theme size png n pair res
-  each_combo native_one
-  echo "# $ID on $PAGE" >"$report"
-  mkdir -p "$OUT/diff"
-  for c in $COMBOS; do
-    theme="${c%%:*}"; size="${c##*:}"
-    for png in "$OUT"/web/"$theme-$size"-*.png; do
-      n="${png##*-}"; n="${n%.png}"; pair="$theme-$size-$n"
-      res=0
-      swift ios/tests/diff.swift "$png" "$OUT/native/$pair.png" "$OUT/diff/$pair" >"$OUT/diff/$pair.json" 2>/dev/null || res=$?
-      python3 - "$OUT/diff/$pair.json" "$pair" "$res" >>"$report" <<'PY'
+# diff_pair <web png> <native png> <out prefix> <name>: one line for report.md (a native screen the page has no pair for is said so).
+diff_pair() {
+  local res=0
+  [ -f "$1" ] || { echo "- $4: native only (the page ends before it)"; return; }
+  swift ios/tests/diff.swift "$1" "$2" "$3" >"$3.json" 2>/dev/null || res=$?
+  python3 - "$3.json" "$4" "$res" <<'PY'
 import json, sys
 name, code = sys.argv[2], sys.argv[3]
 try:
@@ -190,8 +224,24 @@ try:
 except Exception:
     print("- %s: the images could not be compared (diff.swift exit %s)" % (name, code))
 PY
+}
+
+compare() {
+  local report="$OUT/report.md" c theme size png n pair
+  each_combo native_one
+  if [ -n "${FOLDS:-}" ]; then printf '\n## open folds\n' >>"$report"; else echo "# $ID on $PAGE" >"$report"; seams native; fi
+  mkdir -p "$OUT/$DIFF"
+  for c in $COMBOS; do
+    theme="${c%%:*}"; size="${c##*:}"
+    for png in "$OUT/$NATIVE/$theme-$size"-*.png; do
+      n="${png##*-}"; n="${n%.png}"; pair="$theme-$size-$n"
+      diff_pair "$OUT/$WEB/$pair.png" "$png" "$OUT/$DIFF/$pair" "$pair" >>"$report"
     done
   done
+  if [ -n "${FOLDS:-}" ]; then echo "fidelity: appended the open folds to $report"; return; fi
+  printf '\n## seams (scroll 800: the fold summary, 1450: the donut; light, large)\n' >>"$report"
+  mkdir -p "$OUT/diff-seams"
+  for n in 1 2; do diff_pair "$OUT/web/seam-$n.png" "$OUT/native/seam-$n.png" "$OUT/diff-seams/seam-$n" "seam-$n" >>"$report"; done
   # F4: the model's display strings (lib/native/parity.ts) that the web dump's texts do not hold.
   python3 - "$OUT" >>"$report" <<'PY'
 import json, sys
@@ -270,6 +320,90 @@ record() {
   done
   rm -rf "${m:?}/pair-tmp"
   echo "fidelity: $(ls "$m/frames" | wc -l | tr -d ' ') frames, $(ls "$m/pairs" | wc -l | tr -d ' ') pairs in $m"
+}
+
+# act: ACT (items split at |) on each side, the page and then the native screen. A `sim <simctl args>` item runs on the host when its step is
+# ready, not in the app (the UDID goes after the first word: `sim ui appearance dark`); the app waits it out with a short `wait`. After every
+# step a screenshot, <side>-<step number>.png (step 1 the open, 2 the first still, then the items from 3); steps that write files (`dump`, `axdump`)
+# are copied as <side>-<kind>-<step number>.json. With REC=1 each side is recorded from the first item.
+# Whatever a `sim` step changed is put back before the next side starts, at the end and when the run stops early: the appearance chosen, Reduce Motion off.
+act_restore() {
+  xcrun simctl ui "$UDID" appearance "${THEME:-light}" >/dev/null 2>&1 || true
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false >/dev/null 2>&1 || true
+}
+
+act() {
+  trap act_restore EXIT
+  local name="${ACTNAME:-}" d item i n k c side arg steps rec ms f cmd
+  [ -n "${ACT:-}" ] && [ -n "$name" ] || die "act needs ACT='<step>|<step>' and ACTNAME=<name>"
+  d="$OUT/act-$name"
+  rm -rf "${d:?}"; mkdir -p "$d/pairs" "$d/frames" "$d/pairs-motion"
+  THEME="${THEME:-light}"
+  xcrun simctl ui "$UDID" appearance "$THEME"
+  xcrun simctl ui "$UDID" content_size large
+  for side in web native; do
+    arg="$side"; [ "$side" = native ] && arg="$ID"
+    steps="$OPEN; still"; k=3
+    rm -f "$d/sim-$side"
+    while IFS= read -r item; do
+      [ -n "$item" ] || continue
+      case "$item" in
+        "sim "*) printf '%s %s\n' "$k" "${item#sim }" >>"$d/sim-$side"; item="wait 0.1" ;;
+        "js "*) item="js eval(decodeURIComponent(\"$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "${item#js }")\"))" ;;
+      esac
+      steps="$steps; $item"; k=$((k + 1))
+    done <<<"$(printf '%s' "$ACT" | tr '|' '\n')"
+    n=$k
+    launch "$arg" "$steps"
+    rec=""
+    i=0
+    while [ "$i" -lt "$n" ]; do
+      c=0; while [ ! -f "$LOOK/ready-$i" ] && [ "$c" -lt 400 ]; do sleep 0.5; c=$((c + 1)); done
+      [ -f "$LOOK/ready-$i" ] || die "step $i never settled ($side)"
+      if [ "$i" -ge 1 ]; then xcrun simctl io "$UDID" screenshot --type=png "$d/$side-$i.png" >/dev/null 2>&1; fi
+      for f in "$LOOK"/dump-$i.json "$LOOK"/ax-$i.json "$LOOK"/model-$i.json; do [ -f "$f" ] && cp "$f" "$d/$side-$(basename "$f")"; done
+      if [ "${REC:-}" = 1 ] && [ "$i" = 2 ]; then
+        xcrun simctl io "$UDID" recordVideo --codec h264 --force "$d/$side.mp4" >/dev/null 2>&1 &
+        rec=$!; sleep 1.5
+      fi
+      # The host's own steps run once their (empty) app step is ready, before the next is released.
+      if [ -f "$d/sim-$side" ]; then
+        while read -r k cmd; do
+          if [ "$k" = "$i" ]; then
+            # shellcheck disable=SC2086
+            xcrun simctl "${cmd%% *}" "$UDID" ${cmd#* } >/dev/null 2>&1 || true
+            sleep 1
+          fi
+        done <"$d/sim-$side"
+      fi
+      touch "$LOOK/shot-$i"
+      i=$((i + 1))
+    done
+    if [ -n "$rec" ]; then
+      sleep "${REC_AFTER:-1}"
+      kill -INT "$rec"; wait "$rec" 2>/dev/null || true
+      swift ios/tests/frames.swift "$d/$side.mp4" "$d/$side-cut" --from 0 --every "${REC_EVERY:-0.1}"
+      for f in "$d/$side-cut"/*.png; do mv "$f" "$d/frames/$side-$(basename "$f")"; done
+      rmdir "$d/$side-cut"
+    fi
+    act_restore
+  done
+  for f in "$d"/web-[0-9]*.png; do
+    [ -f "$f" ] || continue
+    ms="${f##*/web-}"
+    [ -f "$d/native-$ms" ] || continue
+    swift ios/tests/diff.swift "$f" "$d/native-$ms" "$d/pair-tmp" >/dev/null 2>&1 || true
+    [ -f "$d/pair-tmp/side.png" ] && mv "$d/pair-tmp/side.png" "$d/pairs/$ms"
+  done
+  for f in "$d"/frames/web-*.png; do
+    [ -f "$f" ] || continue
+    ms="${f##*/web-}"
+    [ -f "$d/frames/native-$ms" ] || continue
+    swift ios/tests/diff.swift "$f" "$d/frames/native-$ms" "$d/pair-tmp" >/dev/null 2>&1 || true
+    [ -f "$d/pair-tmp/side.png" ] && mv "$d/pair-tmp/side.png" "$d/pairs-motion/$ms"
+  done
+  rm -rf "${d:?}/pair-tmp"
+  echo "fidelity: act $name in $d"
 }
 
 "$MODE"

@@ -18,6 +18,10 @@ final class NativeContext: ObservableObject {
     /// The room the shell tells the page the bar takes at the foot (`--shell-bottom`, ShellViewController.sayBottom: the largest it has shown):
     /// the page ends this far under its last line, so a native screen's content does too. 0 until the shell says.
     @Published var barBottom: CGFloat = 0
+    #if DEBUG
+    /// The look script's `ring` step: the poster shows its milestone ring though the model has none (test-only).
+    @Published var debugRing = false
+    #endif
     /// The page's data toast while it shows.
     @Published var toast: ShellToast?
     /// When the screen's one-time motions end (its intro, its ring): set by the screen as they start, read by the DEBUG look run's

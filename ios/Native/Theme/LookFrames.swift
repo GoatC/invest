@@ -21,12 +21,29 @@ final class LookFrames {
     func set(_ id: UUID, _ kind: String, _ frame: CGRect) { entries[id] = Entry(kind: kind, frame: frame) }
     func remove(_ id: UUID) { entries[id] = nil }
 
-    /// The marked parts, top to bottom, as JSON.
-    func json() -> Data? {
+    /// The marked parts, top to bottom, as JSON, with the screen's content height (fidelity.sh reads how many screens the native page runs to).
+    func json(contentHeight: CGFloat) -> Data? {
         let rows = entries.values.sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }.map {
             ["kind": $0.kind, "x": $0.frame.minX, "y": $0.frame.minY, "w": $0.frame.width, "h": $0.frame.height] as [String: Any]
         }
-        return try? JSONSerialization.data(withJSONObject: ["frames": rows], options: [.sortedKeys])
+        return try? JSONSerialization.data(withJSONObject: ["frames": rows, "contentHeight": contentHeight], options: [.sortedKeys])
+    }
+}
+
+/// The fidelity run's timestamps (Documents/look/stamps.log: `<name> <epoch milliseconds>`): the page's own and the native screen's, in one launch.
+enum LookStamp {
+    static func note(_ name: String, at ms: Double? = nil) {
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let line = Data("\(name) \(Int(ms ?? Date().timeIntervalSince1970 * 1000))\n".utf8)
+        let url = folder.appendingPathComponent("stamps.log")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(line)
+            try? handle.close()
+        } else {
+            try? line.write(to: url)
+        }
     }
 }
 

@@ -145,6 +145,8 @@ struct ShellState: Equatable {
     let play: [String]
     /// A one-time motion is running on the poster now (not merely decided); false when not said.
     let playing: Bool
+    /// The opening screen has begun to leave: the page's one-time motions are released at that moment. False when not said.
+    let leaving: Bool
 
     /// Reads the body of a script message; nil for anything that is not a version 1 state.
     init?(message body: Any) {
@@ -170,6 +172,7 @@ struct ShellState: Equatable {
         self.toast = ShellToast(fields["toast"])
         self.play = fields["play"] as? [String] ?? []
         self.playing = fields["playing"] as? Bool ?? false
+        self.leaving = fields["leaving"] as? Bool ?? false
     }
 }
 

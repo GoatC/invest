@@ -215,6 +215,9 @@ final class ShellViewController: UITabBarController {
         if let theme = launchEnv["LOOK_THEME"], ["light", "dark"].contains(theme) { prefs += "localStorage.setItem('theme','\(theme)');" }
         if launchEnv["LOOK_FRESH"] == "1" { prefs += "localStorage.removeItem('longview.intro.date');localStorage.removeItem('longview.milestone.played');" }
         if !prefs.isEmpty { content.addUserScript(WKUserScript(source: "try{\(prefs)}catch(e){}", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
+        // The page's own moment the opening screen starts to leave (`#splash.leaving`), stamped beside the native intro's (LookStamp).
+        content.addUserScript(WKUserScript(source: "new MutationObserver(function(){var s=document.getElementById('splash');if(s&&s.classList.contains('leaving')){this.disconnect();webkit.messageHandlers.lookstamp.postMessage(Date.now())}}).observe(document,{subtree:true,attributes:true,attributeFilter:['class'],childList:true})", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.add(self, name: "lookstamp")
         #endif
         content.add(self, name: "shell")
         content.add(self, name: "reminders")
@@ -480,15 +483,7 @@ final class ShellViewController: UITabBarController {
     /// A new page at its top shows its large title again, though the page before had drawn it in.
     private func drawTop(_ top: ShellTop?) {
         guard let host = selectedHost else { return }
-        let newPage = host.draw(top, bell: bell, run: { [weak self] action in
-            if let text = action.info {
-                self?.presentInfo(text)
-            } else if let path = action.sheet {
-                self?.presentSheet(path, title: action.label)
-            } else {
-                self?.press(action.key)
-            }
-        }, back: { [weak self] in self?.goBack() })
+        let newPage = host.draw(top, bell: bell, run: { [weak self] in self?.perform($0) }, back: { [weak self] in self?.goBack() })
         // The spinner in white over the poster, in the system's colour over the grey ground.
         web.scrollView.refreshControl?.tintColor = top?.lightStatusBar ?? true ? .white : nil
         if newPage {
@@ -498,6 +493,17 @@ final class ShellViewController: UITabBarController {
         sayTop()
         // The bar may settle its height after this pass; measure it again then.
         DispatchQueue.main.async { [weak self] in self?.sayTop() }
+    }
+
+    /// A tap on a glass button of the bar: the page's ⓘ in a sheet of the shell's, a page of the site in a sheet, or the page's own control pressed.
+    private func perform(_ action: ShellAction) {
+        if let text = action.info {
+            presentInfo(text)
+        } else if let path = action.sheet {
+            presentSheet(path, title: action.label)
+        } else {
+            press(action.key)
+        }
     }
 
     /// What waits on Hugo, on the bar's bell (proposal G01, in place of G04's accessory); with nothing
@@ -794,13 +800,10 @@ extension ShellViewController {
                 // `resume <seconds>`: the app back after that long away; `pullrefresh`: the native screen's pull down (the page read again, then the model).
                 if parts.count == 2, parts[0] == "resume", let seconds = Double(parts[1]) { self?.native?.resumed(away: seconds) }
                 if step == "pullrefresh" { await self?.native?.context.refresh() }
-                // `fake401`: the screen's model answers 401 from now on, as when the session ended, then is fetched again (nobody is signed out).
-                if step == "fake401", let native = self?.native {
-                    native.debugSignedOut = true
-                    await native.context.reload?()
-                }
+                if let self { await self.lookAct(step, parts) }
                 if step == "still" { await self?.lookStill() }
                 if step == "dump" { await self?.lookDump(folder, index) }
+                if step == "axdump" { await self?.lookAXDump(folder, index) }
                 // A pull down past the top and let go, as a finger gives it (the rubber band).
                 if parts.count == 2, parts[0] == "pull", let depth = Double(parts[1]), let scroll = self?.web.scrollView {
                     scroll.setContentOffset(CGPoint(x: 0, y: -depth), animated: false)
@@ -846,7 +849,7 @@ extension ShellViewController {
         let name = { (kind: String) in folder.appendingPathComponent("\(kind)-\(index).json") }
         if let native, native.scrollView != nil, let model = await native.shownModel() {
             try? model.write(to: name("model"))
-            try? LookFrames.shared.json()?.write(to: name("frames"))
+            try? LookFrames.shared.json(contentHeight: native.scrollView?.contentSize.height ?? 0)?.write(to: name("frames"))
         } else if let json = try? await web.callAsyncJavaScript(SpecDump.script, contentWorld: .page) as? String {
             try? json.write(to: name("dump"), atomically: true, encoding: .utf8)
         }
@@ -872,6 +875,121 @@ extension ShellViewController {
         present(host, animated: false)
     }
 
+    /// The look script's steps for the behaviours (docs/superpowers/plans/2026-12-03-native-phase-1-dashboard.md, F6), each the same on the page and on
+    /// the native screen where both have the thing:
+    /// - `fake <401|500|offline|off>`: the screen's model fetch answers so from now on, then is fetched again (nobody is signed out);
+    /// - `openfolds`: opens every fold (the page's `details.rule-fold, details.risk-details, details.risk-details details:not(.info)`);
+    /// - `toast`, `toastleave`, `toastclose`: a data toast injected into the page (the native one follows the bridge), fading out, its ✕ pressed;
+    /// - `ring`: stages the milestone ring (the page: a ring span and `data-milestone`; native: the poster shows its ring too), test-only;
+    /// - `bar <key|bell|closesheet>`: a tap on the bar's button of that key, the bell's first line, or the sheet's ✕ (never 稍後再說: it writes a dismissal to the real data);
+    /// - `tapax <text>`: activates the control whose accessible name holds the text; `axdump`: writes `ax-<N>.json`, the accessible names in order.
+    func lookAct(_ step: String, _ parts: [String]) async {
+        let arg = parts.count == 2 ? parts[1] : ""
+        switch parts.first ?? "" {
+        case "fake":
+            guard let native else { return }
+            switch arg {
+            case "401": native.debugFailure = APIError.signedOut
+            case "500": native.debugFailure = APIError.server(500)
+            case "offline": native.debugFailure = URLError(.notConnectedToInternet)
+            default: native.debugFailure = nil
+            }
+            await native.context.reload?()
+        case "openfolds":
+            if native?.scrollView != nil {
+                // Nested folds exist only once their parent is open: post again as they appear.
+                for _ in 0..<4 {
+                    NotificationCenter.default.post(name: .lookOpenFolds, object: nil)
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+            } else {
+                web.evaluateJavaScript("document.querySelectorAll('details.rule-fold, details.risk-details, details.risk-details details:not(.info)').forEach(d => { d.open = true })", completionHandler: nil)
+            }
+        case "toast":
+            web.evaluateJavaScript(Self.toastScript, completionHandler: nil)
+        case "toastleave":
+            // As the page's DataToast: the class, then the unmount when its 250 ms are done.
+            web.evaluateJavaScript("(() => { const t = document.querySelector('.data-toast'); if (t) { t.classList.add('leaving'); setTimeout(() => t.remove(), 250) } })()", completionHandler: nil)
+        case "toastclose":
+            // The ✕, pressed: the native toast's button calls the page's, which removes the injected toast as the page's unmounts it.
+            if native?.scrollView != nil { native?.context.closeToast() } else { web.evaluateJavaScript("document.querySelector('.data-toast .toast-close')?.click()", completionHandler: nil) }
+        case "ring":
+            native?.context.debugRing = true
+            web.evaluateJavaScript("(() => { const h = document.querySelector('.page > .hero'), v = h && h.querySelector('.hero-value'); if (!v) return; if (!v.querySelector('.hero-ring')) { const r = document.createElement('span'); r.className = 'hero-ring'; r.setAttribute('aria-hidden', 'true'); v.appendChild(r) } h.setAttribute('data-milestone', '') })()", completionHandler: nil)
+        case "bar":
+            switch arg {
+            case "bell": if let path = nextPath { open(path: path) }
+            case "closesheet": closeSheet()
+            default: if let action = state?.top?.actions.first(where: { $0.key == arg }) { perform(action) }
+            }
+        case "tapax":
+            if native?.scrollView != nil {
+                await Self.enableAX()
+                if let element = Self.axRows(native?.rootView).first(where: { ($0.object.accessibilityLabel ?? "").contains(arg) })?.object { element.accessibilityActivate() }
+            } else if let data = try? JSONSerialization.data(withJSONObject: [arg]), let list = String(data: data, encoding: .utf8) {
+                web.evaluateJavaScript("(() => { const t = \(list)[0]; const name = (e) => e.getAttribute('aria-label') || e.textContent || ''; const hit = [...document.querySelectorAll('main button, main summary, main a, main [role=tab], main [aria-label]')].find((e) => name(e).includes(t)); hit && hit.click() })()", completionHandler: nil)
+            }
+        default: break
+        }
+    }
+
+    /// The accessible names of the screen in reading order, the page's from its DOM and the native screen's from its accessibility tree, and whether
+    /// Reduce Motion is on as each side sees it (the phone's setting, `prefers-reduced-motion` in the page).
+    func lookAXDump(_ folder: URL, _ index: Int) async {
+        var rows: [[String: Any]]
+        var reduce = UIAccessibility.isReduceMotionEnabled
+        if native?.scrollView != nil {
+            await Self.enableAX()
+            rows = Self.axRows(native?.rootView).map { ["label": $0.object.accessibilityLabel ?? "", "value": $0.object.accessibilityValue ?? "", "y": $0.object.accessibilityFrame.minY] }
+        } else {
+            let script = """
+            const out = []; const skip = (e) => !!e.closest('[aria-hidden=true]');
+            for (const e of document.querySelectorAll('main h1, main h2, main h3, main a, main button, main summary, main [role=tab], main [role=img], main [aria-label]')) {
+              if (skip(e)) continue;
+              const clone = e.cloneNode(true); clone.querySelectorAll('[aria-hidden=true]').forEach((n) => n.remove());
+              const name = (e.getAttribute('aria-label') || clone.textContent || '').replace(/\\s+/g, ' ').trim();
+              if (name) out.push({ label: name, y: e.getBoundingClientRect().y + window.scrollY });
+            }
+            return JSON.stringify({ rows: out, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches })
+            """
+            let json = (try? await web.callAsyncJavaScript(script, contentWorld: .page)) as? String
+            let read = (json?.data(using: .utf8)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+            rows = read?["rows"] as? [[String: Any]] ?? []
+            reduce = read?["reduce"] as? Bool ?? false
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: ["elements": rows, "reduceMotion": reduce], options: [.sortedKeys]) { try? data.write(to: folder.appendingPathComponent("ax-\(index).json")) }
+    }
+
+    /// A SwiftUI screen builds its accessibility tree only while an assistive technology runs: the automation switch (what UI tests turn on)
+    /// stands in for it, and the tree is given a moment to appear.
+    static func enableAX() async {
+        guard let handle = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else { return }
+        for name in ["AXSSetAutomationEnabled", "AXSApplicationAccessibilitySetEnabled"] {
+            if let symbol = dlsym(handle, name) { unsafeBitCast(symbol, to: (@convention(c) (Bool) -> Void).self)(true) }
+        }
+        try? await Task.sleep(for: .milliseconds(800))
+    }
+
+    /// The accessibility elements under `root` in order.
+    static func axRows(_ root: UIView?) -> [(object: NSObject, depth: Int)] {
+        var rows: [(NSObject, Int)] = []
+        func walk(_ object: NSObject, _ depth: Int) {
+            if object.isAccessibilityElement { rows.append((object, depth)); return }
+            let count = object.accessibilityElementCount()
+            if count != NSNotFound, count > 0 {
+                for i in 0..<count { if let child = object.accessibilityElement(at: i) as? NSObject { walk(child, depth + 1) } }
+            } else if let view = object as? UIView {
+                for child in view.subviews { walk(child, depth + 1) }
+            }
+        }
+        if let root { walk(root, 0) }
+        return rows
+    }
+
+    private static let toastScript = """
+    document.body.insertAdjacentHTML('beforeend', `<div class="data-toast" data-tile='{"key":"nightly","tone":"info","icon":"i","code":null,"title":"每夜價格","a11y":"Nightly prices","value":"…","gauge":null,"chips":[{"label":"尚未執行","a11y":"Not run yet","value":"＊＝交易價格"}],"link":{"label":"每夜價格","a11y":"Nightly prices","href":"/data"}}'><div class="alert-group info" role="status"><ul class="alert-tiles"><li class="alert-tile info"><a class="alert-link" href="/data"><span class="alert-top"><span class="alert-icon info" aria-hidden="true">i</span> <span class="alert-title">每夜價格</span> <strong class="alert-value">…</strong></span> <span class="alert-chips"><span class="alert-chip">尚未執行 <b>＊＝交易價格</b></span></span></a></li></ul></div><button type="button" class="toast-close" aria-label="關閉 Close" onclick="this.parentNode.remove()">✕</button></div>`)
+    """
+
     /// A tap on the tab `key`, as a finger gives it (the bar chooses it, then tells its delegate).
     func debugTap(_ key: String) {
         guard let controllers = viewControllers,
@@ -889,7 +1007,11 @@ extension ShellViewController: WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         // Only the site's own page in the main web view is listened to.
         guard message.webView === web, message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == Site.root?.host else { return }
-        if message.name == "chart" {
+        if message.name == "lookstamp" {
+            #if DEBUG
+            LookStamp.note("page splash leaving", at: (message.body as? NSNumber)?.doubleValue)
+            #endif
+        } else if message.name == "chart" {
             charts.handle(message.body)
         } else if message.name == "reminders" {
             if let list = Reminder.message(message.body) { schedule(list.items, expiryWanted: list.expiry) }

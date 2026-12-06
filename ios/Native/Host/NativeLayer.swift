@@ -71,8 +71,13 @@ final class NativeLayer {
         self.host = host
         self.web = web
         if context.play != state.play { context.play = state.play }
-        // The page's intro starts when its opening screen leaves (its animations are paused until then); `playing` says it has.
-        if !context.introAllowed, state.opened != false || state.playing { context.introAllowed = true }
+        // The page's intro starts when its opening screen starts to leave (`.leaving`: its animations are paused until then), 0.36 s before `opened`.
+        if !context.introAllowed, state.opened != false || state.leaving {
+            context.introAllowed = true
+            #if DEBUG
+            LookStamp.note("native intro allowed")
+            #endif
+        }
         if context.toast != state.toast { context.toast = state.toast }
         // As ShellViewController.sayTop tells the page: the safe area at the top plus the bar's one line.
         if let inset = host.view.window?.safeAreaInsets.top, context.barInline != inset + 44 { context.barInline = inset + 44 }
@@ -254,7 +259,7 @@ final class NativeLayer {
             var drawing = false
             do {
                 #if DEBUG
-                if debugSignedOut { throw APIError.signedOut }
+                if let debugFailure { throw debugFailure }
                 #endif
                 let data = try await api.screenData(path)
                 let envelope = try JSONDecoder().decode(ScreenEnvelope<Unread>.self, from: data)
@@ -292,8 +297,18 @@ final class NativeLayer {
     }
 
     #if DEBUG
-    /// The look script's `fake401` step: every fetch of a model answers 401, as when the session ended (nobody is signed out).
-    var debugSignedOut = false
+    /// The look script's `fake` step, or launch input `LOOK_FAIL` (`401`, `500`, `offline`): every fetch of a model fails so (nobody is signed out).
+    var debugFailure: Error? = {
+        switch ProcessInfo.processInfo.environment["LOOK_FAIL"] {
+        case "401": return APIError.signedOut
+        case "500": return APIError.server(500)
+        case "offline": return URLError(.notConnectedToInternet)
+        default: return nil
+        }
+    }()
+
+    /// The screen's own view (the look script reads its accessibility tree).
+    var rootView: UIView? { raised?.controller.view }
 
     /// The model of the screen that is up (the fidelity run writes it beside the page's dump).
     func shownModel() async -> Data? {
