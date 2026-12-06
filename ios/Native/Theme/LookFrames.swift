@@ -10,6 +10,7 @@ import SwiftUI
 /// | head | `section.card > h2` (the card's head row) |
 /// | text | a text box: its leaf element with `text` (matched by position, the model's strings are not kept here) |
 /// | row | `tr` of a row-card table |
+/// | cell | `td` / `th` of a plain table (the cell's whole box, padding and rule included) |
 /// | poster | `section.hero`; poster-texts: `div.hero-body`; poster-chart: `div.hero-chart` |
 #if DEBUG
 @MainActor

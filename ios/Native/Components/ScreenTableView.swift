@@ -42,13 +42,20 @@ struct ScreenTableView: View {
     private func headCell(_ column: LongViewCore.TableColumn, _ index: Int) -> some View {
         Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
             .accessibilityLabel(column.a11y)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, minContent: MinContent.width(column.label, size: rem * 0.8, weight: .semibold))
     }
 
     private func bodyCell(_ cell: TableCell, _ index: Int, rule: Bool) -> some View {
         text(cell, weight: .regular)
             .fixedSize(horizontal: cell.nowrap, vertical: false)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, minContent: minContent(cell))
+    }
+
+    /// A cell's min-content: none for a nowrap cell (its own width), else the widest run of its text and note.
+    private func minContent(_ cell: TableCell) -> CGFloat? {
+        if cell.nowrap { return nil }
+        let words: String = [cell.text, cell.note].compactMap { $0 }.joined(separator: " ")
+        return MinContent.width(words, size: rem * 0.88, weight: .regular)
     }
 
     private func card(_ row: LongViewCore.TableRow) -> some View {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The page's automatic table layout (CSS 2.1 §17.5.2.2, `table { width: 100%; border-collapse: collapse }`, no `table-layout: fixed`):
 /// a column is never narrower than its widest unbreakable run (min-content) nor, while there is room, narrower than its longest line
@@ -16,7 +17,8 @@ struct AutoTableLayout: Layout {
         var mins = [CGFloat](repeating: 0, count: columns), maxs = mins
         for index in subviews.indices where index / columns < rows {
             let column = index % columns
-            mins[column] = max(mins[column], subviews[index].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width)
+            // A Text given no width at all shrinks to nothing rather than to its longest word, so a cell may say its own min-content.
+            mins[column] = max(mins[column], subviews[index][MinContentKey.self] ?? subviews[index].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width)
             maxs[column] = max(maxs[column], subviews[index].sizeThatFits(.unspecified).width)
         }
         let sumMin = mins.reduce(0, +), sumMax = maxs.reduce(0, +)
@@ -56,12 +58,45 @@ struct AutoTableLayout: Layout {
     }
 }
 
+/// A cell's min-content width (its widest unbreakable run, padding not included), where the layout cannot measure it.
+private struct MinContentKey: LayoutValueKey { static let defaultValue: CGFloat? = nil }
+
+/// The widest unbreakable run of `text`, as the page's line breaking has it: a space ends a run, and any two Han (or other CJK) characters
+/// may be split, so a Chinese text is as wide as its widest character and a run of digits or Latin letters stays whole.
+enum MinContent {
+    static func width(_ text: String, size: CGFloat, weight: Font.Weight) -> CGFloat {
+        let font = UIFont.systemFont(ofSize: size, weight: weight.ui)
+        var widest: CGFloat = 0, run = ""
+        func close() {
+            if !run.isEmpty { widest = max(widest, (run as NSString).size(withAttributes: [.font: font]).width) }
+            run = ""
+        }
+        for character in text {
+            if character == " " { close() } else if character.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) { close(); run = String(character); close() } else { run.append(character) }
+        }
+        close()
+        return widest
+    }
+}
+
+private extension Font.Weight {
+    var ui: UIFont.Weight {
+        switch self {
+        case .semibold: return .semibold
+        case .bold: return .bold
+        case .heavy: return .heavy
+        default: return .regular
+        }
+    }
+}
+
 extension View {
     /// A table cell as the page's `th` / `td` draws it (html[data-shell] `.table-wrap > table`): padding 0.45rem 0.35rem, none at the table's
     /// left (first column) and right (last); a 1 pt `--border` below (part of the cell's own height, as `border-bottom` is) unless it is the last row; `end` aligns right. `topExtra` is room a row
     /// carries above its content (the slice name's key hanging from the baseline).
-    func tableCell(rem: CGFloat, column: Int, of count: Int, end: Bool, rule: Bool, topExtra: CGFloat = 0) -> some View {
+    func tableCell(rem: CGFloat, column: Int, of count: Int, end: Bool, rule: Bool, topExtra: CGFloat = 0, minContent: CGFloat? = nil) -> some View {
         modifier(TableCellStyle(rem: rem, first: column == 0, last: column == count - 1, end: end, rule: rule, topExtra: topExtra))
+            .layoutValue(key: MinContentKey.self, value: minContent.map { $0 + (column == 0 ? 0 : rem * 0.35) + (column == count - 1 ? 0 : rem * 0.35) })
     }
 }
 
@@ -79,5 +114,6 @@ private struct TableCellStyle: ViewModifier {
             .padding(.leading, first ? 0 : rem * 0.35).padding(.trailing, last ? 0 : rem * 0.35)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: end ? .topTrailing : .topLeading)
             .overlay(alignment: .bottom) { if rule { Rectangle().fill(Tokens.border.color).frame(height: 1) } }
+            .lookFrame("cell")
     }
 }

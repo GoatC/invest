@@ -224,7 +224,7 @@ private struct SliceTable: View {
             ForEach(Array(lens.columns.enumerated()), id: \.offset) { index, column in
                 Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
                     .accessibilityLabel(column.a11y)
-                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true)
+                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, minContent: MinContent.width(column.label, size: rem * 0.8, weight: .semibold))
             }
             ForEach(Array(lens.slices.enumerated()), id: \.element.key) { index, slice in
                 let rule = index < lens.slices.count - 1
