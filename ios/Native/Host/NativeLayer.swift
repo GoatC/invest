@@ -71,6 +71,7 @@ final class NativeLayer {
         self.host = host
         self.web = web
         if context.play != state.play { context.play = state.play }
+        if context.toast != state.toast { context.toast = state.toast }
         // The page's intro starts when its opening screen starts to leave (`.leaving`: its animations are paused until then), 0.36 s before `opened`.
         if !context.introAllowed, let origin = NativeLayerRule.introOrigin(opened: state.opened, leavingAt: state.leavingAt, now: Date()) {
             context.introOrigin = origin
