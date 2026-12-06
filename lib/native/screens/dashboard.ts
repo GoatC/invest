@@ -35,7 +35,7 @@ import {
   windfallSplit,
 } from '@/lib/dashboard-text';
 import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, sliceColourName, DONUT_COLUMNS, holdingShare, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, sliceCardName, sliceHead, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
-import { bi, INFO_MARK, LABELS, LENS, PLAN_SERIES, zh, type Bilingual } from '@/lib/i18n';
+import { bi, HOW_LABEL, INFO_MARK, LABELS, LENS, PLAN_SERIES, zh, type Bilingual } from '@/lib/i18n';
 import { percent, twd } from '@/lib/format';
 import { LENSES, type Lens } from '@/lib/models/allocation';
 import type { Glow } from '@/lib/models/glow';
@@ -197,7 +197,7 @@ export interface RiskCard {
   /** The row of horizon buttons' VoiceOver name. */
   toggle: { a11y: string };
   horizons: VarHorizon[];
-  /** The card's ⓘ: its text, and the mark on its button (the page's markup). */
+  /** The card's ⓘ: its text, the mark on its button (the page's markup) and the button's accessible name (`How it works 說明`). */
   info: (InfoModel & { mark: string }) | null;
   /** The fold under the card, as the page's RiskDetails draws it. */
   details: RiskDetails;
@@ -506,7 +506,8 @@ function risk(view: DashboardView): Section<RiskCard> {
     info: notes && {
       mark: INFO_MARK,
       text: [zh(notes.window), notes.unpriced && zh(notes.unpriced)].filter(Boolean).join(' '),
-      a11y: [bi(notes.window), notes.unpriced && bi(notes.unpriced)].filter(Boolean).join(' '),
+      // The button's name, as the page's (components/info.tsx: its hidden label "How it works 說明"); the text is read in the sheet.
+      a11y: bi(HOW_LABEL),
     },
     details: riskDetails(report, line),
   };

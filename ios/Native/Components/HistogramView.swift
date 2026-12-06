@@ -119,7 +119,7 @@ struct HistogramView: View {
         }
         .padding(.horizontal, Tokens.tooltipPadX).padding(.vertical, Tokens.tooltipPadY)
         .background(Tokens.surface.color, in: box)
-        .shadow(color: .black.opacity(Tokens.tooltipShadowAlpha), radius: Tokens.tooltipShadowBlur / 2, y: Tokens.tooltipShadowY)
+        .shadow(color: Tokens.tooltipShadowColor.color, radius: Tokens.tooltipShadowBlur / 2, y: Tokens.tooltipShadowY)
         .accessibilityLabel(bin.tip.a11y)
     }
 

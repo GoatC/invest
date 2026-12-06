@@ -77,7 +77,7 @@ enum Tokens {
   static let tooltipRadius: CGFloat = 12
   static let tooltipShadowY: CGFloat = 6
   static let tooltipShadowBlur: CGFloat = 20
-  static let tooltipShadowAlpha: Double = 0.14
+  static let tooltipShadowColor = LVColor(light: 0x000000, lightAlpha: 0.14, dark: 0x000000, darkAlpha: 0.14)
   static let tooltipPadX: CGFloat = 10
   static let tooltipPadY: CGFloat = 8
   static let tooltipTextPt: CGFloat = 13

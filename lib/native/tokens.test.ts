@@ -56,6 +56,7 @@ describe('readTokens: the shell\'s colours and sizes, from globals.css', () => {
     assert.match(swift, /static let alertCodeRadius: CGFloat = 6\n/);
     assert.match(swift, /static let chartBarRadius: CGFloat = 4\n/);
     assert.match(swift, /static let tooltipRadius: CGFloat = 12\n/);
+    assert.match(swift, /static let tooltipShadowColor = LVColor\(light: 0x000000, lightAlpha: 0.14, dark: 0x000000, darkAlpha: 0.14\)\n/);
     assert.match(swift, /static let chartGridDash: \[CGFloat\] = \[3, 4\]\n/);
   });
 

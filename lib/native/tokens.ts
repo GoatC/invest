@@ -207,7 +207,7 @@ export function tokensSwift(tokens: Tokens): string {
     `  static let tooltipRadius: CGFloat = ${TOOLTIP.radius}`,
     `  static let tooltipShadowY: CGFloat = ${TOOLTIP.shadowY}`,
     `  static let tooltipShadowBlur: CGFloat = ${TOOLTIP.shadowBlur}`,
-    `  static let tooltipShadowAlpha: Double = ${TOOLTIP.shadowAlpha}`,
+    `  static let tooltipShadowColor = ${colour(TOOLTIP.shadow, TOOLTIP.shadow)}`,
     `  static let tooltipPadX: CGFloat = ${TOOLTIP.padX}`,
     `  static let tooltipPadY: CGFloat = ${TOOLTIP.padY}`,
     `  static let tooltipTextPt: CGFloat = ${TOOLTIP.textPt}`,

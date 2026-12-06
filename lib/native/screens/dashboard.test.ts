@@ -216,6 +216,8 @@ describe('the dashboard screen model (R3)', () => {
     const none = buildDashboard({ ...DEMO_DASHBOARD_VIEW, windfall: undefined }, 'redUp').windfall.plan as { text: string; muted: boolean };
     assert.deepEqual([none.text, none.muted], ['尚無分批計畫。', true]);
     assert.equal(shown(body.risk).info?.mark, 'ⓘ');
+    // The ⓘ button is named as the page's (components/info.tsx), not by the sheet's text.
+    assert.equal(shown(body.risk).info?.a11y, 'How it works 說明');
     assert.equal(shown(body.risk).details.formula?.label.startsWith('ⓘ '), true);
   });
 
