@@ -10,10 +10,10 @@
 #   FOLDS='<css selector>' ios/tests/fidelity.sh measure <path> <id>
 #                                               the same with the <details> the selector matches open, into out/<id>/web-open/
 #   FOLDS='<css selector>' ios/tests/fidelity.sh compare <path> <id>
-#                                               the native screen with every fold open (the look script's `openfolds`: all of them, the ⓘ ones are
+#                                               the native screen with every fold open (the look script's `openfolds`: every FoldView, ⓘ folds included; ⓘ buttons are
 #                                               sheets), into out/<id>/native-open/ and diff-open/; appends "## open folds" to report.md, so it runs AFTER the plain
 #                                               compare (that one rewrites report.md and would drop the section). Measure with the
-#                                               same FOLDS first. The dashboard's: FOLDS='details.rule-fold, details.risk-details, details.risk-details details:not(.info)'
+#                                               same FOLDS first. The dashboard's: FOLDS='details.rule-fold, details.risk-details, details.risk-details details'
 #   COMBOS='light:ax5' ios/tests/fidelity.sh measure|compare <path> <id>
 #                                               only those theme:size combinations (default light:large dark:large light:ax5)
 #   ACT='<step>|<step>|...' ACTNAME=<name> [REC=1] [FAIL=401|500|offline] ios/tests/fidelity.sh act <path> <id>
