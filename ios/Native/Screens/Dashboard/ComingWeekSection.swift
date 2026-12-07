@@ -10,7 +10,6 @@ import SwiftUI
 /// | li::after | a 1rem dot at 0.22rem from the left, centred, `--surface` inside a 4 pt `--accent` ring |
 /// | p.muted.small | 0.88rem `--muted` (nothing scheduled; no deduction day set, with its link) |
 ///
-/// shortcut: the date and time are drawn in 650 weight as semibold (SwiftUI has no 650); upgrade with a variable-weight font.
 struct ComingWeekSection: View {
     let card: WeekCard
     @EnvironmentObject private var context: NativeContext
@@ -19,7 +18,7 @@ struct ComingWeekSection: View {
     var body: some View {
         Card(title: card.title, a11y: card.a11y) {
             if let empty = card.empty {
-                Text(empty).lv(rem).foregroundStyle(Tokens.muted.color)
+                zh(empty).lv(rem).foregroundStyle(Tokens.muted.color)
             } else {
                 VStack(alignment: .leading, spacing: rem * 0.35) {
                     ForEach(Array(card.events.enumerated()), id: \.element.key) { index, event in station(event, first: index == 0, last: index == card.events.count - 1) }
@@ -30,8 +29,12 @@ struct ComingWeekSection: View {
     }
 
     private func station(_ event: WeekCard.Event, first: Bool, last: Bool) -> some View {
-        (Text(event.when).fontWeight(.semibold) + Text(" ") + Text(event.text))
-            .lv(rem).foregroundStyle(Tokens.text.color)
+        // The date and time are one nowrap run, in weight 650; where the column is narrower than it (AX5) it scales to fit (D14), never at the default size.
+        FlowLayout(column: rem * 0.26, row: 0, alignment: .firstTextBaseline) {
+            FitLine { zh(event.when).lv(rem, cssWeight: 0.35) }
+            zh(event.text).lv(rem)
+        }
+        .foregroundStyle(Tokens.text.color)
             .padding(.vertical, rem * 0.55).padding(.leading, rem * 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { Stop(first: first, last: last) }

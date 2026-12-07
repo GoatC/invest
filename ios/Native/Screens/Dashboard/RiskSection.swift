@@ -13,7 +13,6 @@ import SwiftUI
 ///
 /// The toggle is pressed on the page too (`context.press`, `data-shell-item="var:<key>"`), so the page's next hand-over of `var` is the other horizon's.
 ///
-/// shortcut: the figure's 650 weight is drawn semibold; upgrade with a variable-weight font.
 struct RiskSection: View {
     /// The fragment `/risk` redirects to (`/#value-at-risk`): the screen opens scrolled here.
     static let anchor = "value-at-risk"
@@ -48,13 +47,13 @@ private struct RiskCardView: View {
 
     @ViewBuilder private func notice(_ notice: RiskCard.Notice) -> some View {
         if notice.tone == "watch" {
-            Text(notice.text).lv(rem).foregroundStyle(Tokens.warnText.color)
+            zh(notice.text).lv(rem).foregroundStyle(Tokens.warnText.color)
                 .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Tokens.warnBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
                 .accessibilityLabel(notice.a11y)
         } else {
-            Text(notice.text).lv(rem).foregroundStyle(Tokens.muted.color)
+            zh(notice.text).lv(rem).foregroundStyle(Tokens.muted.color)
                 .padding(.vertical, rem * 0.6).frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(notice.a11y)
         }
@@ -78,19 +77,20 @@ private struct RiskCardView: View {
                 context.press("var:" + card.horizons[index].key)
             }
             stat
-            Text(horizon.note).lv(rem).foregroundStyle(Tokens.text.color)
+            zh(horizon.note).lv(rem).foregroundStyle(Tokens.text.color)
             chart
         }
     }
 
     private var stat: some View {
         VStack(alignment: .leading, spacing: rem * 0.25) {
-            Text(horizon.label).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
-            Text(horizon.value.softBreaks).lv(rem * 2, weight: .semibold, lineHeight: 1.15, tabular: false).foregroundStyle(Tokens.text.color)
-            Text(horizon.share).lv(rem).foregroundStyle(Tokens.text.color)
+            zh(horizon.label).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            // Weight 650 (`.var-value`); D14: the figure stays on one line, scaled down just enough where the card is narrower than it (never at the default size).
+            FitLine { zh(horizon.value).lv(rem * 2, lineHeight: 1.15, tabular: false, cssWeight: 0.35).foregroundStyle(Tokens.text.color) }
+            zh(horizon.share).lv(rem).foregroundStyle(Tokens.text.color)
         }
         // D12: the page's `.stat` is a grid whose column grows to its widest unbreakable run (the figure, 529 pt at AX5) and runs past the card; here the
-        // figure, the label and the share stay inside the card and wrap (the figure at its commas and currency sign).
+        // figure scales to the card (D14), the label and the share wrap.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(horizon.a11y)
     }
@@ -105,10 +105,10 @@ private struct RiskCardView: View {
                 .frame(height: 72)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(ref.a11y)
-                Text(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+                zh(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
             }
         } else {
-            Text(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            zh(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
         }
     }
 }
@@ -136,8 +136,8 @@ private struct RiskDetailsView: View {
 
     private var summary: some View {
         // `beyond` comes with its join (" · "), as the page prints it.
-        let accent: Text = Text(details.summary).foregroundStyle(Tokens.accent.color)
-        let beyond: Text = Text(details.beyond ?? "").foregroundStyle(Tokens.muted.color)
+        let accent: Text = zhText(details.summary).foregroundStyle(Tokens.accent.color)
+        let beyond: Text = zhText(details.beyond ?? "").foregroundStyle(Tokens.muted.color)
         return (details.beyond == nil ? accent : accent + beyond).lv(rem, weight: .semibold)
     }
 
@@ -169,7 +169,7 @@ private struct PartTitle: View {
     @Rem private var rem
 
     var body: some View {
-        Text(text).lv(rem, weight: .semibold).foregroundStyle(Tokens.text.color).accessibilityAddTraits(.isHeader)
+        zh(text).lv(rem, weight: .semibold).foregroundStyle(Tokens.text.color).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -181,7 +181,7 @@ private struct InfoFold<Content: View>: View {
     @Rem private var rem
 
     var body: some View {
-        FoldView(openGap: 0.5, markerColor: Tokens.muted, markerEm: 0.85, a11y: a11y, label: { Text(summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
+        FoldView(openGap: 0.5, markerColor: Tokens.muted, markerEm: 0.85, a11y: a11y, label: { zh(summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
     }
 }
 
@@ -208,7 +208,7 @@ private struct InputsPart: View {
             PartTitle(text: inputs.title)
             InfoFold(summary: inputs.info.summary, a11y: inputs.info.a11y) { SayText(say: inputs.info.content) }
             ScreenTableView(table: inputs.table)
-            if let standIns = inputs.standIns { Text(standIns.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(standIns.a11y) }
+            if let standIns = inputs.standIns { zh(standIns.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(standIns.a11y) }
             FoldView(fold: inputs.correlations) { ScreenTableView(table: $0) }
         }
     }
@@ -235,7 +235,7 @@ private struct MethodPart: View {
             VStack(alignment: .leading, spacing: 0) {
                 FoldView(openGap: 0.3, a11y: method.a11y, label: { FoldSummary(text: method.summary, weight: .regular) }, content: { BulletList(items: method.notes, size: rem) })
                 Button { context.open(method.link.href) } label: {
-                    Text(method.link.label).lv(rem * 0.88).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
+                    zh(method.link.label).lv(rem * 0.88).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(method.link.a11y)
@@ -251,6 +251,6 @@ private struct SayText: View {
     @Rem private var rem
 
     var body: some View {
-        Text(say.text).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(say.a11y)
+        zh(say.text).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(say.a11y)
     }
 }

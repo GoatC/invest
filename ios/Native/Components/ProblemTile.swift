@@ -15,12 +15,12 @@ struct ProblemTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem) {
-            Text(problem.text).lv(rem).foregroundStyle(Tokens.dangerText.color)
+            zh(problem.text).lv(rem).foregroundStyle(Tokens.dangerText.color)
                 .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Tokens.dangerBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
                 .accessibilityLabel(problem.a11y)
-            Text(problem.hint.text).lv(rem).foregroundStyle(Tokens.muted.color)
+            zh(problem.hint.text).lv(rem).foregroundStyle(Tokens.muted.color)
                 .padding(.bottom, rem)
                 .accessibilityLabel(problem.hint.a11y)
         }

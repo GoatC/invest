@@ -67,6 +67,8 @@ enum Tokens {
   static let bannerRadius: CGFloat = 8
   static let chartKeyRectRadius: CGFloat = 2
   static let chartKeyLineRadius: CGFloat = 1
+  static let meterRadius: CGFloat = 5
+  static let sliceBarRadius: CGFloat = 3
   // The charts' marks (lib/chart-shell.ts, lib/risk-text.ts): the page's ECharts options read the same constants.
   static let chartBarRadius: CGFloat = 4
   static let chartBarEdge: CGFloat = 1
@@ -74,6 +76,8 @@ enum Tokens {
   static let chartGridDash: [CGFloat] = [3, 4]
   static let chartCutoffWidth: CGFloat = 2
   static let chartCutoffLabelPt: CGFloat = 12
+  static let donutCornerRadius: CGFloat = 4
+  static let donutTargetOpacity: Double = 0.45
   static let tooltipRadius: CGFloat = 12
   static let tooltipShadowY: CGFloat = 6
   static let tooltipShadowBlur: CGFloat = 20

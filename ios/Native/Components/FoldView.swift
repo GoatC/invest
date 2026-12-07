@@ -107,7 +107,7 @@ struct FoldSummary: View {
     @Rem private var rem
 
     var body: some View {
-        Text(text).lv(rem, weight: weight).foregroundStyle(Tokens.accent.color)
+        zh(text).lv(rem, weight: weight).foregroundStyle(Tokens.accent.color)
     }
 }
 

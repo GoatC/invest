@@ -18,7 +18,7 @@ struct InfoButton: View {
 
     var body: some View {
         Button { context.info(text) } label: {
-            Text(mark).lv(rem * 1.1).foregroundStyle(Tokens.muted.color)
+            zh(mark).lv(rem * 1.1).foregroundStyle(Tokens.muted.color)
                 .frame(width: Tokens.tapMin, height: Tokens.tapMin)
         }
         .buttonStyle(.plain)

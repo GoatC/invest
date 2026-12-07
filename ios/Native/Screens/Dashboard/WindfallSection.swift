@@ -14,7 +14,7 @@ struct WindfallSection: View {
 
     var body: some View {
         Card(title: card.title, link: card.link, a11y: card.a11y) {
-            if let empty = card.empty { Text(empty).lv(rem).foregroundStyle(Tokens.muted.color) }
+            if let empty = card.empty { zh(empty).lv(rem).foregroundStyle(Tokens.muted.color) }
             if let meter = card.meter { self.meter(meter) }
             if !card.facts.isEmpty { FactsView(facts: card.facts) }
             plan
@@ -24,8 +24,8 @@ struct WindfallSection: View {
     private func meter(_ meter: WindfallCard.Meter) -> some View {
         GeometryReader { box in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 5).fill(Tokens.border.color)
-                RoundedRectangle(cornerRadius: 5).fill(Tokens.chart1.color).frame(width: box.size.width * min(1, max(0, meter.fraction)))
+                RoundedRectangle(cornerRadius: Tokens.meterRadius).fill(Tokens.border.color)
+                RoundedRectangle(cornerRadius: Tokens.meterRadius).fill(Tokens.chart1.color).frame(width: box.size.width * min(1, max(0, meter.fraction)))
             }
         }
         .frame(height: 10)
@@ -36,7 +36,7 @@ struct WindfallSection: View {
     @ViewBuilder private var plan: some View {
         switch card.plan {
         case .unavailable(let unavailable): UnavailableLine(unavailable: unavailable)
-        case .shown(let say): Text(say.text).lv(rem * 0.88).foregroundStyle((say.muted ? Tokens.muted : Tokens.text).color).accessibilityLabel(say.a11y)
+        case .shown(let say): zh(say.text).lv(rem * 0.88).foregroundStyle((say.muted ? Tokens.muted : Tokens.text).color).accessibilityLabel(say.a11y)
         }
     }
 }

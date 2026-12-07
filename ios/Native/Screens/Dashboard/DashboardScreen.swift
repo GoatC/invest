@@ -65,11 +65,11 @@ struct DashboardScreen: View {
         }
     }
 
-    /// `/#value-at-risk`: once, when the content first has its height (a layout pass), the card scrolls to just under the bars, as the browser puts an anchor.
+    /// `/#value-at-risk`: once, when the content first has its height (a layout pass), the card's top scrolls to the top of the screen, under the bars, as the browser puts an anchor (the page's card top sits 1 pt from the screen's top).
     private func goToAnchor(_ scroll: ScrollViewProxy, _ box: GeometryProxy) {
         guard !anchored, context.anchor == RiskSection.anchor else { return }
         anchored = true
-        scroll.scrollTo(RiskSection.anchor, anchor: UnitPoint(x: 0.5, y: bars(box) / max(1, box.size.height + box.safeAreaInsets.top)))
+        scroll.scrollTo(RiskSection.anchor, anchor: .top)
     }
 }
 
@@ -81,7 +81,7 @@ struct SiteFooter: View {
     @Rem private var rem
 
     var body: some View {
-        Text(line.text).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
+        zh(line.text).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
             .padding(.horizontal, rem).padding(.top, rem * 0.75).padding(.bottom, rem * 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(line.a11y)
@@ -122,7 +122,7 @@ struct UnavailableBanner: View {
     @Rem private var rem
 
     var body: some View {
-        Text(unavailable.text).lv(rem).foregroundStyle(Tokens.infoText.color)
+        zh(unavailable.text).lv(rem).foregroundStyle(Tokens.infoText.color)
             .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Tokens.infoBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
@@ -157,9 +157,9 @@ struct TabRow: View {
     private func button(_ tab: Named, _ index: Int) -> some View {
         let on = index == selected
         return Button { choose(index) } label: {
-            Text(tab.label).lv(rem * 0.9).lineLimit(1)
+            zh(tab.label).lv(rem * 0.9).lineLimit(1)
                 .foregroundStyle((on ? Tokens.accentText : Tokens.text).color)
-                .padding(.horizontal, rem * 0.9).padding(.vertical, rem * 0.6)
+                .padding(.horizontal, rem * 0.9 + 1).padding(.vertical, rem * 0.6) // the 1 pt border is outside the padding, as CSS's
                 .frame(minHeight: Tokens.tapMin)
                 .background((on ? Tokens.accent : Tokens.surface).color, in: Capsule())
                 .overlay(Capsule().strokeBorder((on ? Tokens.accent : Tokens.borderStrong).color, lineWidth: 1))
@@ -196,7 +196,7 @@ struct InlineText: View {
     private var attributed: AttributedString {
         var all = AttributedString()
         for run in runs {
-            var part = AttributedString(run.text)
+            var part = AttributedString(run.text.hanWrapped)
             if let href = run.href, let url = URL(string: href) {
                 part.link = url
                 part.underlineStyle = .single
@@ -211,14 +211,15 @@ struct InlineText: View {
     }
 }
 
-/// The disc of a list item (`::marker`): about 0.32em across, its centre 0.32em above the baseline of the text it sits by.
+/// The disc of a list item (`::marker`): 0.355em across (6.33 pt at 17.85 pt), 0.657em before the text, its centre 0.32em above the baseline (measured: light-large-1).
 struct Bullet: View {
     var size: CGFloat
     @Rem private var rem
 
     var body: some View {
-        Circle().frame(width: size * 0.32, height: size * 0.32)
-            .alignmentGuide(.firstTextBaseline) { $0.height + size * 0.16 }
+        Circle().frame(width: size * 0.355, height: size * 0.355)
+            .alignmentGuide(.firstTextBaseline) { $0.height + size * 0.14 }
+            .padding(.leading, size * 0.1305)
             .frame(width: rem * 1.2, alignment: .leading)
             .accessibilityHidden(true)
     }
@@ -237,7 +238,7 @@ struct BulletList: View {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Bullet(size: size)
-                    Text(item.text).lv(size).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(item.a11y)
+                    zh(item.text).lv(size).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(item.a11y)
                 }
                 .foregroundStyle(color.color)
             }

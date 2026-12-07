@@ -11,15 +11,84 @@ import UIKit
 /// `Text(x).lv(rem * 1.3, weight: .bold, rounded: true, lineHeight: 1.2)`.
 extension View {
     /// The font, tracking and CSS line height of one run of text. `tracking` is CSS letter-spacing in em; `tabular` false gives proportional digits;
-    /// `lineHeight` is the CSS unitless line height (the body's 1.35 when the page sets none).
-    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0, tabular: Bool = true) -> some View {
-        modifier(LVText(size: size, weight: weight, rounded: rounded, lineHeight: lineHeight, tracking: tracking, tabular: tabular))
+    /// `lineHeight` is the CSS unitless line height (the body's 1.35 when the page sets none). `cssWeight` is a weight between the named ones
+    /// (650: the VaR figure, the coming-week dates), as UIFont.Weight;
+    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0, tabular: Bool = true, cssWeight: CGFloat? = nil) -> some View {
+        modifier(LVText(size: size, weight: cssWeight.map { UIFont.Weight($0) } ?? weight.uiFontWeight, rounded: rounded, lineHeight: lineHeight, tracking: tracking, tabular: tabular))
     }
+}
+
+/// The font of a run of text as the page draws it: the system font at the size, monospaced digits (`font-variant-numeric: tabular-nums`) and SF Rounded where asked.
+///
+/// The system font at 20 pt and up switches its Chinese to PingFang's *Display* cut, whose characters are 3.3 % narrower than the *Text* cut WebKit draws at every
+/// size (觀察清單: 77.0 against the page's 79.5 at 20.06 pt). The width is given back as a kern on each Chinese character (`ZhLabel`, `cjkKern`): a font made at 19.99 pt
+/// and scaled by a font matrix keeps the Text cut but its glyphs are cut off by the line's box, so the kern it is.
+enum LVFont {
+    static func ui(size: CGFloat, weight: UIFont.Weight, rounded: Bool = false, tabular: Bool = true) -> UIFont {
+        var descriptor = UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor
+        if rounded, let design = descriptor.withDesign(.rounded) { descriptor = design }
+        // Monospaced digits.
+        if tabular { descriptor = descriptor.addingAttributes([.featureSettings: [[UIFontDescriptor.FeatureKey.type: 6, UIFontDescriptor.FeatureKey.selector: 0]]]) }
+        return UIFont(descriptor: descriptor, size: size)
+    }
+
+    /// What one Chinese character is wider in the Text cut than in the cut the system font gives at `size` (0 below 20 pt, where it is the Text cut).
+    /// Any kern, however small, also stops the system from compressing full-width punctuation (`）。` is two full advances on the page).
+    static func cjkKern(size: CGFloat, weight: UIFont.Weight) -> CGFloat {
+        guard size >= 20 else { return 0.0001 }
+        let key = "\(size)/\(weight.rawValue)"
+        if let known = kerns[key] { return known }
+        func advance(_ pt: CGFloat) -> CGFloat { ("風" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: pt, weight: weight)]).width }
+        let kern = max(0.0001, advance(textCap) * size / textCap - advance(size))
+        kerns[key] = kern
+        return kern
+    }
+
+    /// Below this size the system font's Chinese is the Text cut.
+    private static let textCap: CGFloat = 19.99
+    private static var kerns: [String: CGFloat] = [:]
+}
+
+/// A model string drawn as the page's line breaking and glyph widths have it (`hanWrapped`, `LVFont.cjkKern`). `zh(x).lv(...)` is the Text with the page's font;
+/// where a Text is wanted to concatenate, `zhText(x)`.
+struct ZhLabel: View {
+    let text: String
+    var size: CGFloat = 0
+    var weight: UIFont.Weight = .regular
+
+    var body: some View { Text(attributed) }
+
+    private var attributed: AttributedString {
+        var all = AttributedString(text.hanWrapped)
+        guard size > 0 else { return all }
+        let kern = LVFont.cjkKern(size: size, weight: weight)
+        var index = all.startIndex
+        while index < all.endIndex {
+            let next = all.index(afterCharacter: index)
+            if let scalar = all.characters[index].unicodeScalars.first, scalar.isChineseGlyph { all[index..<next].kern = kern }
+            index = next
+        }
+        return all
+    }
+
+    /// The same as `View.lv`, knowing its text.
+    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0, tabular: Bool = true, cssWeight: CGFloat? = nil) -> some View {
+        let ui = cssWeight.map { UIFont.Weight($0) } ?? weight.uiFontWeight
+        var sized = self
+        sized.size = size
+        sized.weight = ui
+        return sized.modifier(LVText(size: size, weight: ui, rounded: rounded, lineHeight: lineHeight, tracking: tracking, tabular: tabular))
+    }
+}
+
+extension Unicode.Scalar {
+    /// Han ideographs and the full-width forms around them.
+    var isChineseGlyph: Bool { (0x4E00...0x9FFF).contains(value) || (0x3400...0x4DBF).contains(value) || (0x3000...0x303F).contains(value) || (0xFF00...0xFFEF).contains(value) }
 }
 
 private struct LVText: ViewModifier {
     let size: CGFloat
-    let weight: Font.Weight
+    let weight: UIFont.Weight
     let rounded: Bool
     let lineHeight: CGFloat
     let tracking: CGFloat
@@ -28,9 +97,11 @@ private struct LVText: ViewModifier {
     @Environment(\.displayScale) private var scale
 
     func body(content: Content) -> some View {
-        let font = Font.system(size: size, weight: weight, design: rounded ? .rounded : .default)
+        let font = Font(LVFont.ui(size: size, weight: weight, rounded: rounded, tabular: tabular))
         let box = size * lineHeight
-        let styled = content.font(tabular ? font.monospacedDigit() : font).tracking(size * tracking).lookFrame("text")
+        // A kerning of any value switches off the system's automatic compression of full-width punctuation ("）。" is two full advances on the page);
+        // 0.0001 pt is not seen.
+        let styled = content.font(font).kerning(0.0001).tracking(size * tracking).lookFrame("text")
         // CSS gives every line a box of exactly line-height × size, the glyphs centred in it (half-leading), whatever font a character
         // falls back to; SwiftUI's own line is as tall as the tallest font in it (PingFang's CJK is taller than SF), so a Chinese line grew
         // a little each time and the error compounded down the page. An exact line height (iOS 26) fixes the box.
@@ -50,14 +121,14 @@ private struct LVText: ViewModifier {
     private func onGrid(_ box: CGFloat) -> CGFloat { (box * scale).rounded() / scale - 0.01 }
 
     /// The system font's own line height (ascender + descender), as WebKit lays it out.
-    private static func natural(size: CGFloat, weight: Font.Weight, rounded: Bool) -> CGFloat {
-        var font = UIFont.systemFont(ofSize: size, weight: weight.uiFontWeight)
+    private static func natural(size: CGFloat, weight: UIFont.Weight, rounded: Bool) -> CGFloat {
+        var font = UIFont.systemFont(ofSize: size, weight: weight)
         if rounded, let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
         return font.lineHeight
     }
 }
 
-private extension Font.Weight {
+extension Font.Weight {
     var uiFontWeight: UIFont.Weight {
         switch self {
         case .ultraLight: return .ultraLight
@@ -102,6 +173,28 @@ struct Rem: DynamicProperty {
 }
 
 extension String {
+    /// The same text with a zero-width space between the Han characters a line may be split at. WebKit breaks between any two Han
+    /// characters; SwiftUI breaks Chinese by word (`…黃燈，|覆蓋` where the page breaks `…黃燈，覆蓋|`). Kinsoku holds: no break before a closing
+    /// bracket or `。，、`, none after an opening bracket.
+    var hanWrapped: String {
+        let chars = Array(self)
+        guard chars.count > 1 else { return self }
+        var out = String(chars[0])
+        for index in 1..<chars.count {
+            if Self.breakable(chars[index - 1]), Self.breakable(chars[index]), !Self.closing.contains(chars[index]), !Self.opening.contains(chars[index - 1]) { out.append("\u{200B}") }
+            out.append(chars[index])
+        }
+        return out
+    }
+
+    private static let closing: Set<Character> = ["）", "」", "』", "〉", "》", "】", "〕", "］", "｝", "，", "。", "、", "；", "：", "！", "？", "．", "・", "…", "”", "’"]
+    private static let opening: Set<Character> = ["（", "「", "『", "〈", "《", "【", "〔", "［", "｛", "“", "‘"]
+
+    private static func breakable(_ c: Character) -> Bool {
+        guard let v = c.unicodeScalars.first?.value else { return false }
+        return (0x4E00...0x9FFF).contains(v) || (0x3400...0x4DBF).contains(v) || (0x3000...0x303F).contains(v) || (0xFF00...0xFFEF).contains(v) || v == 0x2026
+    }
+
     /// A run CSS never breaks inside: no whitespace and no CJK (Latin, digits and symbols, the minus sign U+2212 of a negative figure included).
     var neverBreaks: Bool { !isEmpty && unicodeScalars.allSatisfy { !$0.properties.isWhitespace && !Self.isCJK($0) } }
 
@@ -119,3 +212,7 @@ extension String {
         }
     }
 }
+
+/// A Text of a model string whose line breaks are the page's (see `hanWrapped`).
+func zh(_ text: String) -> ZhLabel { ZhLabel(text: text) }
+func zhText(_ text: String) -> Text { Text(text.hanWrapped) }

@@ -28,6 +28,9 @@ export const SLICE_SLOT: Record<string, number> = {
 /** The Tokens.swift name of a slice's colour (`chart1` … `chart8`). */
 export const sliceColourName = (key: string): string => `chart${(SLICE_SLOT[key] ?? 0) + 1}`;
 
+/** The donut's marks (components/allocation-charts.tsx `donutOption`; the native screen's Tokens.swift reads them from here). */
+export const DONUT_MARK = { cornerRadius: 4, targetOpacity: 0.45 } as const;
+
 export const sliceLabel = (key: string): Bilingual => SLICE[key] ?? { en: key, zh: key };
 
 /** The chart's accessible name: the page's label, then the lens. */

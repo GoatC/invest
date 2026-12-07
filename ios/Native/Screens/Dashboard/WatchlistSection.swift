@@ -22,7 +22,7 @@ struct WatchlistSection: View {
     private func shown(_ card: WatchlistCard) -> some View {
         Card(title: card.title, link: card.link, a11y: card.a11y) {
             if let empty = card.empty {
-                Text(empty).lv(rem).foregroundStyle(Tokens.muted.color)
+                zh(empty).lv(rem).foregroundStyle(Tokens.muted.color)
             } else {
                 VStack(alignment: .leading, spacing: rem * 0.35) {
                     ForEach(card.rows, id: \.key) { row in line(row) }

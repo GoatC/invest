@@ -9,15 +9,15 @@ import SwiftUI
 /// | div.hero-body | padding 0 1rem 0.4rem; gap 0.2rem |
 /// | span.hero-date | 0.85rem, `--muted` |
 /// | h1 | 1.35rem, 600; 0.5rem above |
-/// | strong.hero-value | min(2.875rem, content width / 7.8), 700, SF Rounded, line height 1, tracking -0.02em; 0.35rem above; one line (at the largest sizes it runs past the edge, as the page's does) |
+/// | strong.hero-value | min(2.875rem, content width / 7.8), 700, SF Rounded, line height 1, tracking -0.02em; 0.35rem above; one line (D14: at the largest sizes the three runs scale together to fit the screen) |
 /// | span.hero-currency | 1.125rem, `--muted`, 0.2rem to its right, no tracking |
 /// | span.hero-decimals | 1.875rem, `--muted`, the value's tracking (-0.944 pt at the default size: an absolute length inherited) |
 /// | span.hero-move | 0.95rem, 700 (its last span 600), gap 0.4rem, padding 0 0.8rem, at least 2rem tall, `Tokens.radiusCapsule`; 0.75rem above; the tone's soft fill and its on-soft ink |
 /// | div.hero-chart | 148 pt tall (phone), the page's chart handed over (`data-native-chart="poster"`) |
 /// | .hero-glow | radial-gradient(78% 92% at 100% 0%, core 0%, edge 46%, transparent 100%) at the model's `glow.k` |
 ///
-/// Motion: the intro (`play` holds `intro`) runs when `introAllowed` turns true: glow, value, decimals, then the chart's own reveal (the chart goes in at
-/// that moment, its spec already saying `reveal`). The page's dot and its ripple (`.hero-dot`, `Motion.heroDot`, `heroDotAfter`) are `display: none` inside
+/// Motion: the intro (`play` holds `intro`) runs when `introAllowed` turns true: glow, value and decimals rise. The chart's reveal is the page's, played under
+/// the cover when the page hands the line over, so at the lift the line is drawn (as today's shell shows it). The page's dot and its ripple (`.hero-dot`, `Motion.heroDot`, `heroDotAfter`) are `display: none` inside
 /// the shell once the chart is native (`.hero-chart.native-drawn .hero-dot`), so there is nothing of theirs to play; the chart draws the dot itself.
 /// The ring (`play` holds `milestone`) runs around the value, `inset: -0.3em -0.4em`, 2 pt `--flat`. The haptic is the page's.
 ///
@@ -61,8 +61,8 @@ struct PosterView: View {
     /// The date, the label, the value and the week capsule.
     private var texts: some View {
         VStack(alignment: .leading, spacing: rem * 0.2) {
-            Text(poster.date).lv(rem * 0.85).foregroundStyle(Tokens.muted.color).fixedSize(horizontal: false, vertical: true)
-            Text(poster.label).lv(rem * 1.35, weight: .semibold).foregroundStyle(Tokens.text.color)
+            zh(poster.date).lv(rem * 0.85).foregroundStyle(Tokens.muted.color).fixedSize(horizontal: false, vertical: true)
+            zh(poster.label).lv(rem * 1.35, weight: .semibold).foregroundStyle(Tokens.text.color)
                 .accessibilityLabel(poster.a11y).accessibilityAddTraits(.isHeader).padding(.top, rem * 0.5)
             value.padding(.top, rem * 0.35)
             if let week = poster.week { capsule(week).padding(.top, rem * 0.75) }
@@ -79,7 +79,8 @@ struct PosterView: View {
         let size = valueSize, line = max(size, rem * 1.875)
         // D14: the page's figure cannot break and runs past the screen at the largest sizes; here the whole value (currency, figure and decimals) scales
         // down together just enough to fit, and never at a size where it fits.
-        let k = min(1, (width - rem * 2) / naturalWidth(size))
+        let natural = naturalWidth(size)
+        let k = min(1, (width - rem * 2) / natural)
         return HStack(alignment: .lastTextBaseline, spacing: 0) {
             Text(poster.value.currency).font(rounded(rem * 1.125)).foregroundStyle(Tokens.muted.color).padding(.trailing, rem * 0.2)
             Text(poster.value.whole).font(rounded(size)).tracking(-0.02 * size).foregroundStyle(Tokens.text.color)
@@ -92,7 +93,7 @@ struct PosterView: View {
         .overlay { ringMark(size) }
         .keyframes(Motion.heroValue, playing: introPlaying, enabled: intro, fontSize: size, origin: context.introOrigin)
         .scaleEffect(k, anchor: .topLeading)
-        .frame(width: naturalWidth(size) * k, height: line * k, alignment: .topLeading)
+        .frame(width: natural * k, height: line * k, alignment: .topLeading)
         .lookFrame("value")
         .frame(width: width - rem * 2, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -101,12 +102,13 @@ struct PosterView: View {
 
     /// The value's width at full size (the three runs and the currency's gap), measured with the fonts it is drawn in.
     private func naturalWidth(_ size: CGFloat) -> CGFloat {
-        func run(_ text: String, _ pt: CGFloat) -> CGFloat {
+        // The currency draws with no letter-spacing; the figure and the decimals with the value's (-0.02 em of its size).
+        func run(_ text: String, _ pt: CGFloat, kern: CGFloat) -> CGFloat {
             var font = UIFont.systemFont(ofSize: pt, weight: .bold)
             if let d = font.fontDescriptor.withDesign(.rounded)?.addingAttributes([.featureSettings: [[UIFontDescriptor.FeatureKey.type: 6, UIFontDescriptor.FeatureKey.selector: 0]]]) { font = UIFont(descriptor: d, size: pt) }
-            return (text as NSString).size(withAttributes: [.font: font, .kern: -0.02 * size]).width
+            return (text as NSString).size(withAttributes: [.font: font, .kern: kern]).width
         }
-        return run(poster.value.currency, rem * 1.125) + rem * 0.2 + run(poster.value.whole, size) + run(poster.value.decimals, rem * 1.875)
+        return run(poster.value.currency, rem * 1.125, kern: 0) + rem * 0.2 + run(poster.value.whole, size, kern: -0.02 * size) + run(poster.value.decimals, rem * 1.875, kern: -0.02 * size)
     }
 
     private func rounded(_ size: CGFloat) -> Font {
@@ -125,11 +127,19 @@ struct PosterView: View {
 
     private func capsule(_ week: Poster.Week) -> some View {
         let fill = weekFill(week.tone), ink = weekInk(week.tone)
-        // D14: the parts wrap onto a second line where the page's capsule runs past the screen (one line where they fit).
-        return FlowLayout(column: rem * 0.4, row: 0) {
-            Text(week.mark)
-            if let change = week.change { Text(change) }
-            Text(week.text).fontWeight(.semibold)
+        // D14: one line where it fits, as the page's; where it does not, the parts wrap onto further lines and the figure (a word that is a number)
+        // is never split: it stays whole, scaled down just enough where it is wider than the line.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: rem * 0.4) { weekParts(week) }.fixedSize()
+            FlowLayout(column: rem * 0.4, row: 0) {
+                zh(week.mark)
+                if let change = week.change { zh(change) }
+                FlowLayout(column: rem * 0.95 * 0.26, row: 0) {
+                    ForEach(Array(week.text.split(separator: " ").enumerated()), id: \.offset) { _, word in
+                        FitLine { zh(String(word)).fontWeight(.semibold) }
+                    }
+                }
+            }
         }
         .lv(rem * 0.95, weight: .bold)
         .foregroundStyle(ink.color)
@@ -138,6 +148,12 @@ struct PosterView: View {
         .background(fill.color, in: RoundedRectangle(cornerRadius: Tokens.radiusCapsule))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(week.a11y)
+    }
+
+    @ViewBuilder private func weekParts(_ week: Poster.Week) -> some View {
+        zh(week.mark)
+        if let change = week.change { zh(change) }
+        zh(week.text).fontWeight(.semibold)
     }
 
     private func weekFill(_ tone: String) -> LVColor {
@@ -153,8 +169,10 @@ struct PosterView: View {
     private var chart: some View {
         ZStack {
             Color.clear
-            // Until the page has handed the line over the place is empty, as the page's is; on an intro the chart goes in when the intro may start.
-            if let spec = context.charts[poster.chart?.chart ?? ""], !spec.reveal || context.introAllowed {
+            // Until the page has handed the line over the place is empty, as the page's is. The page's own chart plays its reveal when it is handed over,
+            // under the opening cover, so at the lift it is drawn already: the native line is shown drawn (reveal off), and only the value and the glow rise.
+            if var spec = context.charts[poster.chart?.chart ?? ""] {
+                let _ = spec.reveal = false
                 NativeChartView(spec: spec)
             }
         }
@@ -190,10 +208,9 @@ struct PosterView: View {
         let glow = Motion.heroGlow.delay + Motion.heroGlow.duration
         let value = Motion.heroValue.delay + Motion.heroValue.duration
         let decimals = Motion.heroDecimals.delay + Motion.heroDecimals.duration
-        let chart = Motion.heroChartSvg.delay + Motion.heroChartSvg.duration
         let ringEnd = Motion.heroRing.delay + Motion.heroRing.duration
         var ends = 0.0
-        if introPlaying { ends = max(max(glow, value), max(decimals, chart)) }
+        if introPlaying { ends = max(max(glow, value), decimals) }
         if ringPlaying { ends = max(ends, ringEnd) }
         if ends > 0 { context.motionEnds = max(context.motionEnds, Date().addingTimeInterval(ends)) }
     }

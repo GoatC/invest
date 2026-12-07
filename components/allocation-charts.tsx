@@ -13,7 +13,7 @@ import type { PieSeriesOption } from 'echarts/charts';
 import { useEffect, useRef, useState } from 'react';
 
 import { percent, twd } from '@/lib/format';
-import { CLOSE_GLYPH, CLOSE_NAME, donutChartName, DONUT_COLUMNS, holdingShare, sliceHead, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, SLICE_SLOT, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
+import { DONUT_MARK, CLOSE_GLYPH, CLOSE_NAME, donutChartName, DONUT_COLUMNS, holdingShare, sliceHead, LENS_GROUP_NAME, NOTHING_HELD, RING_NOTE, SLICE_SLOT, sliceCardName, sliceLabel, sliceTarget, TAP_HINT } from '@/lib/donut-text';
 import { LENS, type Bilingual } from '@/lib/i18n';
 import { LENSES, type Lens, type Slice } from '@/lib/models/allocation';
 
@@ -39,7 +39,7 @@ function donutOption(slices: readonly Slice[], colors: Colors, width: number, wi
     minShowLabelAngle: 4,
     avoidLabelOverlap: true,
     stillShowZeroSum: false,
-    itemStyle: { borderColor: colors.surface, borderWidth: 2, borderRadius: 4 },
+    itemStyle: { borderColor: colors.surface, borderWidth: 2, borderRadius: DONUT_MARK.cornerRadius },
     label: {
       show: true,
       color: colors.ink,
@@ -65,7 +65,7 @@ function donutOption(slices: readonly Slice[], colors: Colors, width: number, wi
     silent: false,
     selectedMode: false,
     label: { show: false },
-    itemStyle: { borderColor: colors.surface, borderWidth: 2, borderRadius: 4, opacity: 0.45 },
+    itemStyle: { borderColor: colors.surface, borderWidth: 2, borderRadius: DONUT_MARK.cornerRadius, opacity: DONUT_MARK.targetOpacity },
     emphasis: { disabled: true },
     data: slices.map((slice) => ({ name: slice.key, value: slice.target ?? 0, itemStyle: { color: color(slice.key) } })),
   };

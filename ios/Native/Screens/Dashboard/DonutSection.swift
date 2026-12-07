@@ -24,7 +24,7 @@ struct DonutSection: View {
             if let figure = card.figure {
                 DonutFigure(figure: figure)
             } else if let empty = card.empty {
-                Text(empty).lv(rem).foregroundStyle(Tokens.muted.color)
+                zh(empty).lv(rem).foregroundStyle(Tokens.muted.color)
             }
         }
     }
@@ -49,10 +49,10 @@ private struct DonutFigure: View {
                 selected = nil
             }
             // A `p` in the figure keeps the browser's 1em margins above and below (the grid's own gap comes on top).
-            if let note = lens.note { Text(note.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(note.a11y) }
+            if let note = lens.note { zh(note.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(note.a11y) }
             box
             SliceTable(lens: lens, selected: $selected)
-            if chosen == nil { Text(figure.hint.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(figure.hint.a11y) }
+            if chosen == nil { zh(figure.hint.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(figure.hint.a11y) }
         }
     }
 
@@ -73,6 +73,7 @@ private struct DonutChart: View {
     @Binding var selected: String?
     @Rem private var rem
 
+    /// A SectorMark's `innerRadius: .ratio(r)` is a share of its own `outerRadius`, where ECharts' `radius: ['40%', '62%']` are both shares of the plot radius.
     /// The ECharts option's width under which the ring is drawn smaller (components/echarts.ts NARROW).
     private static let narrow: CGFloat = 520
     /// The ring's labels (donutOption: `fontSize: 12`; ECharts keeps 5 pt between a label and its line, `distanceToLabelLine`).
@@ -90,8 +91,8 @@ private struct DonutChart: View {
             let outer: (Double, Double) = narrow ? (withTarget ? (0.46, 0.64) : (0.40, 0.62)) : (withTarget ? (0.56, 0.78) : (0.48, 0.76))
             ZStack {
                 Chart(lens.slices, id: \.key) { slice in
-                    SectorMark(angle: .value("share", slice.weight), innerRadius: .ratio(inner(slice, outer, radius)), outerRadius: .ratio(outerRatio(slice, outer, radius)), angularInset: 1.75)
-                        .cornerRadius(4)
+                    SectorMark(angle: .value("share", slice.weight), innerRadius: .ratio(inner(slice, outer, radius) / outerRatio(slice, outer, radius)), outerRadius: .ratio(outerRatio(slice, outer, radius)), angularInset: 1.75)
+                        .cornerRadius(Tokens.donutCornerRadius)
                         .foregroundStyle(sliceColor(slice))
                 }
                 .chartLegend(.hidden)
@@ -116,10 +117,10 @@ private struct DonutChart: View {
     private func targetRing(_ ring: (Double, Double)) -> some View {
         let targets = lens.slices.filter { ($0.targetWeight ?? 0) > 0 }
         return Chart(targets, id: \.key) { slice in
-            SectorMark(angle: .value("target", slice.targetWeight ?? 0), innerRadius: .ratio(ring.0), outerRadius: .ratio(ring.1), angularInset: 1.75)
-                .cornerRadius(4)
+            SectorMark(angle: .value("target", slice.targetWeight ?? 0), innerRadius: .ratio(ring.0 / ring.1), outerRadius: .ratio(ring.1), angularInset: 1.75)
+                .cornerRadius(Tokens.donutCornerRadius)
                 .foregroundStyle(sliceColor(slice))
-                .opacity(0.45)
+                .opacity(Tokens.donutTargetOpacity)
         }
         .chartLegend(.hidden)
         .allowsHitTesting(false)
@@ -222,7 +223,7 @@ private struct SliceTable: View {
     private var grid: some View {
         AutoTableLayout(columns: lens.columns.count) {
             ForEach(Array(lens.columns.enumerated()), id: \.offset) { index, column in
-                Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+                zh(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel(column.a11y)
                     .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true)
@@ -258,15 +259,15 @@ private struct SliceTable: View {
 
     private func cell(_ column: LongViewCore.TableColumn, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(column.label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
-            Text(text).lv(rem * 0.88).foregroundStyle(Tokens.text.color)
+            zh(column.label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+            zh(text).lv(rem * 0.88).foregroundStyle(Tokens.text.color)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(column.a11y + " " + text)
     }
 
     private func figure(_ text: String) -> some View {
-        Text(text).lv(rem * 0.88).foregroundStyle(Tokens.text.color).fixedSize(horizontal: true, vertical: false)
+        zh(text).lv(rem * 0.88).foregroundStyle(Tokens.text.color).fixedSize(horizontal: true, vertical: false)
     }
 
     private func name(_ slice: DonutSlice) -> some View {
@@ -274,7 +275,7 @@ private struct SliceTable: View {
             HStack(spacing: rem * 0.45) {
                 RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice)).frame(width: 10, height: 10)
                 // In the plain table the name keeps its line (the column is as wide as the longest name; the table scrolls instead).
-                Text(slice.label).lv(rem * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color).fixedSize(horizontal: !lens.cards, vertical: false)
+                zh(slice.label).lv(rem * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color).fixedSize(horizontal: !lens.cards, vertical: false)
             }
             // The row is 0.45rem of padding either side of its line, 35.5 pt: the hit area reaches 12 pt beyond the line, for 44.
             .contentShape(Rectangle().inset(by: -(Tokens.tapMin - rem * 0.88 * Tokens.bodyLineHeight) / 2))
@@ -298,7 +299,7 @@ private struct SliceCard: View {
         VStack(alignment: .leading, spacing: rem * 0.4) {
             head
             if slice.card.holdings.isEmpty {
-                Text(nothingHeld.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(nothingHeld.a11y)
+                zh(nothingHeld.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(nothingHeld.a11y)
             } else {
                 holdings
             }
@@ -315,11 +316,11 @@ private struct SliceCard: View {
     private var head: some View {
         HStack(spacing: rem * 0.4) {
             RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice)).frame(width: 10, height: 10)
-            Text(slice.label).lv(rem * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
-            Text(slice.card.head).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            zh(slice.label).lv(rem * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
+            zh(slice.card.head).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
             Spacer(minLength: 0)
             Button(action: dismiss) {
-                Text(close.label).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
+                zh(close.label).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(close.a11y)
@@ -339,17 +340,17 @@ private struct SliceCard: View {
         VStack(alignment: .leading, spacing: rem * 0.15) {
             HStack(spacing: rem * 0.75) {
                 name(holding).frame(maxWidth: .infinity, alignment: .leading)
-                Text(holding.share).lv(rem * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
+                zh(holding.share).lv(rem * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
             }
             HStack(spacing: rem * 0.75) {
                 GeometryReader { box in
                     ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 3).fill(Tokens.border.color)
-                        RoundedRectangle(cornerRadius: 3).fill(sliceColor(slice)).frame(width: box.size.width * min(1, max(0, holding.fraction)))
+                        RoundedRectangle(cornerRadius: Tokens.sliceBarRadius).fill(Tokens.border.color)
+                        RoundedRectangle(cornerRadius: Tokens.sliceBarRadius).fill(sliceColor(slice)).frame(width: box.size.width * min(1, max(0, holding.fraction)))
                     }
                 }
                 .frame(height: 5)
-                Text(holding.value).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+                zh(holding.value).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
             }
         }
         .accessibilityElement(children: .combine)
@@ -357,9 +358,9 @@ private struct SliceCard: View {
 
     @ViewBuilder private func name(_ holding: DonutSlice.Holding) -> some View {
         if let ticker = holding.ticker {
-            (Text(ticker).fontWeight(.bold) + Text(" " + holding.label).foregroundStyle(Tokens.muted.color)).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
+            (zhText(ticker).fontWeight(.bold) + zhText(" " + holding.label).foregroundStyle(Tokens.muted.color)).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
         } else {
-            Text(holding.label).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
+            zh(holding.label).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
         }
     }
 }

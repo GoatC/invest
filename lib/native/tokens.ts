@@ -1,4 +1,5 @@
 import { AXIS_LABEL_PT, BAR_EDGE, BAR_RADIUS, GRID_DASH, TOOLTIP } from '../chart-shell';
+import { DONUT_MARK } from '../donut-text';
 import { CUTOFF_LABEL_PT, CUTOFF_LINE_WIDTH } from '../risk-text';
 import type { CssSheet } from './css';
 
@@ -31,6 +32,8 @@ export const RADII: Record<string, string> = {
   bannerRadius: '.banner',
   chartKeyRectRadius: '.chart-key.rect',
   chartKeyLineRadius: '.chart-key.line',
+  meterRadius: '.meter',
+  sliceBarRadius: '.slice-bar',
 };
 
 const SHELL = 'html[data-shell]';
@@ -204,6 +207,8 @@ export function tokensSwift(tokens: Tokens): string {
     `  static let chartGridDash: [CGFloat] = [${GRID_DASH.join(', ')}]`,
     `  static let chartCutoffWidth: CGFloat = ${CUTOFF_LINE_WIDTH}`,
     `  static let chartCutoffLabelPt: CGFloat = ${CUTOFF_LABEL_PT}`,
+    `  static let donutCornerRadius: CGFloat = ${DONUT_MARK.cornerRadius}`,
+    `  static let donutTargetOpacity: Double = ${DONUT_MARK.targetOpacity}`,
     `  static let tooltipRadius: CGFloat = ${TOOLTIP.radius}`,
     `  static let tooltipShadowY: CGFloat = ${TOOLTIP.shadowY}`,
     `  static let tooltipShadowBlur: CGFloat = ${TOOLTIP.shadowBlur}`,

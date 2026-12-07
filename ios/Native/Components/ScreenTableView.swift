@@ -41,7 +41,7 @@ struct ScreenTableView: View {
 
     private func headCell(_ column: LongViewCore.TableColumn, _ index: Int) -> some View {
         // `th .bi > [lang='zh-Hant'] { white-space: nowrap }`: a column's name keeps its line.
-        Text(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+        zh(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel(column.a11y)
             .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true)
@@ -92,7 +92,7 @@ struct ScreenTableView: View {
     }
 
     private func columnName(_ label: String) -> some View {
-        Text(label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+        zh(label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
     }
 
     /// What VoiceOver reads for a card's cell: the column's name, the text and its note, the non-empty parts apart by a space.
@@ -104,11 +104,11 @@ struct ScreenTableView: View {
     /// A cell's text, its note after it in `--muted`.
     private func text(_ cell: TableCell, weight: Font.Weight) -> AnyView {
         // A <th> in a body row (the correlations' row titles) is drawn as a column head: 0.8rem, 600, --muted.
-        if cell.header { return AnyView(Text(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
+        if cell.header { return AnyView(zh(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
         let figure: Font.Weight = weight == .semibold ? .black : .bold
-        let main: Text = cell.strong ? Text(cell.text).fontWeight(figure) : Text(cell.text)
+        let main: Text = cell.strong ? zhText(cell.text).fontWeight(figure) : zhText(cell.text)
         var line: Text = main
-        if let note = cell.note { line = main + Text(" ") + Text(note).foregroundStyle(Tokens.muted.color) }
+        if let note = cell.note { line = main + Text(" ") + zhText(note).foregroundStyle(Tokens.muted.color) }
         return AnyView(line.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color))
     }
 }

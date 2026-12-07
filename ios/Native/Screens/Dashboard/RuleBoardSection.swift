@@ -29,11 +29,13 @@ struct RuleBoardSection: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: rem * 0.1) {
                 HStack(alignment: .firstTextBaseline, spacing: rem * 0.5) {
-                    Text(rules.title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
-                    Text(rules.count).lv(rem * 0.9, weight: .bold).foregroundStyle(ToneStyle.status(rules.tone).color)
+                    // Each is as narrow as one character at the largest sizes, where the page wraps them a character to a line and lets them run
+                    // past their column; never narrower, or the glyphs are cut to slivers.
+                    zh(rules.title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color).frame(minWidth: rem * 1.18, alignment: .leading)
+                    zh(rules.count).lv(rem * 0.9, weight: .bold).foregroundStyle(ToneStyle.status(rules.tone).color).frame(minWidth: rem * 0.9, alignment: .leading)
                 }
                 // `.rule-fold-which`: nowrap, cut with an ellipsis (it is one line at any size).
-                if let which = rules.which { Text(which).lv(rem * 0.82).lineLimit(1).foregroundStyle(Tokens.muted.color) }
+                if let which = rules.which { zh(which).lv(rem * 0.82).lineLimit(1).foregroundStyle(Tokens.muted.color).frame(minWidth: rem * 0.82, alignment: .leading) }
             }
         }
     }
@@ -42,7 +44,7 @@ struct RuleBoardSection: View {
         VStack(alignment: .leading, spacing: rem * 0.25) {
             AlertTilesView(tiles: rules.tiles)
             Button { context.open(rules.link.href) } label: {
-                Text(rules.link.label).lv(rem).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
+                zh(rules.link.label).lv(rem).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(rules.link.a11y)

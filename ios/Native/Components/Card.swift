@@ -35,7 +35,7 @@ struct Card<Content: View>: View {
     }
 
     private var heading: some View {
-        Text(title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
+        zh(title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
             .padding(.trailing, info == nil ? 0 : rem * 2.5)
             .accessibilityLabel(a11y ?? title)
             .accessibilityAddTraits(.isHeader)
@@ -62,9 +62,9 @@ struct Card<Content: View>: View {
     private func linkButton(_ link: ScreenLink) -> some View {
         Button { context.open(link.href) } label: {
             HStack(spacing: rem * 0.3) {
-                Text(link.label).lv(rem)
+                zh(link.label).lv(rem)
                 // The › is CSS `content` (globals.css `.card > .row.spread > h2 + a::after`): style, not text, so it stays here.
-                Text("›").lv(rem * 1.2)
+                zh("›").lv(rem * 1.2)
             }
             .foregroundStyle(Tokens.accent.color)
             .frame(minHeight: Tokens.tapMin)

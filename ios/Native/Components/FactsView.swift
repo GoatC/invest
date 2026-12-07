@@ -27,8 +27,8 @@ struct FactsView: View {
     private func fact(_ fact: Fact) -> some View {
         VStack(alignment: .leading, spacing: rem * 0.15) {
             label(fact)
-            Text(fact.value.softBreaks).lv(rem * 1.06, weight: .bold, rounded: true).foregroundStyle(Tokens.text.color)
-            if let note = fact.note { Text(note).lv(rem * 0.82).foregroundStyle(Tokens.muted.color) }
+            zh(fact.value.softBreaks).lv(rem * 1.06, weight: .bold, rounded: true).foregroundStyle(Tokens.text.color)
+            if let note = fact.note { zh(note).lv(rem * 0.82).foregroundStyle(Tokens.muted.color) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -38,9 +38,9 @@ struct FactsView: View {
     private func label(_ fact: Fact) -> some View {
         HStack(spacing: 0) {
             if fact.tone != "none", !fact.icon.isEmpty {
-                Text(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1)
+                zh(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1)
             }
-            Text(fact.label).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
+            zh(fact.label).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
         }
     }
 

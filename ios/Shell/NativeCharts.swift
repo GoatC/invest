@@ -38,7 +38,7 @@ struct NativeChartSpec {
     let area: Bool
     let lineWidth: CGFloat
     /// Draws itself left to right as it appears: the poster's opening sequence (docs/design-handoff/04-motion.md).
-    let reveal: Bool
+    var reveal: Bool
     /// What the page says the chart shows where its place has several (the VaR card's horizon key).
     let tag: String?
 

@@ -64,11 +64,12 @@ private struct MinContentKey: LayoutValueKey { static let defaultValue: CGFloat?
 /// The widest unbreakable run of `text`, as the page's line breaking has it: a space ends a run, and any two Han (or other CJK) characters
 /// may be split, so a Chinese text is as wide as its widest character and a run of digits or Latin letters stays whole.
 enum MinContent {
-    static func width(_ text: String, size: CGFloat, weight: Font.Weight) -> CGFloat {
-        let font = UIFont.systemFont(ofSize: size, weight: weight.ui)
+    /// Measured with the font the cell draws in (`LVFont`: the Text cut at every size, monospaced digits, `rounded` for a figure).
+    static func width(_ text: String, size: CGFloat, weight: Font.Weight, rounded: Bool = false) -> CGFloat {
+        let font = LVFont.ui(size: size, weight: weight.uiFontWeight, rounded: rounded)
         var widest: CGFloat = 0, run = ""
         func close() {
-            if !run.isEmpty { widest = max(widest, (run as NSString).size(withAttributes: [.font: font]).width) }
+            if !run.isEmpty { widest = max(widest, (run as NSString).size(withAttributes: [.font: font, .kern: 0.0001]).width) }
             run = ""
         }
         for character in text {
@@ -76,17 +77,6 @@ enum MinContent {
         }
         close()
         return widest
-    }
-}
-
-private extension Font.Weight {
-    var ui: UIFont.Weight {
-        switch self {
-        case .semibold: return .semibold
-        case .bold: return .bold
-        case .heavy: return .heavy
-        default: return .regular
-        }
     }
 }
 
