@@ -67,6 +67,7 @@ struct PosterView: View {
             value.padding(.top, rem * 0.35)
             if let week = poster.week { capsule(week).padding(.top, rem * 0.75) }
         }
+        .environment(\.columnWidth, width - rem * 2)
         .padding(.horizontal, rem)
         .padding(.top, top + rem * 0.4)
         .padding(.bottom, rem * 0.4)
@@ -136,7 +137,7 @@ struct PosterView: View {
                 if let change = week.change { zh(change) }
                 FlowLayout(column: rem * 0.95 * 0.26, row: 0) {
                     ForEach(Array(week.text.split(separator: " ").enumerated()), id: \.offset) { _, word in
-                        FitLine { zh(String(word)).fontWeight(.semibold) }
+                        FitText(text: String(word), size: rem * 0.95, inset: rem * 0.8 * 2, weight: .semibold)
                     }
                 }
             }

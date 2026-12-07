@@ -24,6 +24,7 @@ struct Card<Content: View>: View {
             head.lookFrame("head")
             content
         }
+        .transformEnvironment(\.columnWidth) { $0 -= rem * 2 }
         .padding(.horizontal, rem * 1)
         .padding(.vertical, rem * 0.9)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -31,7 +31,7 @@ struct ComingWeekSection: View {
     private func station(_ event: WeekCard.Event, first: Bool, last: Bool) -> some View {
         // The date and time are one nowrap run, in weight 650; where the column is narrower than it (AX5) it scales to fit (D14), never at the default size.
         FlowLayout(column: rem * 0.26, row: 0, alignment: .firstTextBaseline) {
-            FitLine { zh(event.when).lv(rem, cssWeight: 0.35) }
+            FitText(text: event.when, size: rem, inset: rem * 2, cssWeight: 0.35)
             zh(event.text).lv(rem)
         }
         .foregroundStyle(Tokens.text.color)

@@ -35,7 +35,7 @@ struct DashboardScreen: View {
                     // never widening the page: the column is the screen's width and its parts the screen's less 1 rem a side.
                     VStack(alignment: .leading, spacing: rem * 1.25) {
                         PosterView(poster: model.poster, direction: Direction(model.direction), width: box.size.width, top: bars(box), viewportHeight: box.size.height + box.safeAreaInsets.top)
-                        sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem)
+                        sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem).environment(\.columnWidth, box.size.width - rem * 2)
                         if let footer { SiteFooter(line: footer) }
                     }
                     .frame(width: box.size.width, alignment: .topLeading)

@@ -86,7 +86,7 @@ private struct RiskCardView: View {
         VStack(alignment: .leading, spacing: rem * 0.25) {
             zh(horizon.label).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
             // Weight 650 (`.var-value`); D14: the figure stays on one line, scaled down just enough where the card is narrower than it (never at the default size).
-            FitLine { zh(horizon.value).lv(rem * 2, lineHeight: 1.15, tabular: false, cssWeight: 0.35).foregroundStyle(Tokens.text.color) }
+            FitText(text: horizon.value, size: rem * 2, cssWeight: 0.35, tabular: false, lineHeight: 1.15).foregroundStyle(Tokens.text.color)
             zh(horizon.share).lv(rem).foregroundStyle(Tokens.text.color)
         }
         // D12: the page's `.stat` is a grid whose column grows to its widest unbreakable run (the figure, 529 pt at AX5) and runs past the card; here the
