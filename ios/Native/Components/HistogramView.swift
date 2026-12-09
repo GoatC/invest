@@ -96,7 +96,7 @@ struct HistogramView: View {
         let top = yMax / Double(plot.plotHeight)
         return Chart {
             ForEach(Array(histogram.bins.enumerated()), id: \.offset) { _, bin in
-                BarMark(x: .value("bin", (bin.from + edge / 2 * perX)..<(bin.to - edge / 2 * perX)), y: .value("count", max(0, Double(bin.count) - edge * top)))
+                BarMark(x: .value("bin", (bin.from + edge / 2 * perX)..<(bin.to - edge / 2 * perX)), y: .value("count", max(0, Double(bin.count) - edge * top)), width: .ratio(1))
                     .foregroundStyle(barColor(bin))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: Tokens.chartBarRadius, topTrailingRadius: Tokens.chartBarRadius))
                     .opacity(barOpacity(bin))
