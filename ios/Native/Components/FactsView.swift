@@ -18,7 +18,7 @@ struct FactsView: View {
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: rem * 0.5) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in self.fact(fact) }
+            ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in self.fact(fact, index) }
         }
     }
 
@@ -30,14 +30,31 @@ struct FactsView: View {
     /// The width of one fact's column, which a run is fitted to.
     private var factColumn: CGFloat { facts.count == 1 ? column : (column - rem * 0.5) / 2 }
 
-    private func fact(_ fact: Fact) -> some View {
-        VStack(alignment: .leading, spacing: rem * 0.15) {
+    /// A fact's blocks are as wide as the widest of its own unbreakable runs (the label's icon and first character, the value's widest word, the note's), where that is
+    /// wider than the column, as CSS gives it (AX5: the page's label, value and note are all 109.88 wide in an 81.75 column, the value's `156`): they run past the
+    /// column into the gap, inside the card. D12 only keeps text the page lets run past the card inside it, so the width is cut at the card's content edge.
+    private func width(_ fact: Fact, index: Int) -> CGFloat {
+        let x = facts.count == 1 ? 0 : CGFloat(index % 2) * (factColumn + rem * 0.5)
+        let hasIcon = fact.tone != "none" && !fact.icon.isEmpty
+        let first = fact.label.split(separator: " ").first.map { word -> String in
+            word.unicodeScalars.first.map { $0.isChinese } == true ? String(word.prefix(1)) : String(word.prefix { !$0.unicodeScalars.contains(where: { $0.isChinese }) })
+        } ?? ""
+        let label = (hasIcon ? rem * 1.1 : 0) + MinContent.width(first, size: rem * 0.82, weight: .regular)
+        let value = MinContent.width(fact.value, size: rem * 1.06, weight: .bold, rounded: true)
+        let note = fact.note.map { MinContent.width($0, size: rem * 0.82, weight: .regular) } ?? 0
+        return min(max(factColumn, label, value, note), column - x)
+    }
+
+    private func fact(_ fact: Fact, _ index: Int) -> some View {
+        let wide = width(fact, index: index)
+        return VStack(alignment: .leading, spacing: rem * 0.15) {
             label(fact)
             run(fact.value, size: rem * 1.06, weight: .bold, rounded: true, color: Tokens.text)
             if let note = fact.note { run(note, size: rem * 0.82, weight: .regular, rounded: false, color: Tokens.muted) }
         }
-        .environment(\.columnWidth, factColumn)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.columnWidth, wide)
+        .frame(width: wide, alignment: .leading)
+        .frame(width: factColumn, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(fact.a11y)
     }
