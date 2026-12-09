@@ -49,7 +49,7 @@ enum LVFont {
 
     /// A string as it is drawn: the zero-width spaces of `hanWrapped`, and each Chinese character's kern (`cjkKern`), every other character's `plainKern`.
     /// ZhLabel, `zhText` and InlineText draw it, and FitText measures it, so what is measured is what is drawn.
-    static func attributed(_ text: String, size: CGFloat, weight: UIFont.Weight) -> AttributedString {
+    static func attributed(_ text: String, size: CGFloat, weight: UIFont.Weight, trimDot: Bool = false) -> AttributedString {
         var all = AttributedString(text.hanWrapped)
         let chinese = cjkKern(size: size, weight: weight)
         var index = all.startIndex
@@ -59,15 +59,15 @@ enum LVFont {
             all[index..<next].kern = isChinese ? chinese : plainKern
             index = next
         }
-        trimMiddleDots(&all, size: size, weight: weight)
+        if trimDot { trimMiddleDots(&all, size: size, weight: weight) }
         return all
     }
 
     /// The middle dot (U+00B7) is not in the system font, so it is drawn by the CJK fallback, whose advance is 0.48 em; WebKit draws it with a little less on each
     /// side (measured on the poster's capsule: each gap 1.6-1.9 pt narrower at 16.15 pt). The space before it and the dot itself give the width back.
-    /// shortcut: the 0.183 share is measured on the capsule (semibold, 16.15 pt) and only semibold and heavier is trimmed: the regular date line `· 週三` already matched untrimmed; upgrade if another run with a middle dot is found to differ.
+    /// Only where asked (`ZhLabel.trimmingDot`: the poster's capsule): the date line `· 週三` and the risk summary's `· 156 週中` matched untrimmed (the trim put the summary 3.3 pt short).
+    /// shortcut: the 0.183 share is measured on the capsule (semibold, 16.15 pt, the dot between a figure and Chinese); upgrade if another run with a middle dot is found to differ.
     private static func trimMiddleDots(_ text: inout AttributedString, size: CGFloat, weight: UIFont.Weight) {
-        guard weight.rawValue >= 0.2 else { return }
         let trim = width("\u{B7}", size: size, weight: weight, tabular: false) * 0.183
         var index = text.startIndex
         while index < text.endIndex {
@@ -110,8 +110,12 @@ struct ZhLabel: View {
     let text: String
     var size: CGFloat = 0
     var weight: UIFont.Weight = .regular
+    var trimDot = false
 
-    var body: some View { Text(size > 0 ? LVFont.attributed(text, size: size, weight: weight) : AttributedString(text.hanWrapped)) }
+    var body: some View { Text(size > 0 ? LVFont.attributed(text, size: size, weight: weight, trimDot: trimDot) : AttributedString(text.hanWrapped)) }
+
+    /// Draws a middle dot with the width WebKit gives it (the poster's capsule).
+    func trimmingDot() -> ZhLabel { var copy = self; copy.trimDot = true; return copy }
 
     /// The same as `View.lv`, knowing its text.
     func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0, tabular: Bool = true, cssWeight: CGFloat? = nil) -> some View {

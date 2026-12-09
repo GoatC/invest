@@ -72,14 +72,32 @@ final class NativeLayerRuleTests: XCTestCase {
         XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at, signedOut: false), .ready(at: at))
     }
 
-    func testAnIntroThatStartsWhileTheAppIsOpenStartsNow() {
+    func testTheColdLaunchIntroRunsFromThePagesLeavingNeverFromTheRaiseOrTheLift() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        // A new data date marks the poster `data-intro` again after the opening one has long been over: now, not the launch's `.leaving`.
-        XCTAssertEqual(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: false, nowPlaying: true, now: now), now)
-        // Not before the opening screen has gone (the launch's own origin governs), not while it plays on, not when it stops.
-        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: false, wasPlaying: false, nowPlaying: true, now: now))
-        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: true, nowPlaying: true, now: now))
-        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: true, nowPlaying: false, now: now))
+        let leaving = Date(timeIntervalSince1970: 1_799_999_999.85)
+        // `leavingAt` known before the raise: the screen going up starts it at that moment.
+        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: 1_799_999_999_850, coverGone: false, now: now), leaving)
+        // Known after the raise but before the lift: not before it is known (the value waits under the cover), then that moment, not now.
+        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: nil, coverGone: false, now: now))
+        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: 1_799_999_999_850, coverGone: false, now: now), leaving)
+        // Not known at the lift: the lift less the page's leaving-to-opened time (Timing.leave), so the value is never hidden after it.
+        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: nil, coverGone: true, now: now), now.addingTimeInterval(-Timing.leave))
+        // The screen not up yet: nothing, however the page stands.
+        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: false, started: false, leavingAt: 1_799_999_999_850, coverGone: true, now: now))
+        // A late `leavingAt` (or the lift) after the start moves nothing.
+        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: true, started: true, leavingAt: 1_799_999_990_000, coverGone: true, now: now))
+    }
+
+    func testAnInAppIntroNeedsANewDataDateWhileTheScreenShows() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // A new data date and `play` gaining `intro` on a screen that is up: now.
+        XCTAssertEqual(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: false, nowPlaying: true, dateChanged: true, now: now), now)
+        // The cold launch's own `play` arriving late (the date has not changed): no new intro, whatever the timing.
+        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: false, nowPlaying: true, dateChanged: false, now: now))
+        // The same line handed over again, `play` unchanged: no new intro.
+        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: true, nowPlaying: true, dateChanged: true, now: now))
+        // Before the launch's intro has started.
+        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: false, wasPlaying: false, nowPlaying: true, dateChanged: true, now: now))
     }
 
     func testTheIntroStartsWhereThePageLeavesItsOpeningScreenNotWhereTheMessageArrives() {

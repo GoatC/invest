@@ -30,10 +30,20 @@ public enum NativeLayerRule {
         return opened != false ? now : nil
     }
 
-    /// An intro the page starts while the app is open (a new data date marks the poster `data-intro` again, after the opening one): its timeline starts now.
-    /// The origin kept from the launch is minutes old, and a run started from it would jump to its end.
-    public static func inAppIntroOrigin(allowed: Bool, wasPlaying: Bool, nowPlaying: Bool, now: Date) -> Date? {
-        allowed && !wasPlaying && nowPlaying ? now : nil
+    /// The cold launch's intro starts once the native screen is up and the page's moment is known, from the page's own `.leaving` (`leavingAt`), so the native value
+    /// is where the page's is. Before that the screen is under the cover and the value waits at its first frame. If the cover has lifted and the page never told
+    /// `.leaving` (it opened with the splash already gone, or the message was missed), the moment is the lift less the page's own leaving-to-opened time (`Timing.leave`, from `LEAVE_MS`), so the
+    /// value is never hidden after the lift. Once started, a late message changes nothing.
+    public static func coldIntroOrigin(screenUp: Bool, started: Bool, leavingAt: Double?, coverGone: Bool, now: Date) -> Date? {
+        guard screenUp, !started else { return nil }
+        if let leavingAt { return Date(timeIntervalSince1970: leavingAt / 1000) }
+        return coverGone ? now.addingTimeInterval(-Timing.leave) : nil
+    }
+
+    /// An intro while the app is open: a new data date while the screen shows (the page marks the poster `data-intro` again, `play` regains `intro`) starts its
+    /// timeline now. The launch's origin is minutes old, and a run started from it would jump to its end. The same date handed over again starts nothing.
+    public static func inAppIntroOrigin(allowed: Bool, wasPlaying: Bool, nowPlaying: Bool, dateChanged: Bool, now: Date) -> Date? {
+        allowed && dateChanged && !wasPlaying && nowPlaying ? now : nil
     }
 
     /// A model that arrives after the page: raise it only on a still page.

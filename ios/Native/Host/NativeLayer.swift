@@ -33,6 +33,8 @@ final class NativeLayer {
     /// The path whose late model found the page moving: it stays web until the path changes.
     private var declined: String?
     private var lastPath: String?
+    /// The data date the page last said (`ShellState.at`), to tell a new one while the screen shows.
+    private var lastAt: String?
     private var state: ShellState?
     private weak var host: TabHost?
     private weak var web: WKWebView?
@@ -65,24 +67,30 @@ final class NativeLayer {
         }
     }
 
+    /// The cold launch's intro starts once the native screen is up and the page's `.leaving` is known (or the cover has gone: `NativeLayerRule.coldIntroOrigin`),
+    /// from that moment, so the native value is where the page's is; a message after the start (`play`, a `leavingAt` seconds late) neither delays nor restarts it.
+    private func allowIntro() {
+        guard let origin = NativeLayerRule.coldIntroOrigin(screenUp: raised != nil, started: context.introAllowed, leavingAt: state?.leavingAt, coverGone: released, now: Date()) else { return }
+        context.introOrigin = origin
+        context.introAllowed = true
+        #if DEBUG
+        LookStamp.note("native intro allowed")
+        LookStamp.note("native intro origin", at: origin.timeIntervalSince1970 * 1000)
+        #endif
+    }
+
     /// The page said something (or the web view moved to another place): raise, wait or lower. Idempotent for the same path.
     func follow(state: ShellState, in host: TabHost, over web: WKWebView) {
         self.state = state
         self.host = host
         self.web = web
         // An intro that starts while the app is open (a new data date) starts now, not at the launch's `.leaving`.
-        if let origin = NativeLayerRule.inAppIntroOrigin(allowed: context.introAllowed, wasPlaying: context.play.contains("intro"), nowPlaying: state.play.contains("intro"), now: Date()) { context.introOrigin = origin }
+        let dateChanged = lastAt != nil && state.at != lastAt
+        lastAt = state.at
+        if let origin = NativeLayerRule.inAppIntroOrigin(allowed: context.introAllowed, wasPlaying: context.play.contains("intro"), nowPlaying: state.play.contains("intro"), dateChanged: dateChanged, now: Date()) { context.introOrigin = origin }
         if context.play != state.play { context.play = state.play }
         if context.toast != state.toast { context.toast = state.toast }
-        // The page's intro starts when its opening screen starts to leave (`.leaving`: its animations are paused until then), 0.36 s before `opened`.
-        if !context.introAllowed, let origin = NativeLayerRule.introOrigin(opened: state.opened, leavingAt: state.leavingAt, now: Date()) {
-            context.introOrigin = origin
-            context.introAllowed = true
-            #if DEBUG
-            LookStamp.note("native intro message arrived")
-            LookStamp.note("native intro origin", at: origin.timeIntervalSince1970 * 1000)
-            #endif
-        }
+        allowIntro()
         // As ShellViewController.sayTop tells the page: the safe area at the top plus the bar's one line.
         if let inset = host.view.window?.safeAreaInsets.top, context.barInline != inset + 44 { context.barInline = inset + 44 }
         if state.path != lastPath {
@@ -114,6 +122,7 @@ final class NativeLayer {
     /// The opening cover has gone.
     func coverGone() {
         released = true
+        allowIntro()
     }
 
     /// A chart the page handed over (nil: it took it back).
@@ -218,6 +227,7 @@ final class NativeLayer {
                 raised = (path, controller)
                 attach(controller, to: host, over: web)
             }
+            allowIntro()
             target(host, over: web)
             // The scroll view of a SwiftUI screen exists only once it has been laid out.
             DispatchQueue.main.async { self.target(host, over: web) }

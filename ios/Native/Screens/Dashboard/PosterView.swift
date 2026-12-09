@@ -158,7 +158,7 @@ struct PosterView: View {
     }
 
     /// One part of the capsule, at its own size and weight (0.95 rem; the figure and the mark 700, the words 600).
-    private func part(_ text: String, _ weight: Font.Weight) -> some View { zh(text).lv(rem * 0.95, weight: weight) }
+    private func part(_ text: String, _ weight: Font.Weight) -> some View { zh(text).trimmingDot().lv(rem * 0.95, weight: weight) }
 
     private func weekFill(_ tone: String) -> LVColor {
         tone == "up" ? direction.upSoft : tone == "down" ? direction.downSoft : Tokens.flatSoft
