@@ -129,16 +129,20 @@ private struct RiskDetailsView: View {
     @Rem private var rem
 
     var body: some View {
-        FoldView(openGap: 0.75, a11y: details.a11y, label: { summary }, content: { parts })
+        FoldView(openGap: 0.75, a11y: details.a11y, summary: summary, content: { parts })
             .padding(.top, rem * 0.75)
+            .accessibilitySortPriority(-1)
             .overlay(alignment: .top) { Hairline() }
     }
 
-    private var summary: some View {
-        // `beyond` comes with its join (" · "), as the page prints it.
-        let accent: Text = zhText(details.summary, size: rem, weight: .semibold).foregroundStyle(Tokens.accent.color)
-        let beyond: Text = zhText(details.beyond ?? "", size: rem, weight: .semibold).foregroundStyle(Tokens.muted.color)
-        return (details.beyond == nil ? accent : accent + beyond).lv(rem, weight: .semibold)
+    /// `beyond` comes with its join (" · "), as the page prints it.
+    private var summary: FoldSummaryText {
+        let title = details.summary, beyond = details.beyond
+        return FoldSummaryText(weight: .semibold) { size in
+            let accent: Text = zhText(title, size: size, weight: .semibold).foregroundStyle(Tokens.accent.color)
+            guard let beyond else { return accent }
+            return accent + zhText(beyond, size: size, weight: .semibold).foregroundStyle(Tokens.muted.color)
+        }
     }
 
     private var parts: some View {
@@ -181,7 +185,7 @@ private struct InfoFold<Content: View>: View {
     @Rem private var rem
 
     var body: some View {
-        FoldView(openGap: 0.5, markerColor: Tokens.muted, markerEm: 0.85, a11y: a11y, label: { zh(summary).lv(rem * 0.85).foregroundStyle(Tokens.muted.color) }, content: { content })
+        FoldView(openGap: 0.5, markerColor: Tokens.muted, markerEm: 0.85, a11y: a11y, summary: FoldSummaryText(em: 0.85) { zhText(summary, size: $0).foregroundStyle(Tokens.muted.color) }, content: { content })
     }
 }
 
@@ -233,7 +237,7 @@ private struct MethodPart: View {
     var body: some View {
         RiskPart {
             VStack(alignment: .leading, spacing: 0) {
-                FoldView(openGap: 0.3, a11y: method.a11y, label: { FoldSummary(text: method.summary, weight: .regular) }, content: { BulletList(items: method.notes, size: rem) })
+                FoldView(openGap: 0.3, a11y: method.a11y, summary: FoldSummaryText { zhText(method.summary, size: $0).foregroundStyle(Tokens.accent.color) }, content: { BulletList(items: method.notes, size: rem) })
                 Button { context.open(method.link.href) } label: {
                     zh(method.link.label).lv(rem * 0.88).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
                 }

@@ -8,6 +8,7 @@ import SwiftUI
 /// | details > summary | `--accent`, 400 (600 for `details.risk-details`: `weight`), padding 0.65rem 0, at least 44 pt tall |
 /// | .rule-fold > summary (`chevron`) | padding 0 0.25rem (html[data-shell]), at least 44 pt tall |
 /// | open: summary to content (`openGap`) | 0.75rem under `details.risk-details[open] > summary` and `.rule-fold[open] > .alert-group`; none in a nested fold |
+/// | summary text | starts one em after the marker's left on its first line; lines 2 and after start at the summary's left, under the marker (`list-style-position: inside`: verdict-2 item 6) |
 /// | summary marker (the page's disclosure triangle) | a right-pointing triangle with rounded corners, 10.67 pt square at 17 pt text (0.627 of the summary's font size) at 1.67 pt (0.098 em) from the summary's left, vertically centred on the first line, in the summary's colour (`markerColor`: `--accent`, `--muted` for `details.info`); the text starts one em after the summary's left; open it points down; no transition |
 /// | .rule-fold > summary::after (`chevron`) | 0.5rem square, 2 pt right and bottom `--muted` edges, at the right; 45 degrees closed, -135 open; turns with Motion.ruleFoldSummaryAfterTransform |
 /// Measured on the page's scroll-800 shot (task-12 verdict item 11): the triangle is 10.67 x 10.67 pt at x 35.67 against a summary at x 34, its centre on the first line also at AX5.
@@ -18,6 +19,8 @@ struct FoldView<Label: View, Content: View>: View {
     /// The marker's colour, the summary's own, and the summary's font size in rem (the marker scales with it).
     var markerColor = Tokens.accent
     var markerEm = 1.0
+    /// The summary of a fold with a marker (not `chevron`): its text, drawn here so the marker can stand inline before it.
+    var summaryText: FoldSummaryText?
     let a11y: String
     @ViewBuilder let label: Label
     @ViewBuilder let content: Content
@@ -46,8 +49,7 @@ struct FoldView<Label: View, Content: View>: View {
 
     private var summary: some View {
         HStack(alignment: chevron ? .center : .top, spacing: chevron ? rem * 0.75 : 0) {
-            if !chevron { marker }
-            label
+            if let summaryText { inline(summaryText) } else { label }
             if chevron {
                 Spacer(minLength: 0)
                 turningChevron
@@ -57,6 +59,14 @@ struct FoldView<Label: View, Content: View>: View {
         .padding(.horizontal, chevron ? rem * 0.25 : 0)
         .frame(maxWidth: .infinity, minHeight: Tokens.tapMin, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    /// The page's marker is inline (`list-style-position: inside`): it stands where the first line starts, and the lines that wrap start under it, at the
+    /// summary's own left. The first line is indented by one em; the marker is drawn over that indent.
+    private func inline(_ summary: FoldSummaryText) -> some View {
+        let size = rem * summary.em
+        return (Text("\u{2003}") + summary.text(size)).lv(size, weight: summary.weight)
+            .overlay(alignment: .topLeading) { marker }
     }
 
     private var marker: some View {
@@ -81,10 +91,23 @@ struct FoldView<Label: View, Content: View>: View {
     }
 }
 
-extension FoldView where Label == FoldSummary {
+/// A fold's summary as the text of the page's `summary`: its size as a multiple of the rem, its weight, and the Text at a size (colours and runs in it).
+struct FoldSummaryText {
+    var em = 1.0
+    var weight: Font.Weight = .regular
+    let text: (CGFloat) -> Text
+}
+
+extension FoldView where Label == EmptyView {
+    /// A fold with the page's marker before its summary text.
+    init(openGap: Double = 0, markerColor: LVColor = Tokens.accent, markerEm: Double = 1, a11y: String, summary: FoldSummaryText, @ViewBuilder content: () -> Content) {
+        self.init(openGap: openGap, markerColor: markerColor, markerEm: markerEm, summaryText: summary, a11y: a11y, label: { EmptyView() }, content: content)
+    }
+
     /// The fold the model gives: its summary in the page's link colour, its content drawn by `content`.
     init<T>(fold: Fold<T>, weight: Font.Weight = .regular, openGap: Double = 0, @ViewBuilder content: (T) -> Content) {
-        self.init(openGap: openGap, a11y: fold.a11y, label: { FoldSummary(text: fold.summary, weight: weight) }, content: { content(fold.content) })
+        let text = fold.summary
+        self.init(openGap: openGap, a11y: fold.a11y, summary: FoldSummaryText(weight: weight) { zhText(text, size: $0, weight: weight).foregroundStyle(Tokens.accent.color) }, content: { content(fold.content) })
     }
 }
 
@@ -98,16 +121,6 @@ private struct DisclosureTriangle: Shape {
         path.addLine(to: CGPoint(x: rect.maxX - inset, y: rect.midY))
         path.closeSubpath()
         return path.strokedPath(StrokeStyle(lineWidth: inset * 2, lineJoin: .round)).union(path)
-    }
-}
-
-struct FoldSummary: View {
-    let text: String
-    let weight: Font.Weight
-    @Rem private var rem
-
-    var body: some View {
-        zh(text).lv(rem, weight: weight).foregroundStyle(Tokens.accent.color)
     }
 }
 
