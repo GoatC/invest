@@ -45,7 +45,7 @@ struct FactsView: View {
     /// The icon is inline: the label starts one icon's width in, wraps under the icon, and the icon is drawn over the indent on the first line.
     private func label(_ fact: Fact) -> some View {
         let hasIcon = fact.tone != "none" && !fact.icon.isEmpty
-        let indent: Text = hasIcon ? LVFont.indent(rem * 1.1) : Text("")
+        let indent: Text = hasIcon ? Text("\u{2003}").font(.system(size: rem * 1.1)) : Text("")
         return (indent + zhText(Self.whole(fact.label), size: rem * 0.82)).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
             .overlay(alignment: .topLeading) {
                 if hasIcon { zh(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1) }

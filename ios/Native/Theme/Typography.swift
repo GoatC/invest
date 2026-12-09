@@ -82,13 +82,6 @@ enum LVFont {
         }
     }
 
-    /// A Text that is exactly `width` wide and shows nothing: an em space (U+2003) in the system font is 0.972 em, not 1, so its size is set to give `width`.
-    /// For an indent in the first line of a Text (the marker of a fold summary, the icon of a fact's label), over which the marker or icon is drawn.
-    static func indent(_ width: CGFloat) -> Text {
-        let probe = ("\u{2003}" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 100)]).width / 100
-        return Text("\u{2003}").font(.system(size: width / max(probe, 0.1)))
-    }
-
     /// The width of `text` drawn with `attributed` in the font `ui` gives.
     static func width(_ text: String, size: CGFloat, weight: UIFont.Weight, rounded: Bool = false, tabular: Bool = true) -> CGFloat {
         let ns = NSMutableAttributedString(string: text.hanWrapped, attributes: [.font: ui(size: size, weight: weight, rounded: rounded, tabular: tabular), .kern: plainKern])
