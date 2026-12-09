@@ -27,16 +27,17 @@ struct RuleBoardSection: View {
                 .frame(width: rem * 1.4, height: rem * 1.4)
                 .background(ToneStyle.badge(rules.tone).color, in: Circle())
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: rem * 0.1) {
+            Overflowing { VStack(alignment: .leading, spacing: rem * 0.1) {
                 HStack(alignment: .firstTextBaseline, spacing: rem * 0.5) {
                     // Each is as narrow as one character at the largest sizes, where the page wraps them a character to a line and lets them run
-                    // past their column; never narrower, or the glyphs are cut to slivers.
+                    // past their column (inside the card: `Overflowing` keeps the column's width, so the card and its chevron keep theirs); never narrower,
+                    // or the glyphs are cut to slivers.
                     zh(rules.title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color).frame(minWidth: rem * 1.18, alignment: .leading)
                     zh(rules.count).lv(rem * 0.9, weight: .bold).foregroundStyle(ToneStyle.status(rules.tone).color).frame(minWidth: rem * 0.9, alignment: .leading)
                 }
                 // `.rule-fold-which`: nowrap, cut with an ellipsis (it is one line at any size).
                 if let which = rules.which { zh(which).lv(rem * 0.82).lineLimit(1).foregroundStyle(Tokens.muted.color).frame(minWidth: rem * 0.82, alignment: .leading) }
-            }
+            } }
         }
     }
 
@@ -49,5 +50,19 @@ struct RuleBoardSection: View {
             .buttonStyle(.plain)
             .accessibilityLabel(rules.link.a11y)
         }
+    }
+}
+
+/// A child that keeps the width it is offered even where it is wider (a character-wide minimum): the parent sees the offered width, the child is placed at the
+/// leading edge and runs past it, as the page's text column runs past its flex item. What follows (the chevron) keeps its place in the column.
+private struct Overflowing: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let size = child.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? size.width, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
