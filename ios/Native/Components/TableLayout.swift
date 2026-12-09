@@ -77,6 +77,21 @@ enum MinContent {
         close()
         return widest
     }
+
+    /// The widest run a line may not be split inside, kinsoku held (`hanWrapped`): `（整` and `合）` of a title, where `width` counts every character alone.
+    /// The lines a title breaks into at `width`, filled greedily from its unsplittable runs (as a browser does), each run whole.
+    static func kinsokuLines(_ text: String, size: CGFloat, weight: Font.Weight, width: CGFloat) -> [String] {
+        var lines: [String] = [], line = ""
+        for run in text.hanWrapped.split(whereSeparator: { $0 == "\u{200B}" }).map(String.init) {
+            if !line.isEmpty, LVFont.width(line + run, size: size, weight: weight.uiFontWeight) > width { lines.append(line); line = run } else { line += run }
+        }
+        if !line.isEmpty { lines.append(line) }
+        return lines
+    }
+
+    static func kinsokuWidth(_ text: String, size: CGFloat, weight: Font.Weight) -> CGFloat {
+        text.hanWrapped.split(whereSeparator: { $0 == " " || $0 == "\u{200B}" }).map { LVFont.width(String($0), size: size, weight: weight.uiFontWeight) }.max() ?? 0
+    }
 }
 
 extension View {

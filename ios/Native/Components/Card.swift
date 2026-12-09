@@ -18,6 +18,7 @@ struct Card<Content: View>: View {
     @ViewBuilder let content: Content
     @EnvironmentObject private var context: NativeContext
     @Rem private var rem
+    @Environment(\.columnWidth) private var column
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.9) {
@@ -36,10 +37,26 @@ struct Card<Content: View>: View {
     }
 
     private var heading: some View {
-        zh(title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color)
-            .padding(.trailing, info == nil ? 0 : rem * 2.5)
-            .accessibilityLabel(a11y ?? title)
-            .accessibilityAddTraits(.isHeader)
+        let size = rem * 1.18, room = column - rem * 2 - (info == nil ? 0 : rem * 2.5)
+        // Where a run that may not be split (`（整`, `合）`) is wider than the h2, the page lets it run into the ⓘ's padding, each such run on a line of its own;
+        // SwiftUI would give the whole title the wider width, so the lines are made here.
+        return Group {
+            if MinContent.kinsokuWidth(title, size: size, weight: .semibold) > room {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(MinContent.kinsokuLines(title, size: size, weight: .semibold, width: room).enumerated()), id: \.offset) { _, line in
+                        zh(line).lv(size, weight: .semibold).fixedSize()
+                    }
+                }
+                .frame(width: room, alignment: .leading)
+            } else {
+                zh(title).lv(size, weight: .semibold)
+            }
+        }
+        .foregroundStyle(Tokens.text.color)
+        .padding(.trailing, info == nil ? 0 : rem * 2.5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(a11y ?? title)
+        .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private var head: some View {
