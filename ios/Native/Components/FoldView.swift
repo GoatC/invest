@@ -65,7 +65,7 @@ struct FoldView<Label: View, Content: View>: View {
     /// summary's own left. The first line is indented by one em; the marker is drawn over that indent.
     private func inline(_ summary: FoldSummaryText) -> some View {
         let size = rem * summary.em
-        return (Text("\u{2003}") + summary.text(size)).lv(size, weight: summary.weight)
+        return (LVFont.indent(size) + summary.text(size)).lv(size, weight: summary.weight)
             .overlay(alignment: .topLeading) { marker }
     }
 
