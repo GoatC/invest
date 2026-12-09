@@ -89,7 +89,7 @@ struct AlertTilesView: View {
 
     private func chip(_ chip: AlertChip) -> some View {
         let figure: Text = Text(chip.value).fontWeight(.bold).foregroundStyle(Tokens.text.color)
-        let line: Text = zhText(chip.label) + Text(" ") + figure
+        let line: Text = zhText(chip.label, size: rem * 0.75) + Text(" ") + figure
         return line.lv(rem * 0.75).foregroundStyle(Tokens.muted.color)
             .padding(.horizontal, rem * 0.45).padding(.vertical, rem * 0.05)
             .background(Tokens.bg.color, in: Capsule())

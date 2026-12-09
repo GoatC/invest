@@ -66,14 +66,13 @@ private struct MinContentKey: LayoutValueKey { static let defaultValue: CGFloat?
 enum MinContent {
     /// Measured with the font the cell draws in (`LVFont`: the Text cut at every size, monospaced digits, `rounded` for a figure).
     static func width(_ text: String, size: CGFloat, weight: Font.Weight, rounded: Bool = false) -> CGFloat {
-        let font = LVFont.ui(size: size, weight: weight.uiFontWeight, rounded: rounded)
         var widest: CGFloat = 0, run = ""
         func close() {
-            if !run.isEmpty { widest = max(widest, (run as NSString).size(withAttributes: [.font: font, .kern: 0.0001]).width) }
+            if !run.isEmpty { widest = max(widest, LVFont.width(run, size: size, weight: weight.uiFontWeight, rounded: rounded)) }
             run = ""
         }
         for character in text {
-            if character == " " { close() } else if character.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) { close(); run = String(character); close() } else { run.append(character) }
+            if character == " " { close() } else if character.unicodeScalars.contains(where: { $0.isChinese }) { close(); run = String(character); close() } else { run.append(character) }
         }
         close()
         return widest

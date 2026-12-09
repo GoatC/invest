@@ -136,8 +136,8 @@ private struct RiskDetailsView: View {
 
     private var summary: some View {
         // `beyond` comes with its join (" · "), as the page prints it.
-        let accent: Text = zhText(details.summary).foregroundStyle(Tokens.accent.color)
-        let beyond: Text = zhText(details.beyond ?? "").foregroundStyle(Tokens.muted.color)
+        let accent: Text = zhText(details.summary, size: rem, weight: .semibold).foregroundStyle(Tokens.accent.color)
+        let beyond: Text = zhText(details.beyond ?? "", size: rem, weight: .semibold).foregroundStyle(Tokens.muted.color)
         return (details.beyond == nil ? accent : accent + beyond).lv(rem, weight: .semibold)
     }
 

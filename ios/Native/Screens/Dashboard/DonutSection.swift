@@ -358,7 +358,7 @@ private struct SliceCard: View {
 
     @ViewBuilder private func name(_ holding: DonutSlice.Holding) -> some View {
         if let ticker = holding.ticker {
-            (zhText(ticker).fontWeight(.bold) + zhText(" " + holding.label).foregroundStyle(Tokens.muted.color)).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
+            (zhText(ticker, size: rem * 0.9, weight: .bold).fontWeight(.bold) + zhText(" " + holding.label, size: rem * 0.9).foregroundStyle(Tokens.muted.color)).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
         } else {
             zh(holding.label).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
         }

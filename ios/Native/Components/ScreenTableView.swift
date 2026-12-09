@@ -106,9 +106,9 @@ struct ScreenTableView: View {
         // A <th> in a body row (the correlations' row titles) is drawn as a column head: 0.8rem, 600, --muted.
         if cell.header { return AnyView(zh(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
         let figure: Font.Weight = weight == .semibold ? .black : .bold
-        let main: Text = cell.strong ? zhText(cell.text).fontWeight(figure) : zhText(cell.text)
+        let main: Text = zhText(cell.text, size: rem * 0.88, weight: cell.strong ? figure : weight).fontWeight(cell.strong ? figure : nil)
         var line: Text = main
-        if let note = cell.note { line = main + Text(" ") + zhText(note).foregroundStyle(Tokens.muted.color) }
+        if let note = cell.note { line = main + Text(" ") + zhText(note, size: rem * 0.88, weight: weight).foregroundStyle(Tokens.muted.color) }
         return AnyView(line.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color))
     }
 }

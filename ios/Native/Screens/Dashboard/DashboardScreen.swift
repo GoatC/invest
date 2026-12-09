@@ -31,8 +31,8 @@ struct DashboardScreen: View {
         GeometryReader { box in
             ScrollViewReader { scroll in
                 ScrollView {
-                    // What a section cannot fit (the poster's value at the largest sizes) runs past the edge as the page's does,
-                    // never widening the page: the column is the screen's width and its parts the screen's less 1 rem a side.
+                    // The column is the screen's width and its parts the screen's less 1 rem a side; what cannot fit scales (D14: FitText, the poster's
+                    // value) or keeps its card's width and runs past its own box inside the card (the rule board's head), never widening the page.
                     VStack(alignment: .leading, spacing: rem * 1.25) {
                         PosterView(poster: model.poster, direction: Direction(model.direction), width: box.size.width, top: bars(box), viewportHeight: box.size.height + box.safeAreaInsets.top)
                         sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem).environment(\.columnWidth, box.size.width - rem * 2)
@@ -196,7 +196,7 @@ struct InlineText: View {
     private var attributed: AttributedString {
         var all = AttributedString()
         for run in runs {
-            var part = AttributedString(run.text.hanWrapped)
+            var part = LVFont.attributed(run.text, size: size, weight: run.bold ? .bold : .regular)
             if let href = run.href, let url = URL(string: href) {
                 part.link = url
                 part.underlineStyle = .single
