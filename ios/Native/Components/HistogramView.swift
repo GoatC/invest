@@ -12,11 +12,12 @@ import SwiftUI
 /// | li | key then label, gap 0.4rem |
 /// | span.chart-key.rect / .line | 10 x 10 pt / 16 x 2 pt, radii `Tokens.chartKeyRectRadius` / `chartKeyLineRadius`; accent `--chart-1`, context `--chart-context`, text `--text` |
 /// | div.chart | 260 pt tall (fixed) |
-/// | grid (ECharts) | margins 16 left, 4 right, 28 top, 4 bottom: the shell moves the lone value axis to the trailing side (`trailingAxis`) and swaps the margins |
-/// | bars | beyond the VaR `--chart-1`, the others `--chart-context`; top corners `Tokens.chartBarRadius` only; a `Tokens.chartBarEdge` gap of `--surface` between neighbours (16.24 wide at a 17.24 pitch) |
-/// | the cutoff mark | `Tokens.chartCutoffWidth` `--text` line at -cutoff, its short label `Tokens.chartCutoffLabelPt` at the top end |
-/// | axis labels | `Tokens.chartLabelPt` `--muted`, a label that would overlap its neighbour is dropped (`hideOverlap`: `.greedy`) |
-/// | grid lines | 1 pt `--border`, dashed `Tokens.chartGridDash` (`restyleAxis`) |
+/// | the designed chart (Hugo's D16) | as the page's ECharts options and the shell's chart grammar lay it out in the dump, not the bare drawing today's shell shows (a known difference of the web side) |
+/// | plot rect | top 28, bottom 19.43 (a row of x labels), left 25.16 and right 34.2 at the 334 pt box (20.66 and 29.7 at 190): `Plot` |
+/// | bars | 15 bins across the plot (the bins' own x range): 18.31 pitch, 17.32 wide at 334 pt (9.31 and 8.32 at 190); a bar is its count less 1 pt high, its bin less 1 pt wide; beyond the VaR `--chart-1`, the others `--chart-context`; top corners `Tokens.chartBarRadius` |
+/// | y grid | a dashed line at every tick (`Tokens.chartGridDash`, 1 pt, `--border`) across the plot; the y figures 11 pt `--muted`, left-aligned 16.95 pt from the box's right, centred on their line |
+/// | x figures | 11 pt `--muted`, centred under their tick, 7.3 pt under the plot, one dropped where it would run into the previous (`hideOverlap`) |
+/// | the cutoff mark | `Tokens.chartCutoffWidth` `--text` line at -cutoff, the plot's height; its label `Tokens.chartCutoffLabelPt`, top 9.86 pt from the box's top, its centre 0.463 bin right of the line |
 ///
 /// A touch on a bin shows its tip, the model's strings, as the shell's tooltip does (`tooltipStyle`: Tokens.tooltip*).
 struct HistogramView: View {
@@ -57,18 +58,112 @@ struct HistogramView: View {
         }
     }
 
+    /// The plot as ECharts lays it out in the page's dump (web-open, light-large and light-ax5; verdict-2 item 3, Hugo's ruling D16: the designed chart): the plot
+    /// rect, in the chart box. top 28 (the grid's), bottom 19.43 (the x labels' row), left 25.16 at the 334 pt box and 20.66 at the 190 pt one (4.5 pt
+    /// less for 144 pt less: 0.03125 a pt), right 9.04 more than the left (34.2 and 29.7). The bars' x range is the bins', so the plot is 15 bins wide;
+    /// a bar is its bin less the 1 pt edge (0.5 each side) and its count less 1 pt at the top; the y axis runs to its last tick.
+    private struct Plot {
+        let width: CGFloat
+        var left: CGFloat { 25.16 - (334 - width) * 0.03125 }
+        var right: CGFloat { left + 9.04 }
+        static let top: CGFloat = 28
+        static let bottom: CGFloat = 19.43
+        var plotWidth: CGFloat { width - left - right }
+        var plotHeight: CGFloat { 260 - Self.top - Self.bottom }
+    }
+
     private var chart: some View {
-        let low = histogram.bins.first?.from ?? 0, high = histogram.bins.last?.to ?? 1
-        let top = histogram.yTicks.last?.value ?? Double(histogram.bins.map(\.count).max() ?? 1)
-        return Chart { marks }
-            .chartXScale(domain: low...high)
-            .chartYScale(domain: 0...top)
-            .chartXSelection(value: $picked)
-            .chartXAxis { xAxis(histogram.xTicks.map(\.value)) }
-            .chartYAxis { yAxis(histogram.yTicks.map(\.value)) }
-            .padding(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 4))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(histogram.a11y)
+        GeometryReader { box in
+            let plot = Plot(width: box.size.width)
+            ZStack(alignment: .topLeading) {
+                bars(plot)
+                gridlines(plot)
+                labels(plot)
+            }
+            .frame(width: box.size.width, height: 260, alignment: .topLeading)
+        }
+        .frame(height: 260)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(histogram.a11y)
+    }
+
+    private var domain: ClosedRange<Double> { (histogram.bins.first?.from ?? 0)...(histogram.bins.last?.to ?? 1) }
+    private var yMax: Double { histogram.yTicks.last?.value ?? Double(histogram.bins.map(\.count).max() ?? 1) }
+
+    private func bars(_ plot: Plot) -> some View {
+        let perX = (domain.upperBound - domain.lowerBound) / Double(plot.plotWidth)
+        let edge = Tokens.chartBarEdge
+        let top = yMax / Double(plot.plotHeight)
+        return Chart {
+            ForEach(Array(histogram.bins.enumerated()), id: \.offset) { _, bin in
+                BarMark(x: .value("bin", (bin.from + edge / 2 * perX)..<(bin.to - edge / 2 * perX)), y: .value("count", max(0, Double(bin.count) - edge * top)))
+                    .foregroundStyle(barColor(bin))
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: Tokens.chartBarRadius, topTrailingRadius: Tokens.chartBarRadius))
+                    .opacity(barOpacity(bin))
+            }
+            if let bin = tipped {
+                RuleMark(x: .value("tip", (bin.from + bin.to) / 2)).foregroundStyle(.clear)
+                    .annotation(position: .top, spacing: 4, overflowResolution: AnnotationOverflowResolution(x: .fit(to: .chart), y: .disabled)) { tip(bin) }
+            }
+        }
+        .chartXScale(domain: domain)
+        .chartYScale(domain: 0...yMax)
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .chartXSelection(value: $picked)
+        .padding(EdgeInsets(top: Plot.top, leading: plot.left, bottom: Plot.bottom, trailing: plot.right))
+    }
+
+    private func x(_ value: Double, _ plot: Plot) -> CGFloat {
+        plot.left + CGFloat((value - domain.lowerBound) / (domain.upperBound - domain.lowerBound)) * plot.plotWidth
+    }
+
+    private func y(_ value: Double, _ plot: Plot) -> CGFloat { Plot.top + plot.plotHeight * (1 - CGFloat(value / yMax)) }
+
+    /// The y axis's dashed grid lines (`restyleAxis`), and the cutoff: 2 pt, `--text`, the plot's height.
+    private func gridlines(_ plot: Plot) -> some View {
+        Canvas { context, _ in
+            for tick in histogram.yTicks {
+                var line = Path()
+                line.move(to: CGPoint(x: plot.left, y: y(tick.value, plot)))
+                line.addLine(to: CGPoint(x: plot.left + plot.plotWidth, y: y(tick.value, plot)))
+                context.stroke(line, with: .color(Tokens.border.color), style: StrokeStyle(lineWidth: 1, dash: Tokens.chartGridDash))
+            }
+            var cut = Path()
+            cut.move(to: CGPoint(x: x(-histogram.cutoff, plot), y: Plot.top))
+            cut.addLine(to: CGPoint(x: x(-histogram.cutoff, plot), y: Plot.top + plot.plotHeight))
+            context.stroke(cut, with: .color(Tokens.text.color), lineWidth: Tokens.chartCutoffWidth)
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// The figures: the y ticks left-aligned 16.95 pt from the box's right, each centred on its line; the x ticks centred under theirs, their top 7.3 pt under the
+    /// plot, a label dropped where it would run into the one before (`hideOverlap`); the cutoff's label above the plot, 9.86 pt from the box's top, its centre
+    /// 0.463 of a bin right of the line (measured: 8.5 pt at an 18.3 pt bin, 4.3 at 9.3).
+    private func labels(_ plot: Plot) -> some View {
+        let size = Tokens.chartLabelPt
+        let pitch = plot.plotWidth / CGFloat(max(1, histogram.bins.count))
+        var kept: [(tick: LongViewCore.AxisTick, width: CGFloat)] = []
+        var end = -CGFloat.infinity
+        for tick in histogram.xTicks.sorted(by: { $0.value < $1.value }) {
+            let width = LVFont.width(tick.text, size: size, weight: .regular)
+            if x(tick.value, plot) - width / 2 > end { kept.append((tick, width)); end = x(tick.value, plot) + width / 2 }
+        }
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(histogram.yTicks.enumerated()), id: \.offset) { _, tick in
+                axisText(tick.text).position(x: plot.width - 16.95 + LVFont.width(tick.text, size: size, weight: .regular) / 2, y: y(tick.value, plot))
+            }
+            ForEach(Array(kept.enumerated()), id: \.offset) { _, item in
+                axisText(item.tick.text).position(x: x(item.tick.value, plot), y: Plot.top + plot.plotHeight + 7.3 + size * 1.2 / 2)
+            }
+            zh(histogram.cutoffLabel).lv(Tokens.chartCutoffLabelPt, lineHeight: 14.69 / Tokens.chartCutoffLabelPt).foregroundStyle(Tokens.text.color).fixedSize()
+                .position(x: x(-histogram.cutoff, plot) + 0.463 * pitch, y: 9.86 + 14.69 / 2)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func axisText(_ text: String) -> some View {
+        zh(text).lv(Tokens.chartLabelPt, lineHeight: 13.34 / Tokens.chartLabelPt).foregroundStyle(Tokens.muted.color).fixedSize()
     }
 
     private var tipped: Histogram.Bin? {
@@ -78,31 +173,6 @@ struct HistogramView: View {
     private func barColor(_ bin: Histogram.Bin) -> Color { (bin.beyond ? Tokens.chart1 : Tokens.chartContext).color }
 
     private func barOpacity(_ bin: Histogram.Bin) -> Double { tipped == bin ? 0.8 : 1 }
-
-    @ChartContentBuilder private var marks: some ChartContent {
-        ForEach(Array(histogram.bins.enumerated()), id: \.offset) { _, bin in
-            BarMark(x: .value("bin", bin.from..<bin.to), y: .value("count", bin.count))
-                .foregroundStyle(barColor(bin))
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: Tokens.chartBarRadius, topTrailingRadius: Tokens.chartBarRadius))
-                .opacity(barOpacity(bin))
-        }
-        // The surface-coloured edge between neighbouring bars, as high as the lower of the two (the page's border only edges the bars).
-        ForEach(Array(zip(histogram.bins, histogram.bins.dropFirst()).enumerated()), id: \.offset) { _, pair in
-            RuleMark(x: .value("edge", pair.1.from), yStart: .value("zero", 0.0), yEnd: .value("count", Double(min(pair.0.count, pair.1.count))))
-                .foregroundStyle(Tokens.surface.color)
-                .lineStyle(StrokeStyle(lineWidth: Tokens.chartBarEdge))
-        }
-        RuleMark(x: .value("cutoff", -histogram.cutoff))
-            .foregroundStyle(Tokens.text.color)
-            .lineStyle(StrokeStyle(lineWidth: Tokens.chartCutoffWidth))
-            .annotation(position: .top, alignment: .trailing, spacing: 0) {
-                Text(histogram.cutoffLabel).font(.system(size: Tokens.chartCutoffLabelPt)).foregroundStyle(Tokens.text.color)
-            }
-        if let bin = tipped {
-            RuleMark(x: .value("tip", (bin.from + bin.to) / 2)).foregroundStyle(.clear)
-                .annotation(position: .top, spacing: 4, overflowResolution: AnnotationOverflowResolution(x: .fit(to: .chart), y: .disabled)) { tip(bin) }
-        }
-    }
 
     /// The shell's read-out (`tooltipStyle`): radius 12, a soft shadow, no border, padding 8 / 10, 13 pt text; the title 0.8rem muted, then
     /// the bar's colour key, the figure (at least 4.2 em, right-aligned) and its label in `--muted` (`.chart-tip`).
@@ -121,24 +191,5 @@ struct HistogramView: View {
         .background(Tokens.surface.color, in: box)
         .shadow(color: Tokens.tooltipShadowColor.color, radius: Tokens.tooltipShadowBlur / 2, y: Tokens.tooltipShadowY)
         .accessibilityLabel(bin.tip.a11y)
-    }
-
-    @AxisContentBuilder private func xAxis(_ values: [Double]) -> some AxisContent {
-        AxisMarks(values: values) { value in
-            AxisValueLabel(collisionResolution: .greedy) { Text(label(histogram.xTicks, value)) }
-                .font(.system(size: Tokens.chartLabelPt)).foregroundStyle(Tokens.muted.color)
-        }
-    }
-
-    @AxisContentBuilder private func yAxis(_ values: [Double]) -> some AxisContent {
-        AxisMarks(position: .trailing, values: values) { value in
-            AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: Tokens.chartGridDash)).foregroundStyle(Tokens.border.color)
-            AxisValueLabel { Text(label(histogram.yTicks, value)) }.font(.system(size: Tokens.chartLabelPt)).foregroundStyle(Tokens.muted.color)
-        }
-    }
-
-    private func label(_ ticks: [LongViewCore.AxisTick], _ value: AxisValue) -> String {
-        let at = value.as(Double.self) ?? 0
-        return ticks.first { abs($0.value - at) < 1e-9 }?.text ?? ""
     }
 }
