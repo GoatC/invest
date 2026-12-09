@@ -369,6 +369,8 @@ function rules(view: DashboardView): RulesCard | null {
   const head = ruleHead(view.rules);
   return {
     ...TITLE(TEXT.rules),
+    // The page's summary name: the title's, then the count and the line under it with nothing between (app/page.tsx).
+    a11y: `${bi(TEXT.rules, true)}${head.count}${head.which}`,
     tone,
     icon: ALERT_ICON[tone],
     count: head.count,

@@ -11,6 +11,7 @@ import SwiftUI
 struct WatchlistSection: View {
     let section: ScreenSection<WatchlistCard>
     @Rem private var rem
+    @EnvironmentObject private var context: NativeContext
 
     var body: some View {
         switch section {
@@ -36,8 +37,17 @@ struct WatchlistSection: View {
             Bullet(size: rem * 1.05).foregroundStyle(Tokens.text.color)
             InlineText(runs: runs(row), size: rem * 1.05).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(row.a11y)
+        // As the page reads it: the line's own name, then its links one by one (the ticker, the light's words), each a link with the page's name.
+        .accessibilityElement(children: .ignore)
+        .accessibilityChildren {
+            Text(row.a11y)
+            if let ticker = row.ticker, let href = row.href {
+                Button(ticker) { context.open(href) }.accessibilityAddTraits(.isLink)
+            }
+            if let light = row.light {
+                Button(light.a11y) { context.open(light.href) }.accessibilityAddTraits(.isLink)
+            }
+        }
     }
 
     private func runs(_ row: WatchRow) -> [InlineText.Run] {
@@ -45,8 +55,10 @@ struct WatchlistSection: View {
         if let ticker = row.ticker, let href = row.href { runs += [.init(text: ticker, href: href), .init(text: " ")] }
         runs.append(.init(text: row.text))
         if let light = row.light {
-            // The status icon is an inline box 1.1rem wide with the glyph centred: a quarter em either side of it here.
-            runs += [.init(text: " \u{2005}"), .init(text: light.icon, color: ToneStyle.statusIcon(light.tone), bold: true), .init(text: "\u{2005}"), .init(text: light.text, href: light.href)]
+            // The status icon is an inline box 1.1rem wide with the glyph centred: a quarter em either side of it, and 0.15 em more (measured: the page's ink is 2.67 pt
+            // and its link 5.33 pt further right at 17.85 pt).
+            let more = rem * 1.05 * 0.15
+            runs += [.init(text: " "), .init(text: "\u{2005}", kern: more), .init(text: light.icon, color: ToneStyle.statusIcon(light.tone), bold: true), .init(text: "\u{2005}", kern: more), .init(text: light.text, href: light.href)]
         }
         return runs
     }

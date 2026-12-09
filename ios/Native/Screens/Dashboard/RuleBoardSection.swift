@@ -45,7 +45,7 @@ struct RuleBoardSection: View {
         VStack(alignment: .leading, spacing: rem * 0.25) {
             AlertTilesView(tiles: rules.tiles)
             Button { context.open(rules.link.href) } label: {
-                zh(rules.link.label).lv(rem).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
+                zh(rules.link.label).lv(rem).underline().foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(rules.link.a11y)

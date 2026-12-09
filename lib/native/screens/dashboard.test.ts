@@ -95,6 +95,8 @@ describe('the dashboard screen model (R3)', () => {
     const rules = body.rules;
     assert.ok(rules);
     assert.deepEqual([rules.title, rules.link.href], ['規則', '/proposals']);
+    // The fold's name is the page's summary name: the title, the count and the line under it, run together.
+    assert.equal(rules.a11y, `Rules 規則${rules.count}${rules.which ?? ''}`);
     assert.equal(rules.tiles.items.length, DEMO_DASHBOARD_VIEW.rules.items.length);
     assert.equal(rules.tone, DEMO_DASHBOARD_VIEW.rules.tone);
     assert.equal(buildDashboard({ ...DEMO_DASHBOARD_VIEW, rules: { items: [], tone: 'ok' } }, 'redUp').rules, null);

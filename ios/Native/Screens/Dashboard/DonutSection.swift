@@ -96,7 +96,7 @@ private struct DonutChart: View {
                         .foregroundStyle(sliceColor(slice))
                 }
                 .chartLegend(.hidden)
-                if withTarget { targetRing(narrow ? (0.30, 0.40) : (0.38, 0.50)) }
+                if withTarget { targetRing(narrow ? (0.30, 0.40) : (0.38, 0.50), radius) }
                 labels(size: size, radius: radius, outer: outer.1)
                 tapLayer(size: size, radius: radius, outer: outer)
             }
@@ -105,19 +105,24 @@ private struct DonutChart: View {
         }
     }
 
+    /// The page's `itemStyle { borderColor: surface, borderWidth: 2 }` covers 1 pt of every edge of a sector (a border is centred on the edge): the ring is drawn
+    /// 1 pt narrower at each of its two arcs.
+    private static let borderHalf: CGFloat = 1
+
     private func inner(_ slice: DonutSlice, _ ring: (Double, Double), _ radius: CGFloat) -> Double {
-        ring.0 + (slice.key == selected ? 6 / radius : 0)
+        ring.0 + (Self.borderHalf + (slice.key == selected ? 6 : 0)) / radius
     }
 
     private func outerRatio(_ slice: DonutSlice, _ ring: (Double, Double), _ radius: CGFloat) -> Double {
-        ring.1 + (slice.key == selected ? 6 / radius : 0)
+        ring.1 + ((slice.key == selected ? 6 : 0) - Self.borderHalf) / radius
     }
 
     /// The SAA's split as an inner ring: the same colours, paler.
-    private func targetRing(_ ring: (Double, Double)) -> some View {
+    private func targetRing(_ ring: (Double, Double), _ radius: CGFloat) -> some View {
         let targets = lens.slices.filter { ($0.targetWeight ?? 0) > 0 }
+        let outer = ring.1 - Self.borderHalf / radius, inner = ring.0 + Self.borderHalf / radius
         return Chart(targets, id: \.key) { slice in
-            SectorMark(angle: .value("target", slice.targetWeight ?? 0), innerRadius: .ratio(ring.0 / ring.1), outerRadius: .ratio(ring.1), angularInset: 1.75)
+            SectorMark(angle: .value("target", slice.targetWeight ?? 0), innerRadius: .ratio(inner / outer), outerRadius: .ratio(outer), angularInset: 1.75)
                 .cornerRadius(Tokens.donutCornerRadius)
                 .foregroundStyle(sliceColor(slice))
                 .opacity(Tokens.donutTargetOpacity)

@@ -239,7 +239,7 @@ private struct MethodPart: View {
             VStack(alignment: .leading, spacing: 0) {
                 FoldView(openGap: 0.3, a11y: method.a11y, summary: FoldSummaryText { zhText(method.summary, size: $0).foregroundStyle(Tokens.accent.color) }, content: { BulletList(items: method.notes, size: rem) })
                 Button { context.open(method.link.href) } label: {
-                    zh(method.link.label).lv(rem * 0.88).foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
+                    zh(method.link.label).lv(rem * 0.88).underline().foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(method.link.a11y)

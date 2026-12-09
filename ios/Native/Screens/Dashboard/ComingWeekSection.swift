@@ -29,9 +29,15 @@ struct ComingWeekSection: View {
     }
 
     private func station(_ event: WeekCard.Event, first: Bool, last: Bool) -> some View {
-        // The date and time are one nowrap run, in weight 650; where the column is narrower than it (AX5) it scales to fit (D14), never at the default size.
-        FlowLayout(column: rem * 0.26, row: 0, alignment: .firstTextBaseline) {
-            FitText(text: event.when, size: rem, inset: rem * 2, cssWeight: 0.35)
+        // The date and time are one run at the default size; where the column is narrower than it (AX5, D18) they go on two lines, breaking only at the space between
+        // them, each run whole and scaled down just enough where it still does not fit (D14), never at the default size.
+        let space = LVFont.width(" ", size: rem, weight: UIFont.Weight(0.35), tabular: true)
+        return FlowLayout(column: rem * 0.26, row: 0, alignment: .firstTextBaseline) {
+            FlowLayout(column: space, row: 0, alignment: .firstTextBaseline) {
+                ForEach(Array(event.when.split(separator: " ", omittingEmptySubsequences: true).enumerated()), id: \.offset) { _, word in
+                    FitText(text: String(word), size: rem, inset: rem * 2, cssWeight: 0.35)
+                }
+            }
             zh(event.text).lv(rem)
         }
         .foregroundStyle(Tokens.text.color)

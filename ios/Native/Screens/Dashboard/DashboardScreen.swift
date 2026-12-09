@@ -178,6 +178,8 @@ struct InlineText: View {
         var href: String?
         var color: LVColor?
         var bold = false
+        /// Extra advance after the run's last character, in points (a space the page's inline box makes wider).
+        var kern: CGFloat = 0
     }
 
     let runs: [Run]
@@ -187,6 +189,7 @@ struct InlineText: View {
 
     var body: some View {
         Text(attributed).lv(size).foregroundStyle(color.color).tint(Tokens.accent.color)
+            .accessibilityLabel(runs.map(\.text).joined())
             .environment(\.openURL, OpenURLAction { url in
                 context.open(url.relativeString)
                 return .handled
@@ -205,6 +208,7 @@ struct InlineText: View {
                 part.foregroundColor = color.color
             }
             if run.bold { part.inlinePresentationIntent = .stronglyEmphasized }
+            if run.kern != 0 { part.kern = (part.kern ?? 0) + run.kern }
             all.append(part)
         }
         return all

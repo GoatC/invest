@@ -62,6 +62,9 @@ enum LVFont {
             index = next
         }
         if trimDot { trimMiddleDots(&all, size: size, weight: weight) }
+        // WebKit fills a line as far as it goes; SwiftUI's Text moves a word down to avoid a last line of one word (`…覆|蓋 88%` for the page's `…覆蓋|88%`).
+        // A zero-width break after the text gives it a last "word" of its own, and the fill is the page's (measured: no width, no height).
+        all.append(AttributedString("\u{200B}"))
         return all
     }
 
@@ -101,12 +104,6 @@ enum LVFont {
     private static var kerns: [String: CGFloat] = [:]
 }
 
-extension Unicode.Scalar {
-    /// Chinese: the ideographs, the CJK and full-width punctuation around them, the ellipsis. The one definition of "Chinese" in the screens: line breaking,
-    /// the kern, and a table cell's min-content.
-    var isChinese: Bool { (0x2E80...0x9FFF).contains(value) || (0xF900...0xFAFF).contains(value) || (0xFF00...0xFFEF).contains(value) || value == 0x2026 }
-}
-
 /// A model string drawn as the page's line breaking and glyph widths have it (`hanWrapped`, `LVFont.attributed`). `zh(x).lv(...)` is the Text with the page's font;
 /// where a Text is wanted to concatenate, `zhText(x, size:)`.
 struct ZhLabel: View {
@@ -115,7 +112,8 @@ struct ZhLabel: View {
     var weight: UIFont.Weight = .regular
     var trimDot = false
 
-    var body: some View { Text(size > 0 ? LVFont.attributed(text, size: size, weight: weight, trimDot: trimDot) : AttributedString(text.hanWrapped)) }
+    // The name VoiceOver reads is the plain text: the break characters are not in it.
+    var body: some View { Text(size > 0 ? LVFont.attributed(text, size: size, weight: weight, trimDot: trimDot) : AttributedString(text.hanWrapped)).accessibilityLabel(text) }
 
     /// Draws a middle dot with the width WebKit gives it (the poster's capsule).
     func trimmingDot() -> ZhLabel { var copy = self; copy.trimDot = true; return copy }
@@ -217,25 +215,6 @@ struct Rem: DynamicProperty {
 }
 
 extension String {
-    /// The same text with a zero-width space between the Han characters a line may be split at. WebKit breaks between any two Han
-    /// characters; SwiftUI breaks Chinese by word (`…黃燈，|覆蓋` where the page breaks `…黃燈，覆蓋|`). Kinsoku holds: no break before a closing
-    /// bracket or `。，、`, none after an opening bracket.
-    var hanWrapped: String {
-        let chars = Array(self)
-        guard chars.count > 1 else { return self }
-        var out = String(chars[0])
-        for index in 1..<chars.count {
-            if Self.breakable(chars[index - 1]), Self.breakable(chars[index]), !Self.closing.contains(chars[index]), !Self.opening.contains(chars[index - 1]) { out.append("\u{200B}") }
-            out.append(chars[index])
-        }
-        return out
-    }
-
-    private static let closing: Set<Character> = ["）", "」", "』", "〉", "》", "】", "〕", "］", "｝", "，", "。", "、", "；", "：", "！", "？", "．", "・", "…", "”", "’"]
-    private static let opening: Set<Character> = ["（", "「", "『", "〈", "《", "【", "〔", "［", "｛", "“", "‘"]
-
-    private static func breakable(_ c: Character) -> Bool { c.unicodeScalars.first?.isChinese ?? false }
-
     /// A run CSS never breaks inside: no whitespace and no CJK (Latin, digits and symbols, the minus sign U+2212 of a negative figure included).
     var neverBreaks: Bool { !isEmpty && unicodeScalars.allSatisfy { !$0.properties.isWhitespace && !$0.isChinese } }
 }
