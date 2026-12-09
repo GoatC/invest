@@ -32,8 +32,10 @@ struct Card<Content: View>: View {
         .lookFrame("card")
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.radiusLg, style: .continuous))
         .overlay(alignment: .topTrailing) {
-            if let info { InfoButton(text: info.text, a11y: info.a11y, mark: info.mark).padding([.top, .trailing], rem * 0.5) }
+            // The page's `details.info` follows the card's chart and caption in its DOM and comes before the fold (a card's last part): VoiceOver reads it there.
+            if let info { InfoButton(text: info.text, a11y: info.a11y, mark: info.mark).padding([.top, .trailing], rem * 0.5).accessibilitySortPriority(-0.5) }
         }
+        .accessibilityElement(children: .contain)
     }
 
     private var heading: some View {
@@ -69,7 +71,7 @@ struct Card<Content: View>: View {
                 }
                 VStack(alignment: .leading, spacing: rem * 0.5) {
                     heading
-                    linkButton(link)
+                    linkButton(link, fillsRow: true)
                 }
             }
         } else {
@@ -77,10 +79,11 @@ struct Card<Content: View>: View {
         }
     }
 
-    private func linkButton(_ link: ScreenLink) -> some View {
+    /// `fillsRow`: the link wrapped under the title, where the page's `a` (an inline flex box) takes the whole row, its text wraps in what the › leaves and the › stands at the row's end.
+    private func linkButton(_ link: ScreenLink, fillsRow: Bool = false) -> some View {
         Button { context.open(link.href) } label: {
             HStack(spacing: rem * 0.3) {
-                zh(link.label).lv(rem)
+                zh(link.label).lv(rem).frame(maxWidth: fillsRow ? .infinity : nil, alignment: .leading)
                 // The › is CSS `content` (globals.css `.card > .row.spread > h2 + a::after`): style, not text, so it stays here.
                 zh("›").lv(rem * 1.2)
             }
