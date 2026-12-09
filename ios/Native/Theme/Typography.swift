@@ -57,6 +57,8 @@ enum LVFont {
             let next = all.index(afterCharacter: index)
             let isChinese = all.characters[index].unicodeScalars.first?.isChinese ?? false
             all[index..<next].kern = isChinese ? chinese : plainKern
+            // The ⓘ is drawn in the font the page gets for it (InfoGlyph), not the fallback of Chinese text.
+            if all.characters[index] == InfoGlyph.character { all[index..<next].font = InfoGlyph.font(size: size) }
             index = next
         }
         if trimDot { trimMiddleDots(&all, size: size, weight: weight) }
@@ -88,6 +90,7 @@ enum LVFont {
         for character in ns.string {
             let length = String(character).utf16.count
             if character.unicodeScalars.first?.isChinese ?? false { ns.addAttribute(.kern, value: chinese, range: NSRange(location: at, length: length)) }
+            if character == InfoGlyph.character { ns.addAttribute(.font, value: InfoGlyph.uiFont(size: size), range: NSRange(location: at, length: length)) }
             at += length
         }
         return ns.size().width
@@ -235,13 +238,6 @@ extension String {
 
     /// A run CSS never breaks inside: no whitespace and no CJK (Latin, digits and symbols, the minus sign U+2212 of a negative figure included).
     var neverBreaks: Bool { !isEmpty && unicodeScalars.allSatisfy { !$0.properties.isWhitespace && !$0.isChinese } }
-
-    /// The same run with a zero-width space after each comma, currency sign and slash, so a column narrower than the figure (D12: a native
-    /// screen keeps a figure inside its card where the page lets it run past) wraps at those points rather than between any two digits.
-    var softBreaks: String {
-        guard neverBreaks else { return self }
-        return reduce(into: "") { out, ch in out.append(ch); if ",$/".contains(ch) { out.append("\u{200B}") } }
-    }
 }
 
 /// A Text of a model string whose line breaks are the page's (see `hanWrapped`).
