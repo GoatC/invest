@@ -65,8 +65,9 @@ enum LVFont {
 
     /// The middle dot (U+00B7) is not in the system font, so it is drawn by the CJK fallback, whose advance is 0.48 em; WebKit draws it with a little less on each
     /// side (measured on the poster's capsule: each gap 1.6-1.9 pt narrower at 16.15 pt). The space before it and the dot itself give the width back.
-    /// shortcut: the 0.183 share is measured at one size and weight (the capsule); upgrade if another run with a middle dot is found to differ.
+    /// shortcut: the 0.183 share is measured on the capsule (semibold, 16.15 pt) and only semibold and heavier is trimmed: the regular date line `· 週三` already matched untrimmed; upgrade if another run with a middle dot is found to differ.
     private static func trimMiddleDots(_ text: inout AttributedString, size: CGFloat, weight: UIFont.Weight) {
+        guard weight.rawValue >= 0.2 else { return }
         let trim = width("\u{B7}", size: size, weight: weight, tabular: false) * 0.183
         var index = text.startIndex
         while index < text.endIndex {
