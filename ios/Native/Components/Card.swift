@@ -71,12 +71,17 @@ struct Card<Content: View>: View {
                 }
                 VStack(alignment: .leading, spacing: rem * 0.5) {
                     heading
-                    linkButton(link, fillsRow: true)
+                    linkButton(link, fillsRow: linkWraps(link))
                 }
             }
         } else {
             heading.frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// The link's text does not fit the row on one line: the page's `a` then takes the whole row (a link that fits keeps its own width, `估值 ›`).
+    private func linkWraps(_ link: ScreenLink) -> Bool {
+        LVFont.width(link.label, size: rem, weight: .regular) + rem * 0.3 + LVFont.width("›", size: rem * 1.2, weight: .regular) > column - rem * 2
     }
 
     /// `fillsRow`: the link wrapped under the title, where the page's `a` (an inline flex box) takes the whole row, its text wraps in what the › leaves and the › stands at the row's end.
