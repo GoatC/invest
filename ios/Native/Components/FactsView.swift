@@ -46,10 +46,24 @@ struct FactsView: View {
     private func label(_ fact: Fact) -> some View {
         let hasIcon = fact.tone != "none" && !fact.icon.isEmpty
         let indent: Text = hasIcon ? Text("\u{2003}").font(.system(size: rem * 1.1)) : Text("")
-        return (indent + zhText(fact.label, size: rem * 0.82)).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
+        return (indent + zhText(Self.whole(fact.label), size: rem * 0.82)).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
             .overlay(alignment: .topLeading) {
                 if hasIcon { zh(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1) }
             }
+    }
+
+    /// A Latin run in a Chinese label (`95%`) is one unit on the page; SwiftUI breaks it between any two characters, so each is joined to the next (U+2060, no width, no break).
+    private static func whole(_ text: String) -> String {
+        var out = "", run = ""
+        func close() {
+            out += run.count > 1 ? run.map(String.init).joined(separator: "\u{2060}") : run
+            run = ""
+        }
+        for character in text {
+            if character == " " || character.unicodeScalars.contains(where: { $0.isChinese }) { close(); out.append(character) } else { run.append(character) }
+        }
+        close()
+        return out
     }
 
     /// A figure or note: one unbreakable run is fitted whole; a Latin text with spaces breaks only at its spaces, each word fitted; Chinese wraps as the page's.
