@@ -61,7 +61,7 @@ enum LVFont {
             if all.characters[index] == InfoGlyph.character { all[index..<next].font = InfoGlyph.font(size: size) }
             index = next
         }
-        if trimDot { trimMiddleDots(&all, size: size, weight: weight) }
+        if size >= 20 { trimMiddleDots(&all, size: size, weight: weight, share: 0) } else if trimDot { trimMiddleDots(&all, size: size, weight: weight, share: 0.183) }
         // WebKit fills a line as far as it goes; SwiftUI's Text moves a word down to avoid a last line of one word (`…覆|蓋 88%` for the page's `…覆蓋|88%`).
         // A zero-width break after the text gives it a last "word" of its own, and the fill is the page's (measured: no width, no height).
         all.append(AttributedString("\u{200B}"))
@@ -72,8 +72,11 @@ enum LVFont {
     /// side (measured on the poster's capsule: each gap 1.6-1.9 pt narrower at 16.15 pt). The space before it and the dot itself give the width back.
     /// Only where asked (`ZhLabel.trimmingDot`: the poster's capsule): the date line `· 週三` and the risk summary's `· 156 週中` matched untrimmed (the trim put the summary 3.3 pt short).
     /// shortcut: the 0.183 share is measured on the capsule (semibold, 16.15 pt, the dot between a figure and Chinese); upgrade if another run with a middle dot is found to differ.
-    private static func trimMiddleDots(_ text: inout AttributedString, size: CGFloat, weight: UIFont.Weight) {
-        let trim = width("\u{B7}", size: size, weight: weight, tabular: false) * 0.183
+    private static func trimMiddleDots(_ text: inout AttributedString, size: CGFloat, weight: UIFont.Weight, share: CGFloat) {
+        // From 20 pt the page's dot is the narrow one (0.2 em: at 53 pt 10.5 pt against the fallback's 25.0, measured on the details summary at AX5), as the system's
+        // Chinese is the Display cut there; below it, only where asked (the capsule), a share of the fallback's advance.
+        let advance = width("\u{B7}", size: size, weight: weight, tabular: false)
+        let trim = share > 0 ? advance * share : max(0, advance - 0.2 * size) / 2
         var index = text.startIndex
         while index < text.endIndex {
             let next = text.index(afterCharacter: index)
