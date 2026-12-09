@@ -66,19 +66,19 @@ struct FactsView: View {
         return out
     }
 
-    /// A figure or note: one unbreakable run is fitted whole; a Latin text with spaces breaks only at its spaces, each word fitted; Chinese wraps as the page's.
+    /// A figure or note, broken only where the page's line breaking may: at its spaces and between Chinese characters. Each word is an item of a wrapping row:
+    /// a word that is one unbreakable run (a figure, a currency figure) is fitted whole (`FitText`: scaled just enough to fit, never at the default size); a word
+    /// with Chinese in it wraps between its Chinese characters and keeps its Latin runs whole (U+2060).
     @ViewBuilder private func run(_ text: String, size: CGFloat, weight: Font.Weight, rounded: Bool, color: LVColor) -> some View {
-        if text.neverBreaks {
-            FitText(text: text, size: size, weight: weight, rounded: rounded).foregroundStyle(color.color)
-        } else if !text.unicodeScalars.contains(where: { $0.isChinese }) {
-            let space = LVFont.width(" ", size: size, weight: weight.uiFontWeight, rounded: rounded)
-            FlowLayout(column: space, row: 0) {
-                ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { _, word in
+        let space = LVFont.width(" ", size: size, weight: weight.uiFontWeight, rounded: rounded)
+        FlowLayout(column: space, row: 0) {
+            ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { _, word in
+                if word.unicodeScalars.contains(where: { $0.isChinese }) {
+                    zh(Self.whole(String(word))).lv(size, weight: weight, rounded: rounded).foregroundStyle(color.color)
+                } else {
                     FitText(text: String(word), size: size, weight: weight, rounded: rounded).foregroundStyle(color.color)
                 }
             }
-        } else {
-            zh(text).lv(size, weight: weight, rounded: rounded).foregroundStyle(color.color)
         }
     }
 

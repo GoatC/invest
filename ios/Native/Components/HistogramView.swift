@@ -62,6 +62,9 @@ struct HistogramView: View {
     /// rect, in the chart box. top 28 (the grid's), bottom 19.43 (the x labels' row), left 25.16 at the 334 pt box and 20.66 at the 190 pt one (4.5 pt
     /// less for 144 pt less: 0.03125 a pt), right 9.04 more than the left (34.2 and 29.7). The bars' x range is the bins', so the plot is 15 bins wide;
     /// a bar is its bin less the 1 pt edge (0.5 each side) and its count less 1 pt at the top; the y axis runs to its last tick.
+    /// shortcut: the left inset is a straight line through the two widths the dump was measured at (25.16 at a 334 pt chart, 20.66 at 190: 0.03125 a pt), and the
+    /// right inset is the left plus 9.04 at both; ECharts' own rule for them (it containLabel-fits the labels) was not found. Exact at those two widths, an
+    /// extrapolation elsewhere (390 pt phones in a plain card are 334; AX3-AX5 chart widths between 190 and 334 are interpolated); upgrade by measuring the dump at a third width.
     private struct Plot {
         let width: CGFloat
         var left: CGFloat { 25.16 - (334 - width) * 0.03125 }
@@ -75,9 +78,11 @@ struct HistogramView: View {
     private var chart: some View {
         GeometryReader { box in
             let plot = Plot(width: box.size.width)
+            // As ECharts stacks them: the split lines under the bars, the cutoff mark and the figures over.
             ZStack(alignment: .topLeading) {
-                bars(plot)
                 gridlines(plot)
+                bars(plot)
+                cutoff(plot)
                 labels(plot)
             }
             .frame(width: box.size.width, height: 260, alignment: .topLeading)
@@ -120,7 +125,7 @@ struct HistogramView: View {
 
     private func y(_ value: Double, _ plot: Plot) -> CGFloat { Plot.top + plot.plotHeight * (1 - CGFloat(value / yMax)) }
 
-    /// The y axis's dashed grid lines (`restyleAxis`), and the cutoff: 2 pt, `--text`, the plot's height.
+    /// The y axis's dashed grid lines (`restyleAxis`), across the plot, under the bars.
     private func gridlines(_ plot: Plot) -> some View {
         Canvas { context, _ in
             for tick in histogram.yTicks {
@@ -129,6 +134,13 @@ struct HistogramView: View {
                 line.addLine(to: CGPoint(x: plot.left + plot.plotWidth, y: y(tick.value, plot)))
                 context.stroke(line, with: .color(Tokens.border.color), style: StrokeStyle(lineWidth: 1, dash: Tokens.chartGridDash))
             }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// The cutoff: 2 pt, `--text`, the plot's height, over the bars.
+    private func cutoff(_ plot: Plot) -> some View {
+        Canvas { context, _ in
             var cut = Path()
             cut.move(to: CGPoint(x: x(-histogram.cutoff, plot), y: Plot.top))
             cut.addLine(to: CGPoint(x: x(-histogram.cutoff, plot), y: Plot.top + plot.plotHeight))
@@ -140,6 +152,8 @@ struct HistogramView: View {
     /// The figures: the y ticks left-aligned 16.95 pt from the box's right, each centred on its line; the x ticks centred under theirs, their top 7.3 pt under the
     /// plot, a label dropped where it would run into the one before (`hideOverlap`); the cutoff's label above the plot, 9.86 pt from the box's top, its centre
     /// 0.463 of a bin right of the line (measured: 8.5 pt at an 18.3 pt bin, 4.3 at 9.3).
+    /// shortcut: the cutoff label's centre sits 0.463 of a bin right of its line, from two measurements (8.5 pt at an 18.3 pt bin, 334 pt chart; 4.3 at 9.3, 190 pt chart);
+    /// ECharts' rule for a markLine label's anchor was not found. Upgrade by measuring a third width.
     private func labels(_ plot: Plot) -> some View {
         let size = Tokens.chartLabelPt
         let pitch = plot.plotWidth / CGFloat(max(1, histogram.bins.count))
