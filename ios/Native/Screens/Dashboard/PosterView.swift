@@ -17,7 +17,8 @@ import SwiftUI
 /// | .hero-glow | radial-gradient(78% 92% at 100% 0%, core 0%, edge 46%, transparent 100%) at the model's `glow.k` |
 ///
 /// Motion: the intro (`play` holds `intro`) runs when `introAllowed` turns true: glow, value and decimals rise. The chart's reveal is the page's, played under
-/// the cover when the page hands the line over, so at the lift the line is drawn (as today's shell shows it). The page's dot and its ripple (`.hero-dot`, `Motion.heroDot`, `heroDotAfter`) are `display: none` inside
+/// the cover when the page hands the line over, so at the lift the line is drawn (as today's shell shows it); a line handed over with `reveal` while the screen
+/// shows (a new data date) draws in, as the shell's does, and a line set again in place keeps its drawing. The page's dot and its ripple (`.hero-dot`, `Motion.heroDot`, `heroDotAfter`) are `display: none` inside
 /// the shell once the chart is native (`.hero-chart.native-drawn .hero-dot`), so there is nothing of theirs to play; the chart draws the dot itself.
 /// The ring (`play` holds `milestone`) runs around the value, `inset: -0.3em -0.4em`, 2 pt `--flat`. The haptic is the page's.
 ///
@@ -133,8 +134,8 @@ struct PosterView: View {
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: rem * 0.4) { weekParts(week) }.fixedSize()
             FlowLayout(column: rem * 0.4, row: 0) {
-                zh(week.mark)
-                if let change = week.change { zh(change) }
+                part(week.mark, .bold)
+                if let change = week.change { FitText(text: change, size: rem * 0.95, inset: rem * 0.8 * 2, weight: .bold) }
                 FlowLayout(column: rem * 0.95 * 0.26, row: 0) {
                     ForEach(Array(week.text.split(separator: " ").enumerated()), id: \.offset) { _, word in
                         FitText(text: String(word), size: rem * 0.95, inset: rem * 0.8 * 2, weight: .semibold)
@@ -142,7 +143,6 @@ struct PosterView: View {
                 }
             }
         }
-        .lv(rem * 0.95, weight: .bold)
         .foregroundStyle(ink.color)
         .padding(.horizontal, rem * 0.8)
         .frame(minHeight: rem * 2)
@@ -152,10 +152,13 @@ struct PosterView: View {
     }
 
     @ViewBuilder private func weekParts(_ week: Poster.Week) -> some View {
-        zh(week.mark)
-        if let change = week.change { zh(change) }
-        zh(week.text).fontWeight(.semibold)
+        part(week.mark, .bold)
+        if let change = week.change { part(change, .bold) }
+        part(week.text, .semibold)
     }
+
+    /// One part of the capsule, at its own size and weight (0.95 rem; the figure and the mark 700, the words 600).
+    private func part(_ text: String, _ weight: Font.Weight) -> some View { zh(text).lv(rem * 0.95, weight: weight) }
 
     private func weekFill(_ tone: String) -> LVColor {
         tone == "up" ? direction.upSoft : tone == "down" ? direction.downSoft : Tokens.flatSoft
@@ -170,12 +173,10 @@ struct PosterView: View {
     private var chart: some View {
         ZStack {
             Color.clear
-            // Until the page has handed the line over the place is empty, as the page's is. The page's own chart plays its reveal when it is handed over,
-            // under the opening cover, so at the lift it is drawn already: the native line is shown drawn (reveal off), and only the value and the glow rise.
-            if var spec = context.charts[poster.chart?.chart ?? ""] {
-                let _ = spec.reveal = false
-                NativeChartView(spec: spec)
-            }
+            // Until the page has handed the line over the place is empty, as the page's is. What the spec says is drawn as the shell draws it
+            // (NativeCharts.swift): a spec that says `reveal` draws in when its view appears. NativeLayer.chart takes `reveal` off a line handed over under the
+            // opening cover, where the page's own reveal has played unseen: at the lift the line is drawn.
+            if let spec = context.charts[poster.chart?.chart ?? ""] { NativeChartView(spec: spec) }
         }
         .frame(width: width, height: 148)
         .accessibilityElement(children: .ignore)

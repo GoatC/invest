@@ -72,6 +72,16 @@ final class NativeLayerRuleTests: XCTestCase {
         XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at, signedOut: false), .ready(at: at))
     }
 
+    func testAnIntroThatStartsWhileTheAppIsOpenStartsNow() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // A new data date marks the poster `data-intro` again after the opening one has long been over: now, not the launch's `.leaving`.
+        XCTAssertEqual(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: false, nowPlaying: true, now: now), now)
+        // Not before the opening screen has gone (the launch's own origin governs), not while it plays on, not when it stops.
+        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: false, wasPlaying: false, nowPlaying: true, now: now))
+        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: true, nowPlaying: true, now: now))
+        XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: true, wasPlaying: true, nowPlaying: false, now: now))
+    }
+
     func testTheIntroStartsWhereThePageLeavesItsOpeningScreenNotWhereTheMessageArrives() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         // The page said when its opening screen began to leave, 0.15 s before the message came: that is the origin.

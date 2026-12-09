@@ -30,6 +30,12 @@ public enum NativeLayerRule {
         return opened != false ? now : nil
     }
 
+    /// An intro the page starts while the app is open (a new data date marks the poster `data-intro` again, after the opening one): its timeline starts now.
+    /// The origin kept from the launch is minutes old, and a run started from it would jump to its end.
+    public static func inAppIntroOrigin(allowed: Bool, wasPlaying: Bool, nowPlaying: Bool, now: Date) -> Date? {
+        allowed && !wasPlaying && nowPlaying ? now : nil
+    }
+
     /// A model that arrives after the page: raise it only on a still page.
     public static func canRaiseLate(atTop: Bool, touching: Bool, playing: Bool) -> Bool {
         atTop && !touching && !playing

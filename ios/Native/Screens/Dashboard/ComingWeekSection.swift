@@ -38,6 +38,7 @@ struct ComingWeekSection: View {
             .padding(.vertical, rem * 0.55).padding(.leading, rem * 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { Stop(first: first, last: last) }
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(event.a11y)
     }
 

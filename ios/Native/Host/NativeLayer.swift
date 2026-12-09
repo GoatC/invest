@@ -70,6 +70,8 @@ final class NativeLayer {
         self.state = state
         self.host = host
         self.web = web
+        // An intro that starts while the app is open (a new data date) starts now, not at the launch's `.leaving`.
+        if let origin = NativeLayerRule.inAppIntroOrigin(allowed: context.introAllowed, wasPlaying: context.play.contains("intro"), nowPlaying: state.play.contains("intro"), now: Date()) { context.introOrigin = origin }
         if context.play != state.play { context.play = state.play }
         if context.toast != state.toast { context.toast = state.toast }
         // The page's intro starts when its opening screen starts to leave (`.leaving`: its animations are paused until then), 0.36 s before `opened`.
@@ -116,7 +118,13 @@ final class NativeLayer {
 
     /// A chart the page handed over (nil: it took it back).
     func chart(_ id: String, _ spec: Any?) {
-        context.charts[id] = NativeChartSpec(spec)
+        // Handed over under the opening cover, the page's own reveal plays unseen (today's shell draws it there): at the lift the line is drawn.
+        if var fields = spec as? [String: Any], fields["reveal"] as? Bool == true, !context.introAllowed {
+            fields["reveal"] = false
+            context.charts[id] = NativeChartSpec(fields)
+        } else {
+            context.charts[id] = NativeChartSpec(spec)
+        }
     }
 
     /// Back on screen after `away`: every model kept is fetched again once it has been long enough, every failed path at once.
