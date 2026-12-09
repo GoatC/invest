@@ -59,7 +59,24 @@ enum LVFont {
             all[index..<next].kern = isChinese ? chinese : plainKern
             index = next
         }
+        trimMiddleDots(&all, size: size, weight: weight)
         return all
+    }
+
+    /// The middle dot (U+00B7) is not in the system font, so it is drawn by the CJK fallback, whose advance is 0.48 em; WebKit draws it with a little less on each
+    /// side (measured on the poster's capsule: each gap 1.6-1.9 pt narrower at 16.15 pt). The space before it and the dot itself give the width back.
+    /// shortcut: the 0.183 share is measured at one size and weight (the capsule); upgrade if another run with a middle dot is found to differ.
+    private static func trimMiddleDots(_ text: inout AttributedString, size: CGFloat, weight: UIFont.Weight) {
+        let trim = width("\u{B7}", size: size, weight: weight, tabular: false) * 0.183
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(afterCharacter: index)
+            if text.characters[index] == "\u{B7}" {
+                text[index..<next].kern = -trim
+                if index > text.startIndex { let before = text.index(beforeCharacter: index); text[before..<index].kern = -trim }
+            }
+            index = next
+        }
     }
 
     /// The width of `text` drawn with `attributed` in the font `ui` gives.
