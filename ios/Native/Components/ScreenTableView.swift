@@ -44,13 +44,13 @@ struct ScreenTableView: View {
         zh(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel(column.a11y)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, ruleSpace: 0.5)
     }
 
     private func bodyCell(_ cell: TableCell, _ index: Int, rule: Bool) -> some View {
         text(cell, weight: .regular)
             .fixedSize(horizontal: cell.nowrap, vertical: false)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, minContent: minContent(cell))
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, ruleSpace: 0.5, minContent: minContent(cell))
     }
 
     /// A cell's min-content: none for a nowrap cell (its own width), else the widest run of its text and note.

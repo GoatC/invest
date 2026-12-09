@@ -97,9 +97,9 @@ enum MinContent {
 extension View {
     /// A table cell as the page's `th` / `td` draws it (html[data-shell] `.table-wrap > table`): padding 0.45rem 0.35rem, none at the table's
     /// left (first column) and right (last); a 1 pt `--border` below (part of the cell's own height, as `border-bottom` is) unless it is the last row; `end` aligns right. `topExtra` is room a row
-    /// carries above its content (the slice name's key hanging from the baseline).
-    func tableCell(rem: CGFloat, column: Int, of count: Int, end: Bool, rule: Bool, topExtra: CGFloat = 0, minContent: CGFloat? = nil) -> some View {
-        modifier(TableCellStyle(rem: rem, first: column == 0, last: column == count - 1, end: end, rule: rule, topExtra: topExtra))
+    /// carries above its content (the slice name's key hanging from the baseline). `ruleSpace` is the room the rule takes in the row: the page's collapsed border adds 0.61 pt to a `table.compact` row (pitch 36.11 at the default size, 111.28 at AX5, against padding + exact lines), and our lines are rounded to the pixel (+0.13), so a compact table passes 0.5; the slice table's 36.67 is the default 1.
+    func tableCell(rem: CGFloat, column: Int, of count: Int, end: Bool, rule: Bool, ruleSpace: CGFloat = 1, topExtra: CGFloat = 0, minContent: CGFloat? = nil) -> some View {
+        modifier(TableCellStyle(rem: rem, first: column == 0, last: column == count - 1, end: end, rule: rule, ruleSpace: ruleSpace, topExtra: topExtra))
             .layoutValue(key: MinContentKey.self, value: minContent.map { $0 + (column == 0 ? 0 : rem * 0.35) + (column == count - 1 ? 0 : rem * 0.35) })
     }
 }
@@ -110,14 +110,15 @@ private struct TableCellStyle: ViewModifier {
     let last: Bool
     let end: Bool
     let rule: Bool
+    let ruleSpace: CGFloat
     let topExtra: CGFloat
 
     func body(content: Content) -> some View {
         content
-            .padding(.top, rem * 0.45 + topExtra).padding(.bottom, rem * 0.45 + (rule ? 1 : 0))
+            .padding(.top, rem * 0.45 + topExtra).padding(.bottom, rem * 0.45 + (rule ? ruleSpace : 0))
             .padding(.leading, first ? 0 : rem * 0.35).padding(.trailing, last ? 0 : rem * 0.35)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: end ? .topTrailing : .topLeading)
-            .overlay(alignment: .bottom) { if rule { Rectangle().fill(Tokens.border.color).frame(height: 1) } }
+            .overlay(alignment: .bottom) { if rule { Rectangle().fill(Tokens.border.color).frame(height: 1).offset(y: (1 - ruleSpace) / 2) } }
             .lookFrame("cell")
     }
 }
