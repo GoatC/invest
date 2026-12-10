@@ -189,7 +189,14 @@ struct InlineText: View {
 
     var body: some View {
         Text(attributed).lv(size).foregroundStyle(color.color).tint(Tokens.accent.color)
-            .accessibilityLabel(runs.map(\.text).joined())
+            // The text's name is its words without the layout spaces (U+2005); each link is its own element, reached as the page's links are.
+            .accessibilityElement(children: .ignore)
+            .accessibilityChildren {
+                Text(runs.filter { $0.href == nil }.map(\.text).joined().replacingOccurrences(of: "\u{2005}", with: "").trimmingCharacters(in: .whitespaces))
+                ForEach(Array(runs.filter { $0.href != nil }.enumerated()), id: \.offset) { _, run in
+                    Button(run.text) { context.open(run.href ?? "") }.accessibilityAddTraits(.isLink)
+                }
+            }
             .environment(\.openURL, OpenURLAction { url in
                 context.open(url.relativeString)
                 return .handled
