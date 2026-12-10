@@ -4,7 +4,7 @@ import SwiftUI
 /// Short labelled figures (components/facts.tsx; app/globals.css `.facts`, `.fact`, html[data-shell]; dump: `ul.facts > li.fact`).
 ///
 /// | selector | value |
-/// | ul.facts | two columns on a phone, gap 0.5rem; a figure on its own takes the row |
+/// | ul.facts | two columns on a phone, gap 0.5rem; a figure on its own takes the row; a pair whose first fact reaches past the gap stacks (D19) |
 /// | li.fact | gap 0.15rem |
 /// | span.fact-label | 0.82rem, `--muted`; its span.status-icon is inline, 1.1rem wide, centred, 700, ok `--ok-text`, watch `--warn-text`, alert `--danger-text`; the label wraps under the icon, from the fact's left |
 /// | strong.fact-value | 1.06rem, 700, SF Rounded (ui-rounded); breaks only at its own spaces (`4 / 156`), never inside a figure |
@@ -17,24 +17,35 @@ struct FactsView: View {
     @Environment(\.columnWidth) private var column
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: rem * 0.5) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in self.fact(fact, index) }
+        VStack(alignment: .leading, spacing: rem * 0.5) {
+            ForEach(Array(stride(from: 0, to: facts.count, by: 2)), id: \.self) { start in row(Array(facts[start..<min(start + 2, facts.count)])) }
         }
     }
 
-    private var columns: [GridItem] {
-        if facts.count == 1 { return [GridItem(.flexible())] }
-        return [GridItem(.flexible(), spacing: rem * 0.5, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)]
+    private var gap: CGFloat { rem * 0.5 }
+    private var half: CGFloat { (column - gap) / 2 }
+
+    /// Two facts side by side, as the page has them; or, where the first's own blocks reach past the gap into the second's column (the windfall's at AX5: the value
+    /// is wider than the whole card, over the second fact's label), the second goes under the first, each a full row at full size (Hugo's D19).
+    /// The first may run into the gap, as the page's does (the VaR facts at AX5: 109.88 in an 81.75 column and a 26.5 gap); the 0.1 rem is the tolerance for that.
+    @ViewBuilder private func row(_ pair: [Fact]) -> some View {
+        if pair.count == 1 {
+            fact(pair[0], column: column, x: 0)
+        } else if blocks(pair[0]) > half + gap + rem * 0.1 {
+            VStack(alignment: .leading, spacing: rem * 0.5) {
+                fact(pair[0], column: column, x: 0)
+                fact(pair[1], column: column, x: 0)
+            }
+        } else {
+            HStack(alignment: .top, spacing: gap) {
+                fact(pair[0], column: half, x: 0)
+                fact(pair[1], column: half, x: half + gap)
+            }
+        }
     }
 
-    /// The width of one fact's column, which a run is fitted to.
-    private var factColumn: CGFloat { facts.count == 1 ? column : (column - rem * 0.5) / 2 }
-
-    /// A fact's blocks are as wide as the widest of its own unbreakable runs (the label's icon and first character, the value's widest word, the note's), where that is
-    /// wider than the column, as CSS gives it (AX5: the page's label, value and note are all 109.88 wide in an 81.75 column, the value's `156`): they run past the
-    /// column into the gap, inside the card. D12 only keeps text the page lets run past the card inside it, so the width is cut at the card's content edge.
-    private func width(_ fact: Fact, index: Int) -> CGFloat {
-        let x = facts.count == 1 ? 0 : CGFloat(index % 2) * (factColumn + rem * 0.5)
+    /// The widest of a fact's own unbreakable runs: the label's icon and first character, the value's widest word, the note's widest word.
+    private func blocks(_ fact: Fact) -> CGFloat {
         let hasIcon = fact.tone != "none" && !fact.icon.isEmpty
         let first = fact.label.split(separator: " ").first.map { word -> String in
             word.unicodeScalars.first.map { $0.isChinese } == true ? String(word.prefix(1)) : String(word.prefix { !$0.unicodeScalars.contains(where: { $0.isChinese }) })
@@ -42,11 +53,14 @@ struct FactsView: View {
         let label = (hasIcon ? rem * 1.1 : 0) + MinContent.width(first, size: rem * 0.82, weight: .regular)
         let value = MinContent.width(fact.value, size: rem * 1.06, weight: .bold, rounded: true)
         let note = fact.note.map { MinContent.width($0, size: rem * 0.82, weight: .regular) } ?? 0
-        return min(max(factColumn, label, value, note), column - x)
+        return max(label, value, note)
     }
 
-    private func fact(_ fact: Fact, _ index: Int) -> some View {
-        let wide = width(fact, index: index)
+    /// A fact's blocks are as wide as its widest run where that is wider than its column, as CSS gives it (AX5: the page's label, value and note are all 109.88 wide
+    /// in an 81.75 column, the value's `156`): they run past the column into the gap, inside the card. D12 only keeps text the page lets run past the card inside it,
+    /// so the width is cut at the card's content edge.
+    private func fact(_ fact: Fact, column width: CGFloat, x: CGFloat) -> some View {
+        let wide = min(max(width, blocks(fact)), column - x)
         return VStack(alignment: .leading, spacing: rem * 0.15) {
             label(fact)
             run(fact.value, size: rem * 1.06, weight: .bold, rounded: true, color: Tokens.text)
@@ -54,7 +68,7 @@ struct FactsView: View {
         }
         .environment(\.columnWidth, wide)
         .frame(width: wide, alignment: .leading)
-        .frame(width: factColumn, alignment: .leading)
+        .frame(width: width, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(fact.a11y)
     }
