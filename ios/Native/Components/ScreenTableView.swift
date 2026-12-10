@@ -17,6 +17,7 @@ import SwiftUI
 struct ScreenTableView: View {
     let table: ScreenTable
     @Rem private var rem
+    @Environment(\.columnWidth) private var cardWidth
 
     var body: some View {
         let rows = table.rows + table.foot
@@ -62,7 +63,7 @@ struct ScreenTableView: View {
 
     private func card(_ row: LongViewCore.TableRow) -> some View {
         VStack(alignment: .leading, spacing: rem * 0.35) {
-            if let title = row.cells.first { text(title, weight: .semibold).frame(maxWidth: .infinity, alignment: .leading) }
+            if let title = row.cells.first { text(title, weight: .semibold, room: cardWidth).frame(maxWidth: .infinity, alignment: .leading) }
             LazyVGrid(columns: cardColumns, alignment: .leading, spacing: rem * 0.35) {
                 ForEach(Array(row.cells.enumerated()).dropFirst(), id: \.offset) { index, cell in
                     cardCell(cell, column: index < table.columns.count ? table.columns[index] : nil)
@@ -83,7 +84,7 @@ struct ScreenTableView: View {
         if !cell.text.isEmpty || cell.note != nil {
             VStack(alignment: .leading, spacing: 0) {
                 if let column, !column.label.isEmpty { columnName(column.label) }
-                text(cell, weight: .regular)
+                text(cell, weight: .regular, room: (cardWidth - rem) / 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
@@ -101,14 +102,22 @@ struct ScreenTableView: View {
         return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    /// A cell's text, its note after it in `--muted`.
-    private func text(_ cell: TableCell, weight: Font.Weight) -> AnyView {
+    /// A word too wide for `room` breaks at any character, as the row cards' cells do (`overflow-wrap: anywhere`, globals.css:3155); a word that fits stays whole.
+    private func anywhere(_ text: String, size: CGFloat, weight: Font.Weight, room: CGFloat?) -> String {
+        guard let room else { return text }
+        return text.split(separator: " ", omittingEmptySubsequences: false).map { word in
+            LVFont.width(String(word), size: size, weight: weight.uiFontWeight) > room ? word.map(String.init).joined(separator: "\u{200B}") : String(word)
+        }.joined(separator: " ")
+    }
+
+    /// A cell's text, its note after it in `--muted`. `room` is the width a row card gives it (nil in a plain table).
+    private func text(_ cell: TableCell, weight: Font.Weight, room: CGFloat? = nil) -> AnyView {
         // A <th> in a body row (the correlations' row titles) is drawn as a column head: 0.8rem, 600, --muted.
         if cell.header { return AnyView(zh(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
         let figure: Font.Weight = weight == .semibold ? .black : .bold
-        let main: Text = zhText(cell.text, size: rem * 0.88, weight: cell.strong ? figure : weight).fontWeight(cell.strong ? figure : nil)
+        let main: Text = zhText(anywhere(cell.text, size: rem * 0.88, weight: cell.strong ? figure : weight, room: room), size: rem * 0.88, weight: cell.strong ? figure : weight).fontWeight(cell.strong ? figure : nil)
         var line: Text = main
-        if let note = cell.note { line = main + Text(" ") + zhText(note, size: rem * 0.88, weight: weight).foregroundStyle(Tokens.muted.color) }
+        if let note = cell.note { line = main + Text(" ") + zhText(anywhere(note, size: rem * 0.88, weight: weight, room: room), size: rem * 0.88, weight: weight).foregroundStyle(Tokens.muted.color) }
         return AnyView(line.closed.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color).accessibilityLabel([cell.text, cell.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
     }
 }
