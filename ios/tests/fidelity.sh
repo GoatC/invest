@@ -12,7 +12,9 @@
 #   FOLDS='<css selector>' ios/tests/fidelity.sh compare <path> <id>
 #                                               the native screen with every fold open (the look script's `openfolds`: every FoldView, ⓘ folds included; ⓘ buttons are
 #                                               sheets), into out/<id>/native-open/ and diff-open/; appends "## open folds" to report.md, so it runs AFTER the plain
-#                                               compare (that one rewrites report.md and would drop the section). Measure with the
+#                                               compare (that one rewrites report.md and would drop the section). It also shoots the open page at scroll 1500 on both
+#                                               sides (seam-0 the top, seam-1: the histogram, which the bars hide on open screens 1 and 2) into web-open/ and
+#                                               native-open/, and diffs it into diff-open/seam-1 (a line under "## open folds"). Measure with the
 #                                               same FOLDS first. The dashboard's: FOLDS='details.rule-fold, details.risk-details, details.risk-details details'
 #   COMBOS='light:ax5' ios/tests/fidelity.sh measure|compare <path> <id>
 #                                               only those theme:size combinations (default light:large dark:large light:ax5)
@@ -185,6 +187,19 @@ seams() {
   echo "fidelity: $side seams"
 }
 
+# open_seam <web|native>: with the folds open (FOLDS), the page at scroll 1500, where the histogram stands clear of the bars (they hide it on open screens 1 and 2), light, large:
+# seam-0 (the top) and seam-1, beside the open screens.
+open_seam() {
+  local side="$1" arg=web dest="$OUT/$WEB" folds="$WEB_FOLDS"
+  [ "$side" = native ] && { arg="$ID"; dest="$OUT/$NATIVE"; folds="$NATIVE_FOLDS"; }
+  THEME=light
+  xcrun simctl ui "$UDID" appearance light
+  xcrun simctl ui "$UDID" content_size large
+  mkdir -p "$dest"
+  run "$arg" "$OPEN; ${folds}still; scroll 1500; still" "$dest/seam" 2
+  echo "fidelity: $side open seam"
+}
+
 each_combo() { local c; for c in $COMBOS; do "$1" "${c%%:*}" "${c##*:}"; done; }
 measure_one() { shoot web "$1" "$2"; }
 native_one() { shoot native "$1" "$2"; }
@@ -211,7 +226,7 @@ states() {
   done
   echo "fidelity: $j states in $dest"
 }
-measure() { if [ -n "${STATES:-}" ]; then states; else each_combo measure_one; [ -n "${FOLDS:-}" ] || seams web; fi; }
+measure() { if [ -n "${STATES:-}" ]; then states; else each_combo measure_one; if [ -n "${FOLDS:-}" ]; then open_seam web; else seams web; fi; fi; }
 
 # diff_pair <web png> <native png> <out prefix> <name>: one line for report.md (a native screen the page has no pair for is said so).
 diff_pair() {
@@ -242,7 +257,11 @@ compare() {
       diff_pair "$OUT/$WEB/$pair.png" "$png" "$OUT/$DIFF/$pair" "$pair" >>"$report"
     done
   done
-  if [ -n "${FOLDS:-}" ]; then echo "fidelity: appended the open folds to $report"; return; fi
+  if [ -n "${FOLDS:-}" ]; then
+    open_seam native
+    diff_pair "$OUT/$WEB/seam-1.png" "$OUT/$NATIVE/seam-1.png" "$OUT/$DIFF/seam-1" "open seam-1 (scroll 1500: the histogram)" >>"$report"
+    echo "fidelity: appended the open folds to $report"; return
+  fi
   printf '\n## seams (scroll 800: the fold summary, 1450: the donut; light, large)\n' >>"$report"
   mkdir -p "$OUT/diff-seams"
   for n in 1 2; do diff_pair "$OUT/web/seam-$n.png" "$OUT/native/seam-$n.png" "$OUT/diff-seams/seam-$n" "seam-$n" >>"$report"; done
@@ -312,6 +331,8 @@ record() {
     done
     sleep "${REC_AFTER:-2}"
     kill -INT "$rec"; wait "$rec" 2>/dev/null || true
+    # The launch's stamps (the page's `.leaving`, the native intro's origin: Debug, look runs) before the next launch clears the folder.
+    [ -f "$LOOK/stamps.log" ] && cp "$LOOK/stamps.log" "$m/stamps-$side.log"
     swift ios/tests/frames.swift "$m/$side.mp4" "$m/$side-cut" --every "${REC_EVERY:-0.1}"
     for f in "$m/$side-cut"/*.png; do mv "$f" "$m/frames/$side-$(basename "$f")"; done
     rmdir "${m:?}/${side:?}-cut"

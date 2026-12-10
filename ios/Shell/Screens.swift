@@ -120,6 +120,9 @@ final class CoverView: UIView {
 
     func lift() {
         guard !lifted else { return }
+        #if DEBUG
+        LookStamp.note("cover lift")
+        #endif
         show(progress: 1)
         lifted = true
         UIView.animate(withDuration: 0.25, animations: { self.alpha = 0 }, completion: { _ in
