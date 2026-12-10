@@ -29,15 +29,18 @@ struct ComingWeekSection: View {
     }
 
     private func station(_ event: WeekCard.Event, first: Bool, last: Bool) -> some View {
-        // The date and time are one run at the default size; where the column is narrower than it (AX5, D18) the time goes on a line of its own and the date breaks after
+        // The date and time are one plain run (the page's, to its width) where it fits; where the column is narrower than it (AX5, D18) the time goes on a line of its own and the date breaks after
         // the year (`2026-`, `12-10`, `03:00`), each piece whole and scaled down just enough where it still does not fit (D14), never at the default size.
         let space = LVFont.width(" ", size: rem, weight: UIFont.Weight(0.35), tabular: true)
         return FlowLayout(column: rem * 0.26, row: 0, alignment: .firstTextBaseline) {
-            FlowLayout(column: space, row: 0, alignment: .firstTextBaseline) {
-                ForEach(Array(event.when.split(separator: " ", omittingEmptySubsequences: true).enumerated()), id: \.offset) { _, word in
-                    FlowLayout(column: 0, row: 0, alignment: .firstTextBaseline) {
-                        ForEach(Array(Self.afterYear(String(word)).enumerated()), id: \.offset) { _, piece in
-                            FitText(text: piece, size: rem, inset: rem * 2, cssWeight: 0.35)
+            ViewThatFits(in: .horizontal) {
+                zh(event.when).lv(rem, cssWeight: 0.35).fixedSize()
+                FlowLayout(column: space, row: 0, alignment: .firstTextBaseline) {
+                    ForEach(Array(event.when.split(separator: " ", omittingEmptySubsequences: true).enumerated()), id: \.offset) { _, word in
+                        FlowLayout(column: 0, row: 0, alignment: .firstTextBaseline) {
+                            ForEach(Array(Self.afterYear(String(word)).enumerated()), id: \.offset) { _, piece in
+                                FitText(text: piece, size: rem, inset: rem * 2, cssWeight: 0.35)
+                            }
                         }
                     }
                 }
