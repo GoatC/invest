@@ -29,13 +29,17 @@ struct ComingWeekSection: View {
     }
 
     private func station(_ event: WeekCard.Event, first: Bool, last: Bool) -> some View {
-        // The date and time are one run at the default size; where the column is narrower than it (AX5, D18) they go on two lines, breaking only at the space between
-        // them, each run whole and scaled down just enough where it still does not fit (D14), never at the default size.
+        // The date and time are one run at the default size; where the column is narrower than it (AX5, D18) the time goes on a line of its own and the date breaks after
+        // the year (`2026-`, `12-10`, `03:00`), each piece whole and scaled down just enough where it still does not fit (D14), never at the default size.
         let space = LVFont.width(" ", size: rem, weight: UIFont.Weight(0.35), tabular: true)
         return FlowLayout(column: rem * 0.26, row: 0, alignment: .firstTextBaseline) {
             FlowLayout(column: space, row: 0, alignment: .firstTextBaseline) {
                 ForEach(Array(event.when.split(separator: " ", omittingEmptySubsequences: true).enumerated()), id: \.offset) { _, word in
-                    FitText(text: String(word), size: rem, inset: rem * 2, cssWeight: 0.35)
+                    FlowLayout(column: 0, row: 0, alignment: .firstTextBaseline) {
+                        ForEach(Array(Self.afterYear(String(word)).enumerated()), id: \.offset) { _, piece in
+                            FitText(text: piece, size: rem, inset: rem * 2, cssWeight: 0.35)
+                        }
+                    }
                 }
             }
             zh(event.text).lv(rem)
@@ -46,6 +50,13 @@ struct ComingWeekSection: View {
             .background { Stop(first: first, last: last) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(event.a11y)
+    }
+
+    /// A date `2026-12-10` as `2026-` and `12-10`; any other word whole.
+    private static func afterYear(_ word: String) -> [String] {
+        guard word.count == 10, let dash = word.firstIndex(of: "-"), word.distance(from: word.startIndex, to: dash) == 4 else { return [word] }
+        let cut = word.index(after: dash)
+        return [String(word[..<cut]), String(word[cut...])]
     }
 
     private func deduction(_ dca: WeekCard.Dca) -> some View {
