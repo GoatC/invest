@@ -9,7 +9,7 @@ import SwiftUI
 /// | .rule-fold > summary (`chevron`) | padding 0 0.25rem (html[data-shell]), at least 44 pt tall |
 /// | open: summary to content (`openGap`) | 0.75rem under `details.risk-details[open] > summary` and `.rule-fold[open] > .alert-group`; none in a nested fold |
 /// | summary text | starts one em after the marker's left on its first line; lines 2 and after start at the summary's left, under the marker (`list-style-position: inside`: verdict-2 item 6) |
-/// | summary marker (the page's disclosure triangle) | a right-pointing triangle with rounded corners, 10.67 pt square at 17 pt text (0.627 of the summary's font size) at 1.67 pt (0.098 em) from the summary's left, vertically centred on the first line, in the summary's colour (`markerColor`: `--accent`, `--muted` for `details.info`); the text starts one em after the summary's left; open it points down; no transition |
+/// | summary marker (the page's disclosure triangle) | a right-pointing triangle with rounded corners, 10.67 pt square at 17 pt text (0.627 of the summary's font size) at 1.67 pt (0.098 em) from the summary's left, vertically centred on the first line, in the summary's colour (`markerColor`: `--accent`, `--muted` for `details.info`); the text starts the marker's advance after the summary's left (▶ or ▼ and a space in the summary's font: 17.42 closed and 16.83 open at 17 pt, 600); open it points down; no transition |
 /// | .rule-fold > summary::after (`chevron`) | 0.5rem square, 2 pt right and bottom `--muted` edges, at the right; 45 degrees closed, -135 open; turns with Motion.ruleFoldSummaryAfterTransform |
 /// Measured on the page's scroll-800 shot (task-12 verdict item 11): the triangle is 10.67 x 10.67 pt at x 35.67 against a summary at x 34, its centre on the first line also at AX5.
 struct FoldView<Label: View, Content: View>: View {
@@ -65,7 +65,11 @@ struct FoldView<Label: View, Content: View>: View {
     /// summary's own left. The first line is indented by one em; the marker is drawn over that indent.
     private func inline(_ summary: FoldSummaryText) -> some View {
         let size = rem * summary.em
-        return (Text("\u{2003}") + summary.text(size)).lv(size, weight: summary.weight)
+        // The indent is the marker's own advance: WebKit draws `disclosure-closed` as ▶ (U+25B6) and `disclosure-open` as ▼ (U+25BC), each followed by a space, in the
+        // summary's font and weight. Measured in the simulator against the page's dump, that is 17.44 / 16.84 at 17 pt (page 17.42 closed, 16.83 open) at 600, 16.97 at 400
+        // (16.95), 14.79 at 14.45 (14.78) and 44.52 at 45.05 (44.52). An em space (exactly 1 em) at that size is the indent.
+        let slot = LVFont.width((isOpen ? "\u{25BC}" : "\u{25B6}") + " ", size: size, weight: summary.weight.uiFontWeight, tabular: false)
+        return (Text("\u{2003}").font(.system(size: slot)) + summary.text(size)).lv(size, weight: summary.weight)
             .overlay(alignment: .topLeading) { marker }
     }
 
