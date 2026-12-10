@@ -107,7 +107,7 @@ extension FoldView where Label == EmptyView {
     /// The fold the model gives: its summary in the page's link colour, its content drawn by `content`.
     init<T>(fold: Fold<T>, weight: Font.Weight = .regular, openGap: Double = 0, @ViewBuilder content: (T) -> Content) {
         let text = fold.summary
-        self.init(openGap: openGap, a11y: fold.a11y, summary: FoldSummaryText(weight: weight) { zhText(text, size: $0, weight: weight).foregroundStyle(Tokens.accent.color) }, content: { content(fold.content) })
+        self.init(openGap: openGap, a11y: fold.a11y, summary: FoldSummaryText(weight: weight) { zhText(text, size: $0, weight: weight).foregroundStyle(Tokens.accent.color).closed }, content: { content(fold.content) })
     }
 }
 

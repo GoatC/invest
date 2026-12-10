@@ -63,7 +63,7 @@ struct FactsView: View {
     private func label(_ fact: Fact) -> some View {
         let hasIcon = fact.tone != "none" && !fact.icon.isEmpty
         let indent: Text = hasIcon ? Text("\u{2003}").font(.system(size: rem * 1.1)) : Text("")
-        return (indent + zhText(Self.whole(fact.label), size: rem * 0.82)).lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
+        return (indent + zhText(Self.whole(fact.label), size: rem * 0.82)).closed.lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
             .overlay(alignment: .topLeading) {
                 if hasIcon { zh(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1) }
             }

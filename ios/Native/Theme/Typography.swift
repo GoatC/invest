@@ -62,9 +62,6 @@ enum LVFont {
             index = next
         }
         if size >= 20 { trimMiddleDots(&all, size: size, weight: weight, share: 0) } else if trimDot { trimMiddleDots(&all, size: size, weight: weight, share: 0.183) }
-        // WebKit fills a line as far as it goes; SwiftUI's Text moves a word down to avoid a last line of one word (`…覆|蓋 88%` for the page's `…覆蓋|88%`).
-        // A zero-width break after the text gives it a last "word" of its own, and the fill is the page's (measured: no width, no height).
-        all.append(AttributedString("\u{200B}"))
         return all
     }
 
@@ -87,6 +84,11 @@ enum LVFont {
             index = next
         }
     }
+
+    /// WebKit fills a line as far as it goes; SwiftUI's Text moves a word down to avoid a last line of one word (`…覆|蓋 88%` for the page's `…覆蓋|88%`). A zero-width
+    /// break after a whole text gives it a last "word" of its own, and the fill is the page's (measured: no width, no height). Only at the end of the whole text
+    /// a Text draws: where pieces are concatenated, `Text.closed` goes on the result, so the seams are the page's.
+    static func closed(_ text: AttributedString) -> AttributedString { text + AttributedString("\u{200B}") }
 
     /// The width of `text` drawn with `attributed` in the font `ui` gives.
     static func width(_ text: String, size: CGFloat, weight: UIFont.Weight, rounded: Bool = false, tabular: Bool = true) -> CGFloat {
@@ -116,7 +118,7 @@ struct ZhLabel: View {
     var trimDot = false
 
     // The name VoiceOver reads is the plain text: the break characters are not in it.
-    var body: some View { Text(size > 0 ? LVFont.attributed(text, size: size, weight: weight, trimDot: trimDot) : AttributedString(text.hanWrapped)).accessibilityLabel(text) }
+    var body: some View { Text(LVFont.closed(size > 0 ? LVFont.attributed(text, size: size, weight: weight, trimDot: trimDot) : AttributedString(text.hanWrapped))).accessibilityLabel(text) }
 
     /// Draws a middle dot with the width WebKit gives it (the poster's capsule).
     func trimmingDot() -> ZhLabel { var copy = self; copy.trimDot = true; return copy }
@@ -226,3 +228,8 @@ extension String {
 func zh(_ text: String) -> ZhLabel { ZhLabel(text: text) }
 /// A Text of a model string at the size and weight it will be drawn in (concatenated with others, or styled by a container).
 func zhText(_ text: String, size: CGFloat, weight: Font.Weight = .regular) -> Text { Text(LVFont.attributed(text, size: size, weight: weight.uiFontWeight)) }
+
+extension Text {
+    /// A concatenated text's whole, with the break at its end (`LVFont.closed`).
+    var closed: Text { self + Text("\u{200B}") }
+}

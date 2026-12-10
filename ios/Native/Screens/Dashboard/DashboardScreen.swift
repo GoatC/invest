@@ -211,7 +211,7 @@ struct InlineText: View {
             if run.kern != 0 { part.kern = (part.kern ?? 0) + run.kern }
             all.append(part)
         }
-        return all
+        return LVFont.closed(all)
     }
 }
 

@@ -109,7 +109,7 @@ struct ScreenTableView: View {
         let main: Text = zhText(cell.text, size: rem * 0.88, weight: cell.strong ? figure : weight).fontWeight(cell.strong ? figure : nil)
         var line: Text = main
         if let note = cell.note { line = main + Text(" ") + zhText(note, size: rem * 0.88, weight: weight).foregroundStyle(Tokens.muted.color) }
-        return AnyView(line.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color))
+        return AnyView(line.closed.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color).accessibilityLabel([cell.text, cell.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
     }
 }
 

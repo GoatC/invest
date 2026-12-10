@@ -140,8 +140,8 @@ private struct RiskDetailsView: View {
         let title = details.summary, beyond = details.beyond
         return FoldSummaryText(weight: .semibold) { size in
             let accent: Text = zhText(title, size: size, weight: .semibold).foregroundStyle(Tokens.accent.color)
-            guard let beyond else { return accent }
-            return accent + zhText(beyond, size: size, weight: .semibold).foregroundStyle(Tokens.muted.color)
+            guard let beyond else { return accent.closed }
+            return (accent + zhText(beyond, size: size, weight: .semibold).foregroundStyle(Tokens.muted.color)).closed
         }
     }
 
@@ -185,7 +185,7 @@ private struct InfoFold<Content: View>: View {
     @Rem private var rem
 
     var body: some View {
-        FoldView(openGap: 0.5, markerColor: Tokens.muted, markerEm: 0.85, a11y: a11y, summary: FoldSummaryText(em: 0.85) { zhText(summary, size: $0).foregroundStyle(Tokens.muted.color) }, content: { content })
+        FoldView(openGap: 0.5, markerColor: Tokens.muted, markerEm: 0.85, a11y: a11y, summary: FoldSummaryText(em: 0.85) { zhText(summary, size: $0).foregroundStyle(Tokens.muted.color).closed }, content: { content })
     }
 }
 
@@ -237,7 +237,7 @@ private struct MethodPart: View {
     var body: some View {
         RiskPart {
             VStack(alignment: .leading, spacing: 0) {
-                FoldView(openGap: 0.3, a11y: method.a11y, summary: FoldSummaryText { zhText(method.summary, size: $0).foregroundStyle(Tokens.accent.color) }, content: { BulletList(items: method.notes, size: rem) })
+                FoldView(openGap: 0.3, a11y: method.a11y, summary: FoldSummaryText { zhText(method.summary, size: $0).foregroundStyle(Tokens.accent.color).closed }, content: { BulletList(items: method.notes, size: rem) })
                 Button { context.open(method.link.href) } label: {
                     zh(method.link.label).lv(rem * 0.88).underline().foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
                 }
