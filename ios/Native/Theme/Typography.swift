@@ -32,10 +32,10 @@ enum LVFont {
         return UIFont(descriptor: descriptor, size: size)
     }
 
-    /// What one Chinese character is wider in the Text cut than in the cut the system font gives at `size` (0 below 20 pt, where it is the Text cut).
+    /// What one Chinese character is wider in the Text cut than in the cut the system font gives at `size` (0 below `displayCut`, where it is the Text cut).
     /// Any kern, however small, also stops the system from compressing full-width punctuation (`）。` is two full advances on the page).
     static func cjkKern(size: CGFloat, weight: UIFont.Weight) -> CGFloat {
-        guard size >= 20 else { return plainKern }
+        guard size >= displayCut else { return plainKern }
         let key = "\(size)/\(weight.rawValue)"
         if let known = kerns[key] { return known }
         func advance(_ pt: CGFloat) -> CGFloat { ("風" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: pt, weight: weight)]).width }
@@ -61,19 +61,18 @@ enum LVFont {
             if all.characters[index] == InfoGlyph.character { all[index..<next].font = InfoGlyph.font(size: size) }
             index = next
         }
-        if size >= 20 { trimMiddleDots(&all, size: size, weight: weight, share: 0) } else if trimDot { trimMiddleDots(&all, size: size, weight: weight, share: 0.183) }
+        // The page's middle dot (measured, advance in em): from `displayCut` the semibold's is 0.2 (details summary at AX5 and the capsule, 53 and 50 pt) and the regular's
+        // 0.404 (the poster's date line, 45 pt); below it, only the capsule's (opt-in) is narrower, by 18.3 % of the fallback's on each side.
+        if size >= displayCut { trimMiddleDots(&all, size: size, weight: weight, advance: (weight.rawValue >= UIFont.Weight.medium.rawValue ? 0.2 : 0.404) * size) }
+        else if trimDot { trimMiddleDots(&all, size: size, weight: weight, advance: width("\u{B7}", size: size, weight: weight, tabular: false) * (1 - 2 * 0.183)) }
         return all
     }
 
-    /// The middle dot (U+00B7) is not in the system font, so it is drawn by the CJK fallback, whose advance is 0.48 em; WebKit draws it with a little less on each
-    /// side (measured on the poster's capsule: each gap 1.6-1.9 pt narrower at 16.15 pt). The space before it and the dot itself give the width back.
-    /// Only where asked (`ZhLabel.trimmingDot`: the poster's capsule): the date line `· 週三` and the risk summary's `· 156 週中` matched untrimmed (the trim put the summary 3.3 pt short).
-    /// shortcut: the 0.183 share is measured on the capsule (semibold, 16.15 pt, the dot between a figure and Chinese); upgrade if another run with a middle dot is found to differ.
-    private static func trimMiddleDots(_ text: inout AttributedString, size: CGFloat, weight: UIFont.Weight, share: CGFloat) {
-        // From 20 pt the page's dot is the narrow one (0.2 em: at 53 pt 10.5 pt against the fallback's 25.0, measured on the details summary at AX5), as the system's
-        // Chinese is the Display cut there; below it, only where asked (the capsule), a share of the fallback's advance.
-        let advance = width("\u{B7}", size: size, weight: weight, tabular: false)
-        let trim = share > 0 ? advance * share : max(0, advance - 0.2 * size) / 2
+    /// The middle dot (U+00B7) is not in the system font, so it is drawn by the CJK fallback, whose advance is 0.47 em; the page draws it narrower. The dot and the space
+    /// before it give back what the fallback's advance is wider than `advance` (the page's, per the cases in `attributed`), half on each side.
+    /// shortcut: the page's advances are measured at the sizes above (16, 45, 50, 53 pt); upgrade if another run with a middle dot is found to differ.
+    private static func trimMiddleDots(_ text: inout AttributedString, size: CGFloat, weight: UIFont.Weight, advance: CGFloat) {
+        let trim = max(0, width("\u{B7}", size: size, weight: weight, tabular: false) - advance) / 2
         var index = text.startIndex
         while index < text.endIndex {
             let next = text.index(afterCharacter: index)
@@ -103,6 +102,9 @@ enum LVFont {
         }
         return ns.size().width
     }
+
+    /// From this size the system font draws Chinese in PingFang's Display cut; below it the Text cut.
+    static let displayCut: CGFloat = 20
 
     /// Below this size the system font's Chinese is the Text cut.
     private static let textCap: CGFloat = 19.99
