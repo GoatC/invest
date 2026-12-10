@@ -102,11 +102,11 @@ struct ScreenTableView: View {
         return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    /// A word too wide for `room` breaks at any character, as the row cards' cells do (`overflow-wrap: anywhere`, globals.css:3155); a word that fits stays whole.
+    /// A word too wide for `room` breaks at any character, as the row cards' cells do (`overflow-wrap: anywhere`, globals.css:3155); a word that fits stays whole (1 pt of tolerance: WebKit's width and ours differ by a fraction, and `ANT,` at 68.5 is the page's whole line).
     private func anywhere(_ text: String, size: CGFloat, weight: Font.Weight, room: CGFloat?) -> String {
         guard let room else { return text }
         return text.split(separator: " ", omittingEmptySubsequences: false).map { word in
-            LVFont.width(String(word), size: size, weight: weight.uiFontWeight) > room ? word.map(String.init).joined(separator: "\u{200B}") : String(word)
+            LVFont.width(String(word), size: size, weight: weight.uiFontWeight) > room + 1 ? word.map(String.init).joined(separator: "\u{200B}") : String(word)
         }.joined(separator: " ")
     }
 
