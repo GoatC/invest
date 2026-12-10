@@ -161,7 +161,8 @@ struct HistogramView: View {
         var end = -CGFloat.infinity
         for tick in histogram.xTicks.sorted(by: { $0.value < $1.value }) {
             let width = LVFont.width(tick.text, size: size, weight: .regular)
-            if x(tick.value, plot) - width / 2 > end { kept.append((tick, width)); end = x(tick.value, plot) + width / 2 }
+            // ECharts' hideOverlap keeps a label only where its box clears the last kept one by its margin: at AX5 the page's dump keeps `−6%` and drops `−3%` (5.4 pt clear), keeps `3%` (12.2 clear).
+            if x(tick.value, plot) - width / 2 > end + Self.labelMargin { kept.append((tick, width)); end = x(tick.value, plot) + width / 2 }
         }
         return ZStack(alignment: .topLeading) {
             ForEach(Array(histogram.yTicks.enumerated()), id: \.offset) { _, tick in
@@ -170,10 +171,28 @@ struct HistogramView: View {
             ForEach(Array(kept.enumerated()), id: \.offset) { _, item in
                 axisText(item.tick.text).position(x: x(item.tick.value, plot), y: Plot.top + plot.plotHeight + 7.3 + size * 1.2 / 2)
             }
-            zh(histogram.cutoffLabel).lv(Tokens.chartCutoffLabelPt, lineHeight: 14.69 / Tokens.chartCutoffLabelPt).foregroundStyle(Tokens.text.color).fixedSize()
+            Text(cutoffLabelText).lv(Tokens.chartCutoffLabelPt, lineHeight: 14.69 / Tokens.chartCutoffLabelPt).foregroundStyle(Tokens.text.color).fixedSize()
                 .position(x: x(-histogram.cutoff, plot) + 0.463 * pitch, y: 9.86 + 14.69 / 2)
         }
         .allowsHitTesting(false)
+    }
+
+    /// ECharts' `axisLabel.margin` default: the least clear space between two figures it keeps.
+    private static let labelMargin: CGFloat = 8
+
+    /// The cutoff label as the page draws it: 12 pt regular, no added tracking. The page's text box for `風險值 −3.5%` is 72.56 wide (dump, both sizes) where UIKit sets
+    /// the same string at 75.5 (3.9% more); the difference is spread over the characters so the ink fits the designed box.
+    /// shortcut: the 0.961 is this one string's ratio (page box over UIKit width); the cause (the page's font metrics for this run) was not found; upgrade by measuring another label text.
+    private var cutoffLabelText: AttributedString {
+        let size = Tokens.chartCutoffLabelPt
+        var text = LVFont.attributed(histogram.cutoffLabel, size: size, weight: .regular)
+        let natural = LVFont.width(histogram.cutoffLabel, size: size, weight: .regular)
+        let kern = natural * (0.961 - 1) / CGFloat(max(1, histogram.cutoffLabel.count))
+        for index in text.characters.indices {
+            let next = text.index(afterCharacter: index)
+            text[index..<next].kern = (text[index..<next].kern ?? 0) + kern
+        }
+        return text
     }
 
     private func axisText(_ text: String) -> some View {
