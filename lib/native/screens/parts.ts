@@ -81,7 +81,8 @@ export function alertTile(item: AlertItem): AlertTileModel {
     icon: ALERT_ICON[item.tone],
     code: item.code ?? null,
     title: zh(item.title),
-    a11y: bi(item.title, true),
+    // The page's link name is the whole tile's text (its code, title, figure and chips), as VoiceOver reads it.
+    a11y: [item.code, bi(item.title, true), item.value, ...(item.chips ?? []).map((chip) => `${zh(chip.label)} ${chip.value}`)].filter(Boolean).join(' '),
     value: item.value ?? null,
     gauge: item.gauge ?? null,
     chips: (item.chips ?? []).map((chip) => ({ label: zh(chip.label), a11y: chip.label.en, value: chip.value })),

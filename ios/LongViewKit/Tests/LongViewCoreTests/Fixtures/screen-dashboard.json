@@ -95,7 +95,7 @@
             "icon": "✕",
             "code": null,
             "title": "NVDA · 個股上限",
-            "a11y": "NVDA · single-stock cap NVDA · 個股上限",
+            "a11y": "NVDA · single-stock cap NVDA · 個股上限 20.0% 上限 5% 賣出 ≈NT$150,000",
             "value": "20.0%",
             "gauge": {
               "value": 0.2,
@@ -125,7 +125,7 @@
             "icon": "✓",
             "code": null,
             "title": "衛星部位上限",
-            "a11y": "Satellite cap 衛星部位上限",
+            "a11y": "Satellite cap 衛星部位上限 20.0% 觸發 25%",
             "value": "20.0%",
             "gauge": {
               "value": 0.2,
@@ -151,7 +151,7 @@
             "icon": "✕",
             "code": null,
             "title": "戰略現金偏離",
-            "a11y": "Strategic cash drift 戰略現金偏離",
+            "a11y": "Strategic cash drift 戰略現金偏離 −3.1 pp 再平衡門檻 2.0 pp",
             "value": "−3.1 pp",
             "gauge": {
               "value": 0.031,

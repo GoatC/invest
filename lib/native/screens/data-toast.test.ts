@@ -19,6 +19,7 @@ describe('the data toast tile', () => {
     assert.equal(tile.value, '…');
     assert.deepEqual(tile.chips, [{ label: '尚未執行', a11y: 'Not run yet', value: '＊＝交易價格' }]);
     assert.equal(tile.link?.href, '/data');
+    assert.equal(tile.a11y, 'Nightly prices 每夜價格 … 尚未執行 ＊＝交易價格');
   });
 
   it('says watch with the misses and the threshold when the job missed its nights', () => {
