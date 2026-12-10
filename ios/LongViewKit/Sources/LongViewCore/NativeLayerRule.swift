@@ -30,14 +30,15 @@ public enum NativeLayerRule {
         return opened != false ? now : nil
     }
 
-    /// The cold launch's intro starts once the native screen is up and the page's moment is known, from the page's own `.leaving` (`leavingAt`), so the native value
-    /// is where the page's is. Before that the screen is under the cover and the value waits at its first frame. If the cover has lifted and the page never told
-    /// `.leaving` (it opened with the splash already gone, or the message was missed), the moment is the lift less the page's own leaving-to-opened time (`Timing.leave`, from `LEAVE_MS`), so the
-    /// value is never hidden after the lift. Once started, a late message changes nothing.
-    public static func coldIntroOrigin(screenUp: Bool, started: Bool, leavingAt: Double?, coverGone: Bool, now: Date) -> Date? {
+    /// The cold launch's intro follows the page's own clock (Hugo's D17): once the native screen is up, from the page's `.leaving` when the bridge has told it
+    /// (`leavingAt`); else, when the page has opened but `leavingAt` has not reached the shell, from the moment the shell first heard `opened` less the page's
+    /// leaving-to-opened time (`Timing.leave`, from `LEAVE_MS`: the page sets `data-opened` that long after `.leaving`), so the value is rising under the cover as
+    /// the page's is; else nothing, the value waits at its first frame as the page's does (its animations stay paused until its `.leaving`), whether or not the
+    /// cover has lifted. Once started, a late message changes nothing.
+    public static func coldIntroOrigin(screenUp: Bool, started: Bool, leavingAt: Double?, openedHeardAt: Date?) -> Date? {
         guard screenUp, !started else { return nil }
         if let leavingAt { return Date(timeIntervalSince1970: leavingAt / 1000) }
-        return coverGone ? now.addingTimeInterval(-Timing.leave) : nil
+        return openedHeardAt?.addingTimeInterval(-Timing.leave)
     }
 
     /// An intro while the app is open: a new data date while the screen shows (the page marks the poster `data-intro` again, `play` regains `intro`) starts its

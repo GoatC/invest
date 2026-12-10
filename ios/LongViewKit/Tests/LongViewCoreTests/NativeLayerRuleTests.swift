@@ -72,20 +72,23 @@ final class NativeLayerRuleTests: XCTestCase {
         XCTAssertEqual(NativeLayerRule.afterFailedRefetch(model: .ready(at: at), pageAt: at, signedOut: false), .ready(at: at))
     }
 
-    func testTheColdLaunchIntroRunsFromThePagesLeavingNeverFromTheRaiseOrTheLift() {
+    func testTheColdLaunchIntroFollowsThePagesOwnClock() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let leaving = Date(timeIntervalSince1970: 1_799_999_999.85)
-        // `leavingAt` known before the raise: the screen going up starts it at that moment.
-        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: 1_799_999_999_850, coverGone: false, now: now), leaving)
-        // Known after the raise but before the lift: not before it is known (the value waits under the cover), then that moment, not now.
-        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: nil, coverGone: false, now: now))
-        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: 1_799_999_999_850, coverGone: false, now: now), leaving)
-        // Not known at the lift: the lift less the page's leaving-to-opened time (Timing.leave), so the value is never hidden after it.
-        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: nil, coverGone: true, now: now), now.addingTimeInterval(-Timing.leave))
+        let heard = Date(timeIntervalSince1970: 1_799_999_999.0)
+        // `leavingAt` known: that moment, whether or not `opened` was heard.
+        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: 1_799_999_999_850, openedHeardAt: nil), leaving)
+        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: 1_799_999_999_850, openedHeardAt: heard), leaving)
+        // `opened` heard without a `leavingAt`: that moment less the page's leaving-to-opened time.
+        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: nil, openedHeardAt: heard), heard.addingTimeInterval(-Timing.leave))
+        // The cover lifted at the failsafe, the page not opened, no `leavingAt`: no origin (the value waits, as the page's does).
+        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: nil, openedHeardAt: nil))
+        // Then `leavingAt` arrives: that is the origin.
+        XCTAssertEqual(NativeLayerRule.coldIntroOrigin(screenUp: true, started: false, leavingAt: 1_799_999_999_850, openedHeardAt: nil), leaving)
         // The screen not up yet: nothing, however the page stands.
-        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: false, started: false, leavingAt: 1_799_999_999_850, coverGone: true, now: now))
-        // A late `leavingAt` (or the lift) after the start moves nothing.
-        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: true, started: true, leavingAt: 1_799_999_990_000, coverGone: true, now: now))
+        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: false, started: false, leavingAt: 1_799_999_999_850, openedHeardAt: heard))
+        // Once started, a later message (a `leavingAt`, an `opened`) moves nothing.
+        XCTAssertNil(NativeLayerRule.coldIntroOrigin(screenUp: true, started: true, leavingAt: 1_799_999_990_000, openedHeardAt: now))
     }
 
     func testAnInAppIntroNeedsANewDataDateWhileTheScreenShows() {

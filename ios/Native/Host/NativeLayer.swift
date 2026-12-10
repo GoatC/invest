@@ -30,6 +30,8 @@ final class NativeLayer {
     private var targeted: (host: TabHost, scroll: UIScrollView)?
     /// The opening cover is gone: a model arriving now is a late one.
     private var released = false
+    /// When the shell first heard the page say `opened` (or not say, which counts as opened).
+    private var openedHeardAt: Date?
     /// The path whose late model found the page moving: it stays web until the path changes.
     private var declined: String?
     private var lastPath: String?
@@ -67,10 +69,10 @@ final class NativeLayer {
         }
     }
 
-    /// The cold launch's intro starts once the native screen is up and the page's `.leaving` is known (or the cover has gone: `NativeLayerRule.coldIntroOrigin`),
-    /// from that moment, so the native value is where the page's is; a message after the start (`play`, a `leavingAt` seconds late) neither delays nor restarts it.
+    /// The cold launch's intro follows the page's own clock (`NativeLayerRule.coldIntroOrigin`, Hugo's D17): from its `.leaving`, or from the moment `opened` was heard
+    /// less `Timing.leave`; never from the cover. A message after the start (`play`, a `leavingAt` seconds late) neither delays nor restarts it.
     private func allowIntro() {
-        guard let origin = NativeLayerRule.coldIntroOrigin(screenUp: raised != nil, started: context.introAllowed, leavingAt: state?.leavingAt, coverGone: released, now: Date()) else { return }
+        guard let origin = NativeLayerRule.coldIntroOrigin(screenUp: raised != nil, started: context.introAllowed, leavingAt: state?.leavingAt, openedHeardAt: openedHeardAt) else { return }
         context.introOrigin = origin
         context.introAllowed = true
         #if DEBUG
@@ -87,6 +89,7 @@ final class NativeLayer {
         // An intro that starts while the app is open (a new data date) starts now, not at the launch's `.leaving`.
         let dateChanged = lastAt != nil && state.at != lastAt
         lastAt = state.at
+        if openedHeardAt == nil, state.opened != false { openedHeardAt = Date() }
         if let origin = NativeLayerRule.inAppIntroOrigin(allowed: context.introAllowed, wasPlaying: context.play.contains("intro"), nowPlaying: state.play.contains("intro"), dateChanged: dateChanged, now: Date()) { context.introOrigin = origin }
         if context.play != state.play { context.play = state.play }
         if context.toast != state.toast { context.toast = state.toast }
@@ -122,7 +125,6 @@ final class NativeLayer {
     /// The opening cover has gone.
     func coverGone() {
         released = true
-        allowIntro()
     }
 
     /// A chart the page handed over (nil: it took it back).
