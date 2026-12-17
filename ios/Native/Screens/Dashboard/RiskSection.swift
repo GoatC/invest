@@ -253,8 +253,16 @@ private struct MethodPart: View {
 private struct SayText: View {
     let say: Say
     @Rem private var rem
+    @Environment(\.columnWidth) private var column
 
+    /// `details.info > .info-body` is a grid, and a grid item is never narrower than its min-content: the widest run no line may be split inside (`（2.6%）`, kinsoku held: 201.05 pt
+    /// at AX5 in a 190.3 column). The page breaks the text at that width and lets the lines run past the column, inside the card (D12); here the lines are broken at it too.
     var body: some View {
-        zh(say.text).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(say.a11y)
+        let width = max(column, MinContent.kinsokuWidth(say.text, size: rem * 0.9, weight: .regular))
+        zh(say.text).lv(rem * 0.9).foregroundStyle(Tokens.muted.color)
+            .frame(width: width.isFinite ? width : nil, alignment: .leading)
+            .frame(width: column.isFinite ? column : nil, alignment: .leading) // the column's own width: what runs past it does not widen the card
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(say.a11y)
     }
 }
