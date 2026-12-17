@@ -391,7 +391,8 @@ function riskDetails(report: RiskReport | undefined, line: readonly VarPoint[]):
   const ticks = figures ? histogramTicks(figures.bins) : null;
   return {
     summary: zh(DETAILS_SUMMARY),
-    a11y: bi(DETAILS_SUMMARY),
+    // The page's summary name: the title's, then the join and the share beyond it (components/risk-details.tsx).
+    a11y: bi(DETAILS_SUMMARY) + (beyond ? DETAILS_JOIN + bi(beyond) : ''),
     beyond: beyond && DETAILS_JOIN + zh(beyond),
     distribution:
       ready && figures && ticks
@@ -493,7 +494,8 @@ function risk(view: DashboardView): Section<RiskCard> {
             value,
             share: zh(share),
             note: zh(horizon.note),
-            a11y: `${bi(horizon.label, true)} ${value} ${bi(share)} ${bi(horizon.note)}`,
+            // The figure's name: label, figure and share; the note under it is read as its own sentence.
+            a11y: `${bi(horizon.label, true)} ${value} ${bi(share)}`,
             chart: summary ? { chart: 'var', a11y: bi(summary) } : null,
             caption: summary && first ? zh(sparklineCaption(first, index === 0)) : zh(SPARKLINE_FILLS),
           };

@@ -117,6 +117,8 @@ describe('the dashboard screen model (R3)', () => {
     assert.equal(risk.horizons[0]?.caption, '近 4 週每日（2026-11-26 起）');
     assert.equal(risk.horizons[1]?.caption, '近 52 週（2026-11-26 起）');
     assert.match(risk.horizons[0]?.a11y ?? '', /^95% 1-week VaR 95% 一週風險值 NT\$38,000/);
+    // The note is the sentence under the figure, an element of its own: the figure group's name does not read it a second time.
+    assert.equal(risk.horizons[0]?.a11y.includes(risk.horizons[0]?.note ?? ''), false);
     assert.ok(/^\d+ \/ 52$/.test(risk.details.distribution?.facts[0]?.value ?? ''));
     assert.equal(risk.details?.summary, '分布圖與組成');
   });
@@ -124,6 +126,8 @@ describe('the dashboard screen model (R3)', () => {
   it('carries the whole details fold: the histogram as data, every nested fold and the method', () => {
     const details = shown(body.risk).details;
     assert.equal(details.beyond, ' · 52 週中 2 週超過風險值');
+    // The page's summary name: both names, then the share beyond after its join (components/risk-details.tsx).
+    assert.equal(details.a11y, 'Distribution and make-up 分布圖與組成 · 52 週中 2 週超過風險值');
     const histogram = details.distribution?.histogram;
     assert.ok(histogram);
     assert.equal(histogram.cutoffLabel, '風險值 −3.8%');

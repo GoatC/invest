@@ -998,13 +998,15 @@ extension ShellViewController {
         try? "refused: \(step)\n".write(to: folder.appendingPathComponent("refused"), atomically: true, encoding: .utf8)
     }
 
-    /// The accessibility elements under `root` in order.
+    /// The accessibility elements under `root` in order, a named group before its elements.
     static func axRows(_ root: UIView?) -> [(object: NSObject, depth: Int)] {
         var rows: [(NSObject, Int)] = []
         func walk(_ object: NSObject, _ depth: Int) {
             if object.isAccessibilityElement { rows.append((object, depth)); return }
             let count = object.accessibilityElementCount()
             if count != NSNotFound, count > 0 {
+                // A named group (the page's `role=group` with an aria-label: `Horizon 期間`) is read before what is in it, so it is a row too.
+                if let label = object.accessibilityLabel, !label.isEmpty { rows.append((object, depth)) }
                 for i in 0..<count { if let child = object.accessibilityElement(at: i) as? NSObject { walk(child, depth + 1) } }
             } else if let view = object as? UIView {
                 for child in view.subviews { walk(child, depth + 1) }

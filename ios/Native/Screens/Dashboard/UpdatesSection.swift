@@ -20,7 +20,7 @@ private struct UpdateView: View {
 
     var body: some View {
         Card(title: card.title, a11y: card.a11y) {
-            InlineText(runs: [.init(text: card.text + " "), .init(text: card.link.label, href: card.link.href)], size: rem)
+            InlineText(runs: [.init(text: card.text + " "), .init(text: card.link.label, href: card.link.href, a11y: card.link.a11y)], size: rem)
         }
     }
 }

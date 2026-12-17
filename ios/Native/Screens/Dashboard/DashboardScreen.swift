@@ -147,11 +147,12 @@ struct TabRow: View {
             HStack(spacing: rem * 0.4) {
                 ForEach(Array(tabs.enumerated()), id: \.offset) { index, tab in button(tab, index) }
             }
+            // The page's `role=group` with an aria-label (`Horizon 期間`): the group is inside the scroll view, which would otherwise take its place.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(a11y)
             .padding(rem * 0.25)
         }
         .padding(.horizontal, -rem * 0.25)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(a11y)
     }
 
     private func button(_ tab: Named, _ index: Int) -> some View {
@@ -178,6 +179,8 @@ struct InlineText: View {
         var href: String?
         var color: LVColor?
         var bold = false
+        /// A link's accessible name where it is not its words (the page's `Rules 規則` for the link shown as `規則`).
+        var a11y: String?
         /// Extra advance after the run's last character, in points (a space the page's inline box makes wider).
         var kern: CGFloat = 0
     }
@@ -197,7 +200,7 @@ struct InlineText: View {
             .accessibilityChildren {
                 Text(runs.filter { $0.href == nil }.map(\.text).joined().replacingOccurrences(of: "\u{2005}", with: "").trimmingCharacters(in: .whitespaces))
                 ForEach(Array(runs.filter { $0.href != nil }.enumerated()), id: \.offset) { _, run in
-                    Button(run.text) { context.open(run.href ?? "") }.accessibilityAddTraits(.isLink)
+                    Button(run.a11y ?? run.text) { context.open(run.href ?? "") }.accessibilityAddTraits(.isLink)
                 }
             }
             .environment(\.openURL, OpenURLAction { url in

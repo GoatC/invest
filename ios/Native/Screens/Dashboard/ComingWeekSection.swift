@@ -63,7 +63,7 @@ struct ComingWeekSection: View {
     }
 
     private func deduction(_ dca: WeekCard.Dca) -> some View {
-        let runs = [InlineText.Run(text: dca.text + " "), InlineText.Run(text: dca.link.label, href: dca.link.href)]
+        let runs = [InlineText.Run(text: dca.text + " "), InlineText.Run(text: dca.link.label, href: dca.link.href, a11y: dca.link.a11y)]
         return InlineText(runs: runs, size: rem * 0.88, color: Tokens.muted)
     }
 }
