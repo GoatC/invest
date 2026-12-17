@@ -130,7 +130,7 @@ private struct RiskDetailsView: View {
 
     var body: some View {
         FoldView(openGap: 0.75, a11y: details.a11y, summary: summary, content: { parts })
-            .padding(.top, rem * 0.75)
+            .padding(.top, 1 + rem * 0.75) // the 1 pt border above takes room, as a CSS border does
             .accessibilitySortPriority(-1)
             .overlay(alignment: .top) { Hairline() }
     }
@@ -162,7 +162,7 @@ private struct RiskPart<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.9) { content }
-            .padding(.top, rem * 0.9)
+            .padding(.top, 1 + rem * 0.9) // the 1 pt border above takes room, as a CSS border does
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .top) { Hairline() }
     }

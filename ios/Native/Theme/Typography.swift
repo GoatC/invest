@@ -183,28 +183,28 @@ private struct LVText: ViewModifier {
 
     func body(content: Content) -> some View {
         let font = Font(LVFont.ui(size: size, weight: weight, rounded: rounded, tabular: tabular))
-        let box = size * lineHeight
+        // WebKit lays out in 1/64 pt and rounds down: a line is 18.34 tall for a 18.36 line height, a card of twenty lines 0.2 pt less than the unrounded sum.
+        let box = (size * lineHeight * 64).rounded(.down) / 64
         // A kerning of any value switches off the system's automatic compression of full-width punctuation ("）。" is two full advances on the page);
         // 0.0001 pt is not seen.
-        let styled = content.font(font).kerning(0.0001).tracking(size * tracking).lookFrame("text")
+        let styled = content.font(font).kerning(0.0001).tracking(size * tracking)
         // CSS gives every line a box of exactly line-height × size, the glyphs centred in it (half-leading), whatever font a character
         // falls back to; SwiftUI's own line is as tall as the tallest font in it (PingFang's CJK is taller than SF), so a Chinese line grew
         // a little each time and the error compounded down the page. An exact line height (iOS 26) fixes the box.
         if box >= Self.natural(size: size, weight: weight, rounded: rounded) {
-            styled.lineHeight(.exact(points: onGrid(box))).offset(y: webKitBaseline(box) - size)
+            BaselineAt(target: webKitBaseline(box), line: box) { styled.lineHeight(.exact(points: onGrid(box))) }.lookFrame("text")
         } else {
             // A line height under the font's own (the VaR figure's 1.15) takes space away, as CSS's negative half-leading does: the exact
             // height put such a line's glyphs 2.6 pt low, so the box is made smaller around them instead (a line of digits only).
             let extra = box - Self.natural(size: size, weight: weight, rounded: rounded)
-            styled.lineSpacing(extra).padding(.vertical, extra / 2)
+            styled.lookFrame("text").lineSpacing(extra).padding(.vertical, extra / 2)
         }
     }
 
-    /// Where WebKit puts the glyphs in a line box of `box`: the half-leading around the font's own ascent and descent, each rounded up (the content area of the page's
-    /// inline box: 22 pt at 17 pt, 25 at 20.06; the same for a Chinese character drawn by the fallback font, the line's own font being the system font). SwiftUI's exact
-    /// line height puts the first baseline one em below the line's top, whatever the box (measured in the simulator at 12x: baseline 17.00 at 17 pt, 20.42 at 20.4, 53.00 at 53),
-    /// which is 0.1 to 1.3 pt above the page's, so the glyphs are moved down by the difference; the line box itself stays where it is.
-    /// shortcut: the em is what iOS 27.2's SwiftUI does for an exact line height; upgrade if a later iOS places the baseline otherwise (the fidelity compare's text offsets show it).
+    /// Where WebKit puts the first baseline in a line box of `box` (checked against the page's own, measured with a marker on the baseline: it matches in every line of the
+    /// dashboard): the half-leading around the primary font's ascent and descent, each rounded up (the content area of the page's inline box: 22 pt at 17 pt, 25 at 20.06). The
+    /// primary font's metrics are the right ones for a Chinese character too: WebKit sets a fallback font's glyphs on the primary font's baseline, and the line box is the
+    /// primary font's (the system font here, PingFang being only the fallback), so there is no second set of metrics to take. `BaselineAt` puts SwiftUI's baseline there.
     private func webKitBaseline(_ box: CGFloat) -> CGFloat {
         var font = UIFont.systemFont(ofSize: size, weight: weight)
         if rounded, let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
@@ -282,4 +282,24 @@ func zhText(_ text: String, size: CGFloat, weight: Font.Weight = .regular) -> Te
 extension Text {
     /// A concatenated text's whole, with the break at its end (`LVFont.closed`).
     var closed: Text { self + Text("\u{200B}") }
+}
+
+/// Draws its one child so that the child's first baseline is `target` below the layout's top, whatever baseline the child's own layout gives (SwiftUI's exact line
+/// height puts it where the font's metrics and the pixel grid leave it, not the em below the top it was assumed to be), and is as tall as its lines are in CSS: `line` each
+/// (SwiftUI's own line heights are whole pixels, so the sum of a card's lines drifted from the page's by up to a pixel a line, each way).
+private struct BaselineAt: Layout {
+    let target: CGFloat
+    let line: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let size = child.sizeThatFits(proposal)
+        return CGSize(width: size.width, height: max(1, (size.height / line).rounded()) * line)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let child = subviews.first else { return }
+        let size = ProposedViewSize(width: bounds.width, height: nil)
+        child.place(at: CGPoint(x: bounds.minX, y: bounds.minY + target - child.dimensions(in: size)[.firstTextBaseline]), anchor: .topLeading, proposal: size)
+    }
 }

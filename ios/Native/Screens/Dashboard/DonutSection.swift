@@ -231,13 +231,13 @@ private struct SliceTable: View {
                 zh(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel(column.a11y)
-                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true)
+                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, ruleSpace: 0.29)
             }
             ForEach(Array(lens.slices.enumerated()), id: \.element.key) { index, slice in
                 let rule = index < lens.slices.count - 1
-                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, topExtra: keyShift).background(highlight(slice))
-                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, topExtra: keyShift).background(highlight(slice))
-                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, topExtra: keyShift).background(highlight(slice))
+                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? 1.114 : 0.78, topExtra: keyShift).background(highlight(slice))
+                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 1.114 : 0.78, topExtra: keyShift).background(highlight(slice))
+                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 1.114 : 0.78, topExtra: keyShift).background(highlight(slice))
             }
         }
     }
