@@ -67,9 +67,9 @@ struct FoldView<Label: View, Content: View>: View {
         let size = rem * summary.em
         // The indent is the marker's own advance: WebKit draws `disclosure-closed` as ▶ (U+25B6) and `disclosure-open` as ▼ (U+25BC), each followed by a space, in the
         // summary's font and weight. Measured in the simulator against the page's dump, that is 17.44 / 16.84 at 17 pt (page 17.42 closed, 16.83 open) at 600, 16.97 at 400
-        // (16.95), 14.79 at 14.45 (14.78) and 44.52 at 45.05 (44.52). An em space (exactly 1 em) at that size is the indent.
+        // (16.95), 14.79 at 14.45 (14.78) and 44.52 at 45.05 (44.52). The indent is exactly that: a no-break space kerned to the slot (an em space is 0.9746 em at these sizes, so 0.3 to 0.5 pt short).
         let slot = LVFont.width((isOpen ? "\u{25BC}" : "\u{25B6}") + " ", size: size, weight: summary.weight.uiFontWeight, tabular: false)
-        return (Text("\u{2003}").font(.system(size: slot)) + summary.text(size)).lv(size, weight: summary.weight)
+        return (LVFont.indent(slot, size: size, weight: summary.weight.uiFontWeight) + summary.text(size)).lv(size, weight: summary.weight)
             .overlay(alignment: .topLeading) { marker }
     }
 
