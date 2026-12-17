@@ -213,7 +213,7 @@ struct InlineText: View {
     /// that word stands alone on the first line and runs past the column (inside the card, as D12 allows), and the rest starts on the next line; SwiftUI would break the word.
     @ViewBuilder private var lines: some View {
         if let first = runs.first, first.href == nil, case let unit = first.text.firstUnit, !unit.isEmpty,
-           LVFont.width(unit, size: size, weight: .regular) > column - inset + 0.5 {
+           LVFont.width(unit, size: size, weight: first.bold ? .bold : .regular) > column - inset + 0.5 {
             VStack(alignment: .leading, spacing: 0) {
                 Text(attributed([Run(text: unit, color: first.color, bold: first.bold)])).fixedSize(horizontal: true, vertical: false)
                     .frame(width: column - inset, alignment: .leading) // the line keeps the column's width; the word runs past it
