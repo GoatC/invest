@@ -197,6 +197,8 @@ describe('the dashboard screen model (R3)', () => {
   it('lists the coming week and the donut\'s three lenses, each slice with its colour by key', () => {
     assert.deepEqual(body.week.events.map((event) => [event.when, event.text]), [['2026-12-08 21:30', '美國 CPI'], ['2026-12-10', '定期定額扣款']]);
     assert.equal(body.week.dca, null);
+    // The deduction line, when no day is set, links to the rules page and is named as the page's link is.
+    assert.equal(buildDashboard({ ...DEMO_DASHBOARD_VIEW, coming: { ...DEMO_DASHBOARD_VIEW.coming, dcaDaySet: false } }, 'redUp').week.dca?.link.a11y, 'Rules 規則');
     const lenses = body.donut.figure?.lenses;
     assert.equal(lenses?.a11y, 'Lens 分法');
     assert.deepEqual(lenses?.items.map((lens) => lens.key), ['product', 'country', 'sleeve']);
