@@ -27,7 +27,9 @@ struct FactsView: View {
 
     /// Two facts side by side, as the page has them; or, where the first's own blocks reach past the gap into the second's column (the windfall's at AX5: the value
     /// is wider than the whole card, over the second fact's label), the second goes under the first, each a full row at full size (Hugo's D19).
-    /// The first may run into the gap, as the page's does (the VaR facts at AX5: 109.88 in an 81.75 column and a 26.5 gap); the 0.1 rem is the tolerance for that.
+    /// The first may run into the gap, as the page's does (the VaR facts at AX5: 109.88 in an 81.75 column and a 26.5 gap, 1.63 past the two).
+    /// shortcut: the tolerance is 0.1 rem (5.3 pt at AX5), a size-proportional allowance that keeps the VaR facts side by side; the page's own reason is that the run ends in the second
+    /// fact's leading blank (its 1.1 rem icon box), a test not tried because no other fact pair is known to sit between the two cases. Upgrade if another pair stacks or collides wrongly.
     @ViewBuilder private func row(_ pair: [Fact]) -> some View {
         if pair.count == 1 {
             // The page spans a row for a fact that is the only one (`.fact:only-child`); a last odd fact keeps its half, left aligned.
