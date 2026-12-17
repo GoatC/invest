@@ -323,7 +323,8 @@ private struct BaselineAt: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let child = subviews.first else { return .zero }
-        let size = child.sizeThatFits(proposal)
+        // The height proposal is not passed on: a stack's probe offers a line's height, and the Text would truncate to it (`1…`) where `placeSubviews` draws every line.
+        let size = child.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
         return CGSize(width: size.width, height: max(1, (size.height / line).rounded()) * line)
     }
 
