@@ -27,6 +27,8 @@
 #                                               (`sim ui appearance dark`, `sim spawn defaults write ...`, the UDID inserted after the first word); REC=1 also
 #                                               records both sides from the first step, frames every REC_EVERY s into frames/ and pairs-motion/
 #                                               FAIL launches the native side with its model fetch failing (a cold launch: the web dashboard must show)
+#   swift ios/tests/inkframes.swift <frames.json> <shot.png> <scroll>
+#                                               the native frames (an act's native-frames-N.json) against that screenshot's ink: top and bottom margins of each text block, equal when the frames are right
 #   STATES='<step>|<step>|...' ios/tests/fidelity.sh measure <path> <id>
 #                                               the page in each state (light, large): after the open, each step, then `still; dump`,
 #                                               one dump per state into out/<id>/web-states/ (a `js <code>` step may hold ; and quotes)
@@ -350,7 +352,7 @@ record() {
 # act: ACT (items split at |) on each side, the page and then the native screen. A `sim <simctl args>` item runs on the host when its step is
 # ready, not in the app (the UDID goes after the first word: `sim ui appearance dark`); the app waits it out with a short `wait`. After every
 # step a screenshot, <side>-<step number>.png (step 1 the open, 2 the first still, then the items from 3); steps that write files (`dump`, `axdump`)
-# are copied as <side>-<kind>-<step number>.json. With REC=1 each side is recorded from the first item.
+# are copied as <side>-<kind>-<step number>.json (a native `dump` also writes the screen's frames, frames-N). With REC=1 each side is recorded from the first item.
 # After each side, at the end and when the run stops early: the simulator's appearance is set to the run's (THEME, light unless given), the text size to large, Reduce Motion to off
 # (not read first: these are the run's defaults, not what they were), and a recording still running is stopped.
 act_restore() {
@@ -391,7 +393,7 @@ act() {
       [ -f "$LOOK/ready-$i" ] || die "step $i never settled ($side)"
       [ ! -f "$LOOK/refused" ] || die "a step was refused ($side): $(cat "$LOOK/refused")"
       if [ "$i" -ge 1 ]; then xcrun simctl io "$UDID" screenshot --type=png "$d/$side-$i.png" >/dev/null 2>&1; fi
-      for f in "$LOOK"/dump-$i.json "$LOOK"/ax-$i.json "$LOOK"/model-$i.json; do [ -f "$f" ] && cp "$f" "$d/$side-$(basename "$f")"; done
+      for f in "$LOOK"/dump-$i.json "$LOOK"/ax-$i.json "$LOOK"/model-$i.json "$LOOK"/frames-$i.json; do [ -f "$f" ] && cp "$f" "$d/$side-$(basename "$f")"; done
       if [ "${REC:-}" = 1 ] && [ "$i" = 2 ]; then
         xcrun simctl io "$UDID" recordVideo --codec h264 --force "$d/$side.mp4" >/dev/null 2>&1 &
         rec=$!; REC_PID=$rec; sleep 1.5
