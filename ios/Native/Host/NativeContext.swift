@@ -26,6 +26,10 @@ final class NativeContext: ObservableObject {
     #endif
     /// The page's data toast while it shows.
     @Published var toast: ShellToast?
+    /// The page shows its tapped-link bar (`.link-pending`) under this screen: the native layer draws the same over it.
+    @Published var linkPending = false
+    /// The web view's top safe area (the page's `--safe-top`, where `.link-pending` stands). 0 until the shell says.
+    @Published var safeTop: CGFloat = 0
     /// When the screen's one-time motions end (its intro, its ring): set by the screen as they start, read by the DEBUG look run's
     /// `still` step, as the page's wait reads `document.getAnimations()`. Not published: nothing draws from it.
     var motionEnds = Date.distantPast

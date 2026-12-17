@@ -147,6 +147,8 @@ struct ShellState: Equatable {
     let playing: Bool
     /// The moment (epoch milliseconds) the opening screen began to leave: the page's one-time motions are released then, and the native intro's timeline starts at it. Nil until it has, or when not said.
     let leavingAt: Double?
+    /// The page shows its tapped-link bar (`.link-pending`); the native screen over it draws the same.
+    let pending: Bool
 
     /// Reads the body of a script message; nil for anything that is not a version 1 state.
     init?(message body: Any) {
@@ -173,6 +175,7 @@ struct ShellState: Equatable {
         self.play = fields["play"] as? [String] ?? []
         self.playing = fields["playing"] as? Bool ?? false
         self.leavingAt = (fields["leavingAt"] as? NSNumber)?.doubleValue
+        self.pending = fields["pending"] as? Bool ?? false
     }
 }
 

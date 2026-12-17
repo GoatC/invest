@@ -142,9 +142,11 @@ export interface ShellState {
   playing?: boolean;
   /** The moment (epoch milliseconds, the phone's own clock) the opening screen started to leave (`#splash.leaving`, components/preload.tsx): the page's one-time motions are released then, 0.36 s before `opened`; the native intro's timeline starts at it. Left out until it has. */
   leavingAt?: number;
+  /** Whether the page shows its tapped-link bar now (`.link-pending`, globals.css): the native screen over the page draws the same bar meanwhile. */
+  pending?: boolean;
 }
 
-export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[]; playing?: boolean; leavingAt?: number } = {}): ShellState {
+export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[]; playing?: boolean; leavingAt?: number; pending?: boolean } = {}): ShellState {
   return {
     v: 1,
     signedIn,
@@ -161,6 +163,7 @@ export function shellState(path: string, sheet: boolean, signedIn: boolean, top?
     ...(extra.play !== undefined ? { play: extra.play } : {}),
     ...(extra.playing !== undefined ? { playing: extra.playing } : {}),
     ...(extra.leavingAt !== undefined ? { leavingAt: extra.leavingAt } : {}),
+    ...(extra.pending !== undefined ? { pending: extra.pending } : {}),
   };
 }
 

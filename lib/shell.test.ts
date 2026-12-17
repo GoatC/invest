@@ -60,6 +60,12 @@ describe('the iOS shell: what the page tells it and does for it', () => {
     assert.equal(shellState('/', false, true, undefined, undefined, undefined, undefined, undefined, { toast: null }).toast, null);
   });
 
+  it('tells the shell a tapped link\'s bar is showing, and nothing of it when not given', () => {
+    assert.equal(shellState('/', false, true, undefined, undefined, undefined, undefined, undefined, { pending: true }).pending, true);
+    assert.equal(shellState('/', false, true, undefined, undefined, undefined, undefined, undefined, { pending: false }).pending, false);
+    assert.equal('pending' in shellState('/', false, true), false);
+  });
+
   it('opens a tab from another page, from its own sub-page and from under the list', () => {
     assert.deepEqual(shellMove('/holdings', '/', false), { do: 'open', href: '/holdings' });
     assert.deepEqual(shellMove('/', '/volatility', false), { do: 'open', href: '/' });

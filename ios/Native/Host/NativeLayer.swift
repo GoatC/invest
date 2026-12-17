@@ -93,6 +93,8 @@ final class NativeLayer {
         if let origin = NativeLayerRule.inAppIntroOrigin(allowed: context.introAllowed, wasPlaying: context.play.contains("intro"), nowPlaying: state.play.contains("intro"), dateChanged: dateChanged, now: Date()) { context.introOrigin = origin }
         if context.play != state.play { context.play = state.play }
         if context.toast != state.toast { context.toast = state.toast }
+        if context.linkPending != state.pending { context.linkPending = state.pending }
+        if context.safeTop != web.safeAreaInsets.top { context.safeTop = web.safeAreaInsets.top }
         allowIntro()
         // As ShellViewController.sayTop tells the page: the safe area at the top plus the bar's one line.
         if let inset = host.view.window?.safeAreaInsets.top, context.barInline != inset + 44 { context.barInline = inset + 44 }
@@ -375,6 +377,9 @@ private struct NativeLayerRoot: View {
     var body: some View {
         content.overlay(alignment: .top) {
             if let toast = context.toast { NativeToast(toast: toast, close: context.closeToast).environmentObject(context) }
+        }
+        .overlay(alignment: .top) {
+            if context.linkPending { NativeLinkPending().environmentObject(context) }
         }
     }
 }

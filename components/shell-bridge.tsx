@@ -165,6 +165,11 @@ function readToast(): ShellToast | null {
   }
 }
 
+/** Whether the page shows its tapped-link bar (`.link-pending`: the shell's own, the tab bar's or the header's). */
+function readPending(): boolean {
+  return document.querySelector('.link-pending') !== null;
+}
+
 /** Whether the opening screen has begun to leave: the instant the page's paused intro is released (no animation event says so). */
 function readLeaving(): boolean {
   return document.getElementById('splash')?.classList.contains('leaving') ?? false;
@@ -249,6 +254,7 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     let far = progress();
     let when = readAt();
     let toast = readToast();
+    let linking = readPending();
     let play = readPlay();
     let playing = readPlaying();
     // The moment `.leaving` was seen (epoch ms), taken in the observer's own callback so a late `check` does not move it.
@@ -257,7 +263,7 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     // The poster's animations are read again only when something that can change them did (an animation started or ended, the poster's
     // attributes or the page's nodes changed), not on every scroll frame.
     let motionStale = false;
-    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing, leavingAt }) : shellState(path, sheet, true));
+    post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing, leavingAt, pending: linking }) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
     const check = () => {
@@ -269,12 +275,13 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       const got = progress();
       const at = readAt();
       const shown = readToast();
+      const tapped = readPending();
       const motions = readPlay();
       const running = motionStale ? readPlaying() : playing;
       const going = leavingAt === undefined && readLeaving() ? (sawLeaving ?? Date.now()) : leavingAt;
       motionStale = false;
       watch();
-      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && motions.join() === play.join() && running === playing && going === leavingAt) return;
+      if (sameTop(told, top) && sameNext(waiting, next) && now === ready && theme === chosen && got === far && at === when && sameToast(toast, shown) && tapped === linking && motions.join() === play.join() && running === playing && going === leavingAt) return;
       told = top;
       waiting = next;
       ready = now;
@@ -282,10 +289,11 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
       far = got;
       when = at;
       toast = shown;
+      linking = tapped;
       play = motions;
       playing = running;
       leavingAt = going;
-      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions, playing: running, leavingAt: going }));
+      post(shellState(path, sheet, true, top, next, now, theme, got, { at, toast: shown, play: motions, playing: running, leavingAt: going, pending: tapped }));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
