@@ -94,11 +94,19 @@ enum MinContent {
     }
 }
 
+/// The room the page's collapsed 1 px borders add to a table row beyond its padding (2 x 0.45rem) and its line, measured on the page at 17 pt with the rem lengths floored to
+/// 1/64 (`RemLength`): a head row 33.953, a row between two rules 36.109, the last row 35.781 (36.109 - 15.281 - 20.1875 = 0.640625).
+enum TableRule {
+    /// A head row, and the last row: the share of one rule.
+    static let edge: CGFloat = 0.3125
+    /// A row between two rules.
+    static let between: CGFloat = 0.640625
+}
+
 extension View {
     /// A table cell as the page's `th` / `td` draws it (html[data-shell] `.table-wrap > table`): padding 0.45rem 0.35rem, none at the table's
     /// left (first column) and right (last); a 1 pt `--border` below (part of the cell's own height, as `border-bottom` is) unless it is the last row; `end` aligns right. `topExtra` is room a row
-    /// carries above its content (the slice name's key hanging from the baseline). `ruleSpace` is the room the page's collapsed border adds to the row, measured against padding + lines
-    /// (a head row 0.3125, a body row 0.640625, the last one 0.3125 once the rem lengths are floored to 1/64 as WebKit has them: head 33.953, body 36.109, last 35.781 at 17 pt; the slice table's rows carry 0.5 more in `topExtra`), whether or not this row draws the rule.
+    /// carries above its content (the slice name's key hanging from the baseline). `ruleSpace` is the room the page's collapsed border adds to the row (`TableRule`), whether or not this row draws the rule.
     func tableCell(rem: RemLength, column: Int, of count: Int, end: Bool, rule: Bool, ruleSpace: CGFloat, topExtra: CGFloat = 0, minContent: CGFloat? = nil) -> some View {
         modifier(TableCellStyle(rem: rem, first: column == 0, last: column == count - 1, end: end, rule: rule, ruleSpace: ruleSpace, topExtra: topExtra))
             .layoutValue(key: MinContentKey.self, value: minContent.map { $0 + (column == 0 ? 0 : rem * 0.35) + (column == count - 1 ? 0 : rem * 0.35) })
@@ -119,7 +127,7 @@ private struct TableCellStyle: ViewModifier {
             .padding(.top, rem * 0.45 + topExtra).padding(.bottom, rem * 0.45 + ruleSpace)
             .padding(.leading, first ? 0 : rem * 0.35).padding(.trailing, last ? 0 : rem * 0.35)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: end ? .topTrailing : .topLeading)
-            .overlay(alignment: .bottom) { if rule { Rectangle().fill(Tokens.border.color).frame(height: 1).offset(y: (1 - ruleSpace) / 2) } }
+            .overlay(alignment: .bottom) { if rule { Rectangle().fill(Tokens.border.color).frame(height: Hairline.thickness).offset(y: (Hairline.thickness - ruleSpace) / 2) } }
             .lookFrame("cell")
     }
 }

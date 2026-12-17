@@ -219,11 +219,10 @@ private struct SliceTable: View {
     /// The page's row is taller than its padding and line: the name button is an inline-flex whose baseline is its 10 pt key's bottom, so it hangs
     /// from the line's baseline and the line box grows (AX5: row 123 against 112; `td` > `button.slice-button`, y 36 under the row's top, not 24).
     private var keyShift: CGFloat {
-        let size = rem.px * 0.88, box = size * Tokens.bodyLineHeight
-        let font = UIFont.systemFont(ofSize: size)
-        // At the default size the page's row is 0.5 taller than a compact table's (36.61 against 36.11) and its label 0.46 lower (measured: row and `span` boxes against the
-        // native frames); the large sizes carry the formula (AX5: 11.3).
-        return max(0.5, font.ascender + (box - font.lineHeight) / 2 - (box / 2 + 5) - 0.35)
+        let size = rem.px * 0.88, box = LVFont.lineBox(size: size, lineHeight: Tokens.bodyLineHeight)
+        // The line's baseline (WebKit's, `LVFont.firstBaseline`) less the button's own: its box is the line's tall, the 10 pt key centred in it, and the key's bottom edge
+        // is the baseline. At 17 pt this is 0.5 (the page's row 36.609 against a compact table's 36.109); at AX5 11.5.
+        return LVFont.firstBaseline(box: box, size: size, weight: .regular, rounded: false) - (box / 2 + 5)
     }
 
     private var grid: some View {
@@ -232,13 +231,13 @@ private struct SliceTable: View {
                 zh(column.label).lv(rem.px * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel(column.a11y)
-                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, ruleSpace: 0.3125)
+                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, ruleSpace: TableRule.edge)
             }
             ForEach(Array(lens.slices.enumerated()), id: \.element.key) { index, slice in
                 let rule = index < lens.slices.count - 1
-                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, topExtra: keyShift).background(highlight(slice))
-                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, topExtra: keyShift).background(highlight(slice))
-                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, topExtra: keyShift).background(highlight(slice))
+                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, topExtra: keyShift).background(highlight(slice))
+                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, topExtra: keyShift).background(highlight(slice))
+                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, topExtra: keyShift).background(highlight(slice))
             }
         }
     }

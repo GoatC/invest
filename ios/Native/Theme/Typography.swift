@@ -144,6 +144,20 @@ enum LVFont {
         return Text(run + AttributedString("\u{200B}"))
     }
 
+    /// A line's box: WebKit lays out in 1/64 pt and rounds down (a line is 18.34 tall for an 18.36 line height, a card of twenty lines 0.2 pt less than the unrounded sum).
+    static func lineBox(size: CGFloat, lineHeight: CGFloat) -> CGFloat { (size * lineHeight * 64).rounded(.down) / 64 }
+
+    /// Where WebKit puts the first baseline in a line box of `box` (checked against the page's own, measured with a marker on the baseline: it matches in every line of the
+    /// dashboard): the half-leading around the primary font's ascent and descent, each rounded up (the content area of the page's inline box: 22 pt at 17 pt, 25 at 20.06). The
+    /// primary font's metrics are the right ones for a Chinese character too: WebKit sets a fallback font's glyphs on the primary font's baseline, and the line box is the
+    /// primary font's (the system font here, PingFang being only the fallback), so there is no second set of metrics to take. `BaselineAt` puts SwiftUI's baseline there.
+    static func firstBaseline(box: CGFloat, size: CGFloat, weight: UIFont.Weight, rounded: Bool) -> CGFloat {
+        var font = UIFont.systemFont(ofSize: size, weight: weight)
+        if rounded, let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
+        let ascent = font.ascender.rounded(.up), descent = (-font.descender).rounded(.up)
+        return (box - (ascent + descent)) / 2 + ascent
+    }
+
     /// From this size the system font draws Chinese in PingFang's Display cut; below it the Text cut.
     static let displayCut: CGFloat = 20
 
@@ -188,8 +202,7 @@ private struct LVText: ViewModifier {
 
     func body(content: Content) -> some View {
         let font = Font(LVFont.ui(size: size, weight: weight, rounded: rounded, tabular: tabular))
-        // WebKit lays out in 1/64 pt and rounds down: a line is 18.34 tall for a 18.36 line height, a card of twenty lines 0.2 pt less than the unrounded sum.
-        let box = (size * lineHeight * 64).rounded(.down) / 64
+        let box = LVFont.lineBox(size: size, lineHeight: lineHeight)
         // A kerning of any value switches off the system's automatic compression of full-width punctuation ("）。" is two full advances on the page);
         // 0.0001 pt is not seen.
         let styled = content.font(font).kerning(0.0001).tracking(size * tracking)
@@ -197,24 +210,13 @@ private struct LVText: ViewModifier {
         // falls back to; SwiftUI's own line is as tall as the tallest font in it (PingFang's CJK is taller than SF), so a Chinese line grew
         // a little each time and the error compounded down the page. An exact line height (iOS 26) fixes the box.
         if box >= Self.natural(size: size, weight: weight, rounded: rounded) {
-            BaselineAt(target: webKitBaseline(box), line: box) { styled.lineHeight(.exact(points: onGrid(box))) }.lookFrame("text")
+            BaselineAt(target: LVFont.firstBaseline(box: box, size: size, weight: weight, rounded: rounded), line: box) { styled.lineHeight(.exact(points: onGrid(box))) }.lookFrame("text")
         } else {
             // A line height under the font's own (the VaR figure's 1.15) takes space away, as CSS's negative half-leading does: the exact
             // height put such a line's glyphs 2.6 pt low, so the box is made smaller around them instead (a line of digits only).
             let extra = box - Self.natural(size: size, weight: weight, rounded: rounded)
             styled.lookFrame("text").lineSpacing(extra).padding(.vertical, extra / 2)
         }
-    }
-
-    /// Where WebKit puts the first baseline in a line box of `box` (checked against the page's own, measured with a marker on the baseline: it matches in every line of the
-    /// dashboard): the half-leading around the primary font's ascent and descent, each rounded up (the content area of the page's inline box: 22 pt at 17 pt, 25 at 20.06). The
-    /// primary font's metrics are the right ones for a Chinese character too: WebKit sets a fallback font's glyphs on the primary font's baseline, and the line box is the
-    /// primary font's (the system font here, PingFang being only the fallback), so there is no second set of metrics to take. `BaselineAt` puts SwiftUI's baseline there.
-    private func webKitBaseline(_ box: CGFloat) -> CGFloat {
-        var font = UIFont.systemFont(ofSize: size, weight: weight)
-        if rounded, let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
-        let ascent = font.ascender.rounded(.up), descent = (-font.descender).rounded(.up)
-        return (box - (ascent + descent)) / 2 + ascent
     }
 
     /// SwiftUI rounds a line's height UP to the device pixel (1/3 pt at 3x), WebKit keeps 1/64: 27.08 became 27.33, so every line of text
@@ -306,6 +308,9 @@ extension Text {
 /// Draws its one child so that the child's first baseline is `target` below the layout's top, whatever baseline the child's own layout gives (SwiftUI's exact line
 /// height puts it where the font's metrics and the pixel grid leave it, not the em below the top it was assumed to be), and is as tall as its lines are in CSS: `line` each
 /// (SwiftUI's own line heights are whole pixels, so the sum of a card's lines drifted from the page's by up to a pixel a line, each way).
+///
+/// The child's own height is n lines of `onGrid(box)` (each within a sixth of a point of `line`), and `sizeThatFits` divides it by `line` and rounds: the error would have to reach
+/// half a line to change n, and it is under 0.17 pt a line, so n is the number of lines whatever the text. The baseline is the first line's, at the proposal's width.
 private struct BaselineAt: Layout {
     let target: CGFloat
     let line: CGFloat

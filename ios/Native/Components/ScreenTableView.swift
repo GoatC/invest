@@ -45,13 +45,13 @@ struct ScreenTableView: View {
         zh(column.label).lv(rem.px * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel(column.a11y)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, ruleSpace: 0.3125)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, ruleSpace: TableRule.edge)
     }
 
     private func bodyCell(_ cell: TableCell, _ index: Int, rule: Bool) -> some View {
         text(cell, weight: .regular)
             .fixedSize(horizontal: cell.nowrap, vertical: false)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, minContent: minContent(cell))
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, minContent: minContent(cell))
     }
 
     /// A cell's min-content: none for a nowrap cell (its own width), else the widest run of its text and note.
@@ -66,9 +66,9 @@ struct ScreenTableView: View {
             if let title = row.cells.first { text(title, weight: .semibold, room: cardWidth).frame(maxWidth: .infinity, alignment: .leading) }
             cellGrid(row)
         }
-        .padding(.top, rem * 0.7).padding(.bottom, rem * 0.7 + 1) // the 1 pt border below takes room, as a CSS border does
+        .padding(.top, rem * 0.7).padding(.bottom, rem * 0.7 + Hairline.thickness) // the 1 pt border below takes room, as a CSS border does
         .lookFrame("row")
-        .overlay(alignment: .bottom) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+        .overlay(alignment: .bottom) { Hairline() }
     }
 
     /// The cells after the title in two columns, row by row; an empty cell is not drawn, the ones after it move up. Every cell is laid out (a LazyVGrid in the screen's

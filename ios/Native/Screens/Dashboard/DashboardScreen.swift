@@ -282,5 +282,7 @@ struct BulletList: View {
 
 /// A hairline of one pixel in `--border` (a `1px` border or a table rule).
 struct Hairline: View {
-    var body: some View { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+    /// A CSS border of 1px is 1 pt tall, and takes that room in its box.
+    static let thickness: CGFloat = 1
+    var body: some View { Rectangle().fill(Tokens.border.color).frame(height: Self.thickness) }
 }
