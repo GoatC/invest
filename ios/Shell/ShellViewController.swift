@@ -950,7 +950,7 @@ extension ShellViewController {
         var reduce = UIAccessibility.isReduceMotionEnabled
         if native?.scrollView != nil {
             await Self.enableAX()
-            rows = Self.axRows(native?.rootView).map { ["label": $0.object.accessibilityLabel ?? "", "value": $0.object.accessibilityValue ?? "", "y": $0.object.accessibilityFrame.minY] }
+            rows = Self.axRows(native?.rootView).map { ["label": $0.object.accessibilityLabel ?? "", "value": $0.object.accessibilityValue ?? "", "y": $0.object.accessibilityFrame.minY, "h": $0.object.accessibilityFrame.height] }
             Self.setAX(false)
         } else {
             let script = """
@@ -959,7 +959,7 @@ extension ShellViewController {
               if (skip(e)) continue;
               const clone = e.cloneNode(true); clone.querySelectorAll('[aria-hidden=true]').forEach((n) => n.remove());
               const name = (e.getAttribute('aria-label') || clone.textContent || '').replace(/\\s+/g, ' ').trim();
-              if (name) out.push({ label: name, y: e.getBoundingClientRect().y + window.scrollY });
+              if (name) out.push({ label: name, y: e.getBoundingClientRect().y + window.scrollY, h: e.getBoundingClientRect().height });
             }
             return JSON.stringify({ rows: out, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches })
             """
