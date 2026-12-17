@@ -104,6 +104,33 @@ enum LVFont {
         return ns.size().width
     }
 
+    /// WebKit lays an SVG text (ECharts' charts) out at the font size times the device scale, then divides by the scale: at 3x a 11 pt label is shaped as a 33 pt font,
+    /// the system font's Display cut, whose Latin advances are tighter (`0%` 15.80 against 17.24; the page's dump 15.81). What a non-Chinese character is wider in the
+    /// Text cut at `size` than in that: its advance at `size` less its advance at `size * scale`, divided by `scale`. The Chinese keeps its own advances (`cjkKern`).
+    static func chartKern(_ character: Character, size: CGFloat, weight: UIFont.Weight, scale: CGFloat) -> CGFloat {
+        if character.unicodeScalars.first?.isChinese ?? false { return 0 }
+        func advance(_ pt: CGFloat) -> CGFloat { (String(character) as NSString).size(withAttributes: [.font: ui(size: pt, weight: weight)]).width }
+        let plain = advance(size)
+        return plain == 0 ? 0 : advance(size * scale) / scale - plain
+    }
+
+    /// `attributed` for a chart's text: each non-Chinese character kerned to its advance in the page's SVG text (`chartKern`).
+    static func chartAttributed(_ text: String, size: CGFloat, weight: UIFont.Weight, scale: CGFloat) -> AttributedString {
+        var all = attributed(text, size: size, weight: weight)
+        var index = all.startIndex
+        while index < all.endIndex {
+            let next = all.index(afterCharacter: index)
+            all[index..<next].kern = (all[index..<next].kern ?? 0) + chartKern(all.characters[index], size: size, weight: weight, scale: scale)
+            index = next
+        }
+        return all
+    }
+
+    /// The width of `text` as `chartAttributed` draws it.
+    static func chartWidth(_ text: String, size: CGFloat, weight: UIFont.Weight, scale: CGFloat) -> CGFloat {
+        width(text, size: size, weight: weight) + text.reduce(0) { $0 + chartKern($1, size: size, weight: weight, scale: scale) }
+    }
+
     /// From this size the system font draws Chinese in PingFang's Display cut; below it the Text cut.
     static let displayCut: CGFloat = 20
 

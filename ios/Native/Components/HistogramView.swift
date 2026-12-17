@@ -24,6 +24,7 @@ struct HistogramView: View {
     let histogram: Histogram
     @Rem private var rem
     @State private var picked: Double?
+    @Environment(\.displayScale) private var scale
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.5) {
@@ -160,13 +161,13 @@ struct HistogramView: View {
         var kept: [(tick: LongViewCore.AxisTick, width: CGFloat)] = []
         var end = -CGFloat.infinity
         for tick in histogram.xTicks.sorted(by: { $0.value < $1.value }) {
-            let width = LVFont.width(tick.text, size: size, weight: .regular)
-            // ECharts' hideOverlap keeps a label only where its box clears the last kept one by its margin: at AX5 the page's dump keeps `−6%` and drops `−3%` (5.4 pt clear), keeps `3%` (12.2 clear).
+            let width = LVFont.chartWidth(tick.text, size: size, weight: .regular, scale: scale)
+            // A label is kept only where its box (the page's own text width) clears the last kept one by `labelMargin`: at AX5 the page's dump keeps `−6%` and drops `−3%`, keeps `3%`.
             if x(tick.value, plot) - width / 2 > end + Self.labelMargin { kept.append((tick, width)); end = x(tick.value, plot) + width / 2 }
         }
         return ZStack(alignment: .topLeading) {
             ForEach(Array(histogram.yTicks.enumerated()), id: \.offset) { _, tick in
-                axisText(tick.text).position(x: plot.width - 16.95 + LVFont.width(tick.text, size: size, weight: .regular) / 2, y: y(tick.value, plot))
+                axisText(tick.text).position(x: plot.width - 16.95 + LVFont.chartWidth(tick.text, size: size, weight: .regular, scale: scale) / 2, y: y(tick.value, plot))
             }
             ForEach(Array(kept.enumerated()), id: \.offset) { _, item in
                 axisText(item.tick.text).position(x: x(item.tick.value, plot), y: Plot.top + plot.plotHeight + 7.3 + size * 1.2 / 2)
@@ -177,26 +178,20 @@ struct HistogramView: View {
         .allowsHitTesting(false)
     }
 
-    /// ECharts' `axisLabel.margin` default: the least clear space between two figures it keeps.
+    /// The least clear space between two figures it keeps. ECharts' own test (`hideOverlap`, label/labelLayoutHelper.js: the labels' rects intersect, 0.05 touch threshold, no
+    /// margin: an axis label has no `minMargin`; `axisLabel.margin` is the distance to the axis) works on rects measured by a canvas whose font stayed at 10px sans-serif
+    /// (`var(--font)` is not a canvas font: measured in the page, `−3%` 20.29 wide, `0%` 14.45), and that gives no drop at the AX5 spacing (7.6 clear) where the dump drops `−3%`.
+    /// shortcut: the 8 is a value inside what the page's dump bounds on its rendered widths (`−3%` dropped 5.3 clear of `−6%`, `3%` kept 12.1 clear of `0%`); ECharts' real reason
+    /// for the drop was not found. Upgrade by measuring a third width (a size between large and AX5).
     private static let labelMargin: CGFloat = 8
 
-    /// The cutoff label as the page draws it: 12 pt regular, no added tracking. The page's text box for `風險值 −3.5%` is 72.56 wide (dump, both sizes) where UIKit sets
-    /// the same string at 75.5 (3.9% more); the difference is spread over the characters so the ink fits the designed box.
-    /// shortcut: the 0.961 is this one string's ratio (page box over UIKit width); the cause (the page's font metrics for this run) was not found; upgrade by measuring another label text.
+    /// The cutoff label as the page draws it: 12 pt regular, its Latin characters at the advances of the page's SVG text (`LVFont.chartAttributed`), no other tracking.
     private var cutoffLabelText: AttributedString {
-        let size = Tokens.chartCutoffLabelPt
-        var text = LVFont.attributed(histogram.cutoffLabel, size: size, weight: .regular)
-        let natural = LVFont.width(histogram.cutoffLabel, size: size, weight: .regular)
-        let kern = natural * (0.961 - 1) / CGFloat(max(1, histogram.cutoffLabel.count))
-        for index in text.characters.indices {
-            let next = text.index(afterCharacter: index)
-            text[index..<next].kern = (text[index..<next].kern ?? 0) + kern
-        }
-        return text
+        LVFont.chartAttributed(histogram.cutoffLabel, size: Tokens.chartCutoffLabelPt, weight: .regular, scale: scale)
     }
 
     private func axisText(_ text: String) -> some View {
-        zh(text).lv(Tokens.chartLabelPt, lineHeight: 13.34 / Tokens.chartLabelPt).foregroundStyle(Tokens.muted.color).fixedSize()
+        Text(LVFont.chartAttributed(text, size: Tokens.chartLabelPt, weight: .regular, scale: scale)).lv(Tokens.chartLabelPt, lineHeight: 13.34 / Tokens.chartLabelPt).foregroundStyle(Tokens.muted.color).fixedSize()
     }
 
     private var tipped: Histogram.Bin? {
