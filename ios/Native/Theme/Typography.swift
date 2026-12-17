@@ -132,11 +132,12 @@ enum LVFont {
     }
 
     /// A run of exactly `width` pt that draws nothing, in a line set at `size` and `weight`: a no-break space with the kern that makes up the difference (an em space is 0.9746 em
-    /// below the Display cut, not 1; a zero-width joiner loses its kern).
+    /// below the Display cut, not 1; a zero-width joiner loses its kern), then a zero-width space: the page's marker or icon is an inline box, and a word that does not
+    /// fit beside it may go down whole, leaving the box alone on the line.
     static func indent(_ width: CGFloat, size: CGFloat, weight: UIFont.Weight) -> Text {
         var run = AttributedString("\u{00A0}")
         run.kern = width - Self.width("\u{00A0}", size: size, weight: weight, tabular: false)
-        return Text(run)
+        return Text(run + AttributedString("\u{200B}"))
     }
 
     /// From this size the system font draws Chinese in PingFang's Display cut; below it the Text cut.
