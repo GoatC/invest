@@ -25,17 +25,18 @@ struct FoldView<Label: View, Content: View>: View {
     @ViewBuilder let label: Label
     @ViewBuilder let content: Content
     @State private var isOpen = false
-    @State private var summaryHeight = Tokens.tapMin
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Rem private var rem
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: toggle) { summary }
-                .buttonStyle(.plain)
-                .lookID("look-fold")
-                .accessibilityLabel(a11y)
-                .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
+            TapFrame(minHeight: Tokens.tapMin) {
+                Button(action: toggle) { summary }
+                    .buttonStyle(.plain)
+                    .lookID("look-fold")
+                    .accessibilityLabel(a11y)
+                    .accessibilityValue(isOpen ? "Expanded 已展開" : "Collapsed 已收合")
+            }
             if isOpen { VStack(alignment: .leading, spacing: 0) { content }.padding(.top, rem * openGap) }
         }
         #if DEBUG
@@ -58,10 +59,10 @@ struct FoldView<Label: View, Content: View>: View {
         }
         .padding(.vertical, chevron ? 0 : rem * 0.65)
         .padding(.horizontal, chevron ? rem * 0.25 : 0)
-        // The page's summary is as tall as its padding and line make it (the ⓘ's 41.58 at 17 pt), not 44; the tap target is 44 all the same.
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { summaryHeight = $0 }
-        .contentShape(Rectangle().inset(by: -max(0, Tokens.tapMin - summaryHeight) / 2))
+        // `.rule-fold > summary { min-height: var(--tap-min) }`: the chevron fold is 44 pt tall on the page. The ⓘ's summary has no min-height (41.58 at 17 pt):
+        // `TapFrame` gives it its 44 pt frame all the same, without taking the extra from the layout.
+        .frame(maxWidth: .infinity, minHeight: chevron ? Tokens.tapMin : nil, maxHeight: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     /// The page's marker is inline (`list-style-position: inside`): it stands where the first line starts, and the lines that wrap start under it, at the
@@ -95,6 +96,21 @@ struct FoldView<Label: View, Content: View>: View {
             .overlay(alignment: .bottom) { Rectangle().fill(edge).frame(height: 2) }
             .rotationEffect(.degrees(isOpen ? -135 : 45))
             .animation(turn, value: isOpen)
+    }
+}
+
+/// Lays its one child out at its natural height but places it with a frame of at least `minHeight`, the extra hanging out evenly above and below, so the layout keeps the
+/// page's own pitch (a summary 41.58 tall) while the tap target and the accessibility frame are 44 (CLAUDE.md: nothing to tap is smaller). Where the extra overlaps a neighbour's
+/// frame (1.2 pt each side) the later of the two in drawing order wins a hit, as for any two overlapping frames.
+private struct TapFrame: Layout {
+    let minHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: bounds.width, height: max(bounds.height, minHeight)))
     }
 }
 
