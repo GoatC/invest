@@ -20,9 +20,9 @@ extension View {
 
 /// The font of a run of text as the page draws it: the system font at the size, monospaced digits (`font-variant-numeric: tabular-nums`) and SF Rounded where asked.
 ///
-/// The system font at 20 pt and up switches its Chinese to PingFang's *Display* cut, whose characters are 3.3 % narrower than the *Text* cut WebKit draws at every
-/// size (觀察清單: 77.0 against the page's 79.5 at 20.06 pt). The width is given back as a kern on each Chinese character (`LVFont.attributed`, `cjkKern`): a font made at
-/// 19.99 pt and scaled by a font matrix keeps the Text cut but its glyphs are cut off by the line's box, so the kern it is.
+/// The system font at 20 pt and up switches its Chinese to PingFang's *Display* cut (`.PingFangUIDisplayTC`: at 20.06 pt the advance of 風 is 19.19 and its ink 16.78
+/// tall), where WebKit draws the *Text* cut at every size (`.PingFangUITextTC`: 19.87 and 17.33; 觀察清單 is 79.5 on the page). Each Chinese character at `displayCut` and
+/// up therefore gets the Text cut as its own font (`chineseFont`), so its advance and its ink are the page's.
 enum LVFont {
     static func ui(size: CGFloat, weight: UIFont.Weight, rounded: Bool = false, tabular: Bool = true) -> UIFont {
         var descriptor = UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor
@@ -32,32 +32,36 @@ enum LVFont {
         return UIFont(descriptor: descriptor, size: size)
     }
 
-    /// What one Chinese character is wider in the Text cut than in the cut the system font gives at `size` (0 below `displayCut`, where it is the Text cut).
-    /// Any kern, however small, also stops the system from compressing full-width punctuation (`）。` is two full advances on the page).
-    static func cjkKern(size: CGFloat, weight: UIFont.Weight) -> CGFloat {
-        guard size >= displayCut else { return plainKern }
+    /// The Text cut of the system font's Chinese at `size` and `weight`, for a size from `displayCut` up (below it, the system font's own Chinese is the Text cut: nil).
+    /// The cut is what the system font gives a Chinese character at `textCap`; its face is made again at `size` (`CTFontCreateWithGraphicsFont` keeps the face: a font
+    /// made from the system font's descriptor at 20 pt would be the Display cut again). The CTFont is a UIFont (toll-free).
+    static func chineseFont(size: CGFloat, weight: UIFont.Weight) -> UIFont? {
+        guard size >= displayCut else { return nil }
         let key = "\(size)/\(weight.rawValue)"
-        if let known = kerns[key] { return known }
-        func advance(_ pt: CGFloat) -> CGFloat { ("風" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: pt, weight: weight)]).width }
-        let kern = max(plainKern, advance(textCap) * size / textCap - advance(size))
-        kerns[key] = kern
-        return kern
+        if let known = chineseFonts[key] { return known }
+        let cascaded = NSAttributedString(string: "風", attributes: [.font: UIFont.systemFont(ofSize: textCap, weight: weight)])
+        guard let run = (CTLineGetGlyphRuns(CTLineCreateWithAttributedString(cascaded)) as? [CTRun])?.first,
+              let ct = (CTRunGetAttributes(run) as? [CFString: Any])?[kCTFontAttributeName] else { return nil }
+        let font = unsafeBitCast(CTFontCreateWithGraphicsFont(CTFontCopyGraphicsFont(ct as! CTFont, nil), size, nil, nil), to: UIFont.self)
+        chineseFonts[key] = font
+        return font
     }
 
-    /// The kern of every character that is not Chinese: nothing seen, but a kern of any value switches off the punctuation compression for the run.
+    /// The kern of every character: nothing seen, but a kern of any value switches off the system's compression of full-width punctuation for the run (`）。` is two
+    /// full advances on the page).
     static let plainKern: CGFloat = 0.0001
 
-    /// A string as it is drawn: the zero-width spaces of `hanWrapped`, and each Chinese character's kern (`cjkKern`), every other character's `plainKern`.
+    /// A string as it is drawn: the zero-width spaces of `hanWrapped`, each Chinese character in its own font (`chineseFont`), every character's `plainKern`.
     /// ZhLabel, `zhText` and InlineText draw it, and FitText measures it, so what is measured is what is drawn.
     /// `after` is the last character of the run before this one, where this is a run of a longer line (`hanWrapped(after:)`).
     static func attributed(_ text: String, size: CGFloat, weight: UIFont.Weight, trimDot: Bool = false, after: Character? = nil) -> AttributedString {
         var all = AttributedString(text.hanWrapped(after: after))
-        let chinese = cjkKern(size: size, weight: weight)
+        let chinese = chineseFont(size: size, weight: weight).map { Font($0) }
         var index = all.startIndex
         while index < all.endIndex {
             let next = all.index(afterCharacter: index)
-            let isChinese = all.characters[index].unicodeScalars.first?.isChinese ?? false
-            all[index..<next].kern = isChinese ? chinese : plainKern
+            all[index..<next].kern = plainKern
+            if let chinese, all.characters[index].unicodeScalars.first?.isChinese ?? false { all[index..<next].font = chinese }
             // The ⓘ is drawn in the font the page gets for it (InfoGlyph), not the fallback of Chinese text.
             if all.characters[index] == InfoGlyph.character { all[index..<next].font = InfoGlyph.font(size: size) }
             index = next
@@ -93,11 +97,11 @@ enum LVFont {
     /// The width of `text` drawn with `attributed` in the font `ui` gives.
     static func width(_ text: String, size: CGFloat, weight: UIFont.Weight, rounded: Bool = false, tabular: Bool = true) -> CGFloat {
         let ns = NSMutableAttributedString(string: text.hanWrapped, attributes: [.font: ui(size: size, weight: weight, rounded: rounded, tabular: tabular), .kern: plainKern])
-        let chinese = cjkKern(size: size, weight: weight)
+        let chinese = chineseFont(size: size, weight: weight)
         var at = 0
         for character in ns.string {
             let length = String(character).utf16.count
-            if character.unicodeScalars.first?.isChinese ?? false { ns.addAttribute(.kern, value: chinese, range: NSRange(location: at, length: length)) }
+            if let chinese, character.unicodeScalars.first?.isChinese ?? false { ns.addAttribute(.font, value: chinese, range: NSRange(location: at, length: length)) }
             if character == InfoGlyph.character { ns.addAttribute(.font, value: InfoGlyph.uiFont(size: size), range: NSRange(location: at, length: length)) }
             at += length
         }
@@ -106,7 +110,7 @@ enum LVFont {
 
     /// WebKit lays an SVG text (ECharts' charts) out at the font size times the device scale, then divides by the scale: at 3x a 11 pt label is shaped as a 33 pt font,
     /// the system font's Display cut, whose Latin advances are tighter (`0%` 15.80 against 17.24; the page's dump 15.81). What a non-Chinese character is wider in the
-    /// Text cut at `size` than in that: its advance at `size` less its advance at `size * scale`, divided by `scale`. The Chinese keeps its own advances (`cjkKern`).
+    /// Text cut at `size` than in that: its advance at `size` less its advance at `size * scale`, divided by `scale`. The Chinese keeps its own advances.
     static func chartKern(_ character: Character, size: CGFloat, weight: UIFont.Weight, scale: CGFloat) -> CGFloat {
         if character.unicodeScalars.first?.isChinese ?? false { return 0 }
         func advance(_ pt: CGFloat) -> CGFloat { (String(character) as NSString).size(withAttributes: [.font: ui(size: pt, weight: weight)]).width }
@@ -145,7 +149,7 @@ enum LVFont {
 
     /// Below this size the system font's Chinese is the Text cut.
     private static let textCap: CGFloat = 19.99
-    private static var kerns: [String: CGFloat] = [:]
+    private static var chineseFonts: [String: UIFont] = [:]
 }
 
 /// A model string drawn as the page's line breaking and glyph widths have it (`hanWrapped`, `LVFont.attributed`). `zh(x).lv(...)` is the Text with the page's font;
