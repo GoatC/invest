@@ -72,6 +72,7 @@ private struct DonutChart: View {
     let lens: DonutLens
     @Binding var selected: String?
     @Rem private var rem
+    @Environment(\.displayScale) private var scale
 
     /// A SectorMark's `innerRadius: .ratio(r)` is a share of its own `outerRadius`, where ECharts' `radius: ['40%', '62%']` are both shares of the plot radius.
     /// The ECharts option's width under which the ring is drawn smaller (components/echarts.ts NARROW).
@@ -167,7 +168,7 @@ private struct DonutChart: View {
                 }
                 .stroke(Tokens.muted.color, lineWidth: 1)
                 // Room enough for "100%"; the text sits against the line's end, `labelGap` from it.
-                Text(call.slice.ring).font(.system(size: Self.labelPt)).foregroundStyle(Tokens.text.color).monospacedDigit()
+                Text(LVFont.chartAttributed(call.slice.ring, size: Self.labelPt, weight: .regular, scale: scale)).font(.system(size: Self.labelPt)).foregroundStyle(Tokens.text.color).monospacedDigit()
                     .frame(width: Self.labelBox, alignment: call.right ? .leading : .trailing)
                     .position(x: call.end.x + (call.right ? Self.labelGap + Self.labelBox / 2 : -Self.labelGap - Self.labelBox / 2), y: call.end.y)
             }
