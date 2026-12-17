@@ -66,6 +66,14 @@ final class ChineseTextTests: XCTestCase {
         XCTAssertEqual(lines("風險值很很，高"), ["風險值很", "很，高"])
     }
 
+    /// A measure that is not additive: the pair `A,` is kerned 3 closer, the pair `QQ` 3 apart. WebKit tests the width of the whole line, so `0A,` fits where its letters' sum does not,
+    /// and `QQ` breaks where the sum fits.
+    func testAnywhereMeasuresTheWholeLineNotTheSumOfItsCharacters() {
+        func kerned(_ text: String) -> CGFloat { CGFloat(text.count) * 10 - (text.contains("A,") ? 3 : 0) + (text.contains("QQ") ? 3 : 0) }
+        XCTAssertEqual("0A,".anywhereLines(room: 28, width: kerned), ["0A,"])
+        XCTAssertEqual("QQ".anywhereLines(room: 22, width: kerned), ["Q", "Q"])
+    }
+
     func testAnywhereLeavesTheFirstLineEmptyWhenAUnitDoesNotFitBesideTheLead() {
         XCTAssertEqual(lines("AB", lead: 30), ["AB"])
         XCTAssertEqual(lines("ABCD", lead: 30), ["", "ABCD"])

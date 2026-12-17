@@ -324,8 +324,8 @@ extension Text {
 /// height puts it where the font's metrics and the pixel grid leave it, not the em below the top it was assumed to be), and is as tall as its lines are in CSS: `line` each
 /// (SwiftUI's own line heights are whole pixels, so the sum of a card's lines drifted from the page's by up to a pixel a line, each way).
 ///
-/// The child's own height is n lines of `onGrid(box)` (each within a sixth of a point of `line`), and `sizeThatFits` divides it by `line` and rounds: the error would have to reach
-/// half a line to change n, and it is under 0.17 pt a line, so n is the number of lines whatever the text. The baseline is the first line's, at the proposal's width.
+/// The child's own height is n lines of `onGrid(box)` (each within a sixth of a point of `line`, the same sign on every line), and `sizeThatFits` divides it by `line` and rounds: the error
+/// would have to reach half a line to change n, which takes n of 3 x box lines or more (about 69 lines at 17 pt), so n is the number of lines for every text of the dashboard. The baseline is the first line's, at the proposal's width.
 private struct BaselineAt: Layout {
     let target: CGFloat
     let line: CGFloat

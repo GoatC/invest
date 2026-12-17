@@ -39,7 +39,7 @@ struct InfoButton: View {
     @EnvironmentObject private var context: NativeContext
     @Rem private var rem
     var body: some View {
-        let size = rem.px * 1.1, line = size * Tokens.bodyLineHeight
+        let size = rem.px * 1.1, line = LVFont.lineBox(size: size, lineHeight: Tokens.bodyLineHeight)
         let width = LVFont.width(mark, size: size, weight: .regular)
         let height = max(Tokens.tapMin, line + rem * 1.3)
         return Button { context.info(text) } label: {

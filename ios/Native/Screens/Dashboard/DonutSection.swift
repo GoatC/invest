@@ -168,6 +168,7 @@ private struct DonutChart: View {
                 }
                 .stroke(Tokens.muted.color, lineWidth: 1)
                 // Room enough for "100%"; the text sits against the line's end, `labelGap` from it.
+                // `.monospacedDigit()`: the page's SVG text is tabular-nums, and the kern of `chartAttributed` is taken from tabular advances (Mac measure of the same arithmetic: `23%` 24.574, `5%` 17.197; the page 24.578 and 17.203).
                 Text(LVFont.chartAttributed(call.slice.ring, size: Self.labelPt, weight: .regular, scale: scale)).font(.system(size: Self.labelPt)).foregroundStyle(Tokens.text.color).monospacedDigit()
                     .frame(width: Self.labelBox, alignment: call.right ? .leading : .trailing)
                     .position(x: call.end.x + (call.right ? Self.labelGap + Self.labelBox / 2 : -Self.labelGap - Self.labelBox / 2), y: call.end.y)
@@ -283,7 +284,7 @@ private struct SliceTable: View {
                 zh(slice.label).lv(rem.px * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color).fixedSize(horizontal: !lens.cards, vertical: false)
             }
             // The row is 0.45rem of padding either side of its line, 35.5 pt: the hit area reaches 12 pt beyond the line, for 44.
-            .contentShape(Rectangle().inset(by: -(Tokens.tapMin - rem * 0.88 * Tokens.bodyLineHeight) / 2))
+            .contentShape(Rectangle().inset(by: -(Tokens.tapMin - LVFont.lineBox(size: rem.px * 0.88, lineHeight: Tokens.bodyLineHeight)) / 2))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(slice.a11y)

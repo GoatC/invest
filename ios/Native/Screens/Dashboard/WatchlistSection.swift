@@ -57,7 +57,7 @@ struct WatchlistSection: View {
         if let light = row.light {
             // The status icon is an inline box 1.1rem wide with the glyph centred: a quarter em either side of it, and 0.15 em more (measured: the page's ink is 2.67 pt
             // and its link 5.33 pt further right at 17.85 pt).
-            let more = rem * 1.05 * 0.15
+            let more = rem.px * 1.05 * 0.15 // a kern is an inline advance, not a layout length: not floored
             runs += [.init(text: " "), .init(text: "\u{2005}", kern: more), .init(text: light.icon, color: ToneStyle.statusIcon(light.tone), bold: true), .init(text: "\u{2005}", kern: more), .init(text: light.text, href: light.href)]
         }
         return runs

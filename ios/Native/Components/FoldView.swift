@@ -5,8 +5,8 @@ import SwiftUI
 /// without a height animation, as the page's does (nothing in the CSS animates a fold's height).
 ///
 /// | selector | value |
-/// | details > summary | `--accent`, 400 (600 for `details.risk-details`: `weight`), padding 0.65rem 0, at least 44 pt tall |
-/// | .rule-fold > summary (`chevron`) | padding 0 0.25rem (html[data-shell]), at least 44 pt tall |
+/// | details > summary | `--accent`, 400 (600 for `details.risk-details`: `weight`), padding 0.65rem 0, its natural height; a 44 pt tap and accessibility frame (`TapFrame`) |
+/// | .rule-fold > summary (`chevron`) | padding 0 0.25rem (html[data-shell]), at least 44 pt tall (`min-height: var(--tap-min)`) |
 /// | open: summary to content (`openGap`) | 0.75rem under `details.risk-details[open] > summary` and `.rule-fold[open] > .alert-group`; none in a nested fold |
 /// | summary text | starts one em after the marker's left on its first line; lines 2 and after start at the summary's left, under the marker (`list-style-position: inside`: verdict-2 item 6) |
 /// | summary marker (the page's disclosure triangle) | a right-pointing triangle with rounded corners, 10.67 pt square at 17 pt text (0.627 of the summary's font size) at 1.67 pt (0.098 em) from the summary's left, vertically centred on the first line, in the summary's colour (`markerColor`: `--accent`, `--muted` for `details.info`); the text starts the marker's advance after the summary's left (▶ or ▼ and a space in the summary's font: 17.42 closed and 16.83 open at 17 pt, 600); open it points down; no transition |
