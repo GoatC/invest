@@ -181,9 +181,18 @@ struct ZhLabel: View {
     var size: CGFloat = 0
     var weight: UIFont.Weight = .regular
     var trimDot = false
+    var underline = false
+    @Environment(\.displayScale) private var scale
 
     // The name VoiceOver reads is the plain text: the break characters are not in it.
-    var body: some View { Text(LVFont.closed(size > 0 ? LVFont.attributed(text, size: size, weight: weight, trimDot: trimDot) : AttributedString(text.hanWrapped))).accessibilityLabel(text) }
+    @ViewBuilder var body: some View {
+        let drawn = Text(LVFont.closed(size > 0 ? LVFont.attributed(text, size: size, weight: weight, trimDot: trimDot) : AttributedString(text.hanWrapped)))
+        if underline { drawn.customAttribute(WebUnderlineRun()).textRenderer(WebUnderline(size: size, color: Tokens.accent.color, scale: scale)).accessibilityLabel(text) }
+        else { drawn.accessibilityLabel(text) }
+    }
+
+    /// Underlined as the page underlines a link (`WebUnderline`), in the accent.
+    func underlined() -> ZhLabel { var copy = self; copy.underline = true; return copy }
 
     /// Draws a middle dot with the width WebKit gives it (the poster's capsule).
     func trimmingDot() -> ZhLabel { var copy = self; copy.trimDot = true; return copy }
@@ -332,5 +341,31 @@ private struct BaselineAt: Layout {
         guard let child = subviews.first else { return }
         let size = ProposedViewSize(width: bounds.width, height: nil)
         child.place(at: CGPoint(x: bounds.minX, y: bounds.minY + target - child.dimensions(in: size)[.firstTextBaseline]), anchor: .topLeading, proposal: size)
+    }
+}
+
+/// Marks the Text whose runs `WebUnderline` underlines.
+struct WebUnderlineRun: TextAttribute {}
+
+/// An auto underline as WebKit draws it (`text-decoration: underline`, thickness and offset auto): SwiftUI's `.underline()` sits at the font's own underline position and takes no
+/// offset. The thickness is `max(1, size / 16)` snapped up to the device pixel; the top is the run's baseline plus `max(1, ceil(thickness / 2))`, snapped to the device pixel
+/// (measured on the page at 17 pt: 4 device pixels, its top one point under the baseline). Each run of each line is drawn, so a link that wraps is underlined on every line.
+struct WebUnderline: TextRenderer {
+    let size: CGFloat
+    let color: Color
+    let scale: CGFloat
+
+    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+        let thickness = max(1, size / 16)
+        let gap = max(1, (thickness / 2).rounded(.up))
+        let height = (thickness * scale).rounded(.up) / scale
+        for line in layout {
+            ctx.draw(line)
+            for run in line where run[WebUnderlineRun.self] != nil {
+                let bounds = run.typographicBounds
+                let top = ((bounds.origin.y + gap) * scale).rounded() / scale
+                ctx.fill(Path(CGRect(x: bounds.origin.x, y: top, width: bounds.width, height: height)), with: .color(color))
+            }
+        }
     }
 }

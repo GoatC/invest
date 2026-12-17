@@ -192,9 +192,10 @@ struct InlineText: View {
     var inset: CGFloat = 0
     @Environment(\.columnWidth) private var column
     @EnvironmentObject private var context: NativeContext
+    @Environment(\.displayScale) private var scale
 
     var body: some View {
-        lines.lv(size).foregroundStyle(color.color).tint(Tokens.accent.color)
+        lines.lv(size).textRenderer(WebUnderline(size: size, color: Tokens.accent.color, scale: scale)).foregroundStyle(color.color).tint(Tokens.accent.color)
             // The text's name is its words without the layout spaces (U+2005); each link is its own element, reached as the page's links are.
             .accessibilityElement(children: .ignore)
             .accessibilityChildren {
@@ -215,33 +216,33 @@ struct InlineText: View {
         if let first = runs.first, first.href == nil, case let unit = first.text.firstUnit, !unit.isEmpty,
            LVFont.width(unit, size: size, weight: first.bold ? .bold : .regular) > column - inset + 0.5 {
             VStack(alignment: .leading, spacing: 0) {
-                Text(attributed([Run(text: unit, color: first.color, bold: first.bold)])).fixedSize(horizontal: true, vertical: false)
+                text([Run(text: unit, color: first.color, bold: first.bold)]).fixedSize(horizontal: true, vertical: false)
                     .frame(width: column - inset, alignment: .leading) // the line keeps the column's width; the word runs past it
-                Text(attributed([Run(text: String(first.text.dropFirst(unit.count)), color: first.color, bold: first.bold, kern: first.kern)] + runs.dropFirst(), after: unit.last))
+                text([Run(text: String(first.text.dropFirst(unit.count)), color: first.color, bold: first.bold, kern: first.kern)] + runs.dropFirst(), after: unit.last)
             }
         } else {
-            Text(attributed(runs))
+            text(runs)
         }
     }
 
-    private func attributed(_ runs: [Run], after: Character? = nil) -> AttributedString {
-        var all = AttributedString()
+    /// The runs as one Text; a link's runs carry the mark `WebUnderline` draws the page's underline under.
+    private func text(_ runs: [Run], after: Character? = nil) -> Text {
+        var all = Text("")
         var before = after
         for run in runs {
             var part = LVFont.attributed(run.text, size: size, weight: run.bold ? .bold : .regular, after: before)
             if let href = run.href, let url = URL(string: href) {
                 part.link = url
-                part.underlineStyle = .single
                 part.foregroundColor = Tokens.accent.color
             } else if let color = run.color {
                 part.foregroundColor = color.color
             }
             if run.bold { part.inlinePresentationIntent = .stronglyEmphasized }
             if run.kern != 0 { part.kern = (part.kern ?? 0) + run.kern }
-            all.append(part)
+            all = all + (run.href == nil ? Text(part) : Text(part).customAttribute(WebUnderlineRun()))
             before = run.text.last ?? before
         }
-        return LVFont.closed(all)
+        return all.closed
     }
 }
 
