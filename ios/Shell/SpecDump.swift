@@ -55,8 +55,26 @@ enum SpecDump {
       if (!r.width || !r.height) continue;
       const s = getComputedStyle(el);
       const text = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).filter(Boolean).join(' ');
+      // The first line's own inline box and baseline: the first character's range rect (top, bottom) and, where the element lays its text out inline (not flex or grid),
+      // the bottom of a zero-size inline-block set on the baseline just before the text, put there and taken away at once.
+      let line = null;
+      const tn = text && [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+      if (tn) {
+        const at = tn.textContent.search(/[^ \\n\\t]/), range = document.createRange();
+        range.setStart(tn, at); range.setEnd(tn, at + 1);
+        const q = range.getClientRects()[0];
+        let baseline = null;
+        if (!/flex|grid/.test(s.display)) {
+          const mark = document.createElement('i');
+          mark.style.cssText = 'display:inline-block;width:0;height:0;margin:0;padding:0;border:0;vertical-align:baseline';
+          tn.parentNode.insertBefore(mark, tn);
+          baseline = mark.getBoundingClientRect().bottom + scrollY;
+          mark.remove();
+        }
+        if (q) line = { top: q.top + scrollY, bottom: q.bottom + scrollY, left: q.left + scrollX, baseline };
+      }
       boxes.push({
-        sel: sel(el), text,
+        sel: sel(el), text, line,
         x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height,
         font: { family: s.fontFamily, size: px(s.fontSize), weight: s.fontWeight, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, numeric: s.fontVariantNumeric },
         color: s.color, background: s.backgroundColor,
