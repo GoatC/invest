@@ -90,7 +90,7 @@ struct ScreenTableView: View {
     @ViewBuilder private func cardCell(_ cell: TableCell, column: LongViewCore.TableColumn?) -> some View {
         if !cell.text.isEmpty || cell.note != nil {
             VStack(alignment: .leading, spacing: 0) {
-                if let column, !column.label.isEmpty { columnName(column.label) }
+                if let column, !column.label.isEmpty { columnName(column.label, room: (cardWidth - rem) / 2) }
                 text(cell, weight: .regular, room: (cardWidth - rem) / 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,8 +99,8 @@ struct ScreenTableView: View {
         }
     }
 
-    private func columnName(_ label: String) -> some View {
-        zh(label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+    private func columnName(_ label: String, room: CGFloat) -> some View {
+        zh(anywhere(label, size: rem * 0.75, weight: .regular, room: room)).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
     }
 
     /// What VoiceOver reads for a card's cell: the column's name, the text and its note, the non-empty parts apart by a space.
@@ -109,12 +109,38 @@ struct ScreenTableView: View {
         return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    /// A word too wide for `room` breaks at any character, as the row cards' cells do (`overflow-wrap: anywhere`, globals.css:3155); a word that fits stays whole (1 pt of tolerance: WebKit's width and ours differ by a fraction, and `ANT,` at 68.5 is the page's whole line).
-    private func anywhere(_ text: String, size: CGFloat, weight: Font.Weight, room: CGFloat?) -> String {
-        guard let room else { return text }
-        return text.split(separator: " ", omittingEmptySubsequences: false).map { word in
-            LVFont.width(String(word), size: size, weight: weight.uiFontWeight) > room + 1 ? word.map(String.init).joined(separator: "\u{200B}") : String(word)
-        }.joined(separator: " ")
+    /// The lines WebKit makes of a row card's cell (`overflow-wrap: anywhere`, globals.css:3155), joined with `\n` so the break is the same whatever SwiftUI's line breaking does:
+    /// a word goes on the line while it fits (width <= room + `slack`); one that does not goes to the next line, and a word wider than a line of its
+    /// own is broken at any character, each going on the line while it fits. `lead` is the width already on the first line (the text before a note). Text with Chinese in it is left
+    /// to `hanWrapped`, which breaks it between its characters.
+    private func anywhere(_ text: String, size: CGFloat, weight: Font.Weight, room: CGFloat?, lead: CGFloat = 0) -> String {
+        guard let room, !text.unicodeScalars.contains(where: { $0.isChinese }) else { return text }
+        let ui = weight.uiFontWeight
+        func width(_ piece: String) -> CGFloat { LVFont.width(piece, size: size, weight: ui) }
+        let space = width(" "), limit = room + Self.slack
+        var lines: [String] = [], line = "", used = lead
+        for word in text.split(separator: " ", omittingEmptySubsequences: false).map(String.init) {
+            let wide = width(word), gap = line.isEmpty ? 0 : space
+            if used + gap + wide <= limit { line += (line.isEmpty ? "" : " ") + word; used += gap + wide; continue }
+            if used > 0 { lines.append(line); line = ""; used = 0 }
+            if wide <= limit { line = word; used = wide; continue }
+            for character in word {
+                let one = width(String(character))
+                if used + one <= limit || used == 0 { line.append(character); used += one } else { lines.append(line); line = String(character); used = one }
+            }
+        }
+        lines.append(line)
+        return lines.joined(separator: "\n")
+    }
+
+    /// shortcut: the page's cell fits `0A,` (68.88 in WebKit's own measure at AX5, the same as UIKit's) and breaks `QQ` (68.92) in a 68.5 pt column, so the limit sits 0.4 above the
+    /// room; WebKit's reason for the extra width was not found. Upgrade by measuring a pair of words straddling the limit at another text size.
+    private static let slack: CGFloat = 0.4
+
+    /// The width the last line of a broken text takes, and the space after it, for the note that follows on that line.
+    private func trailing(_ broken: String, size: CGFloat, weight: Font.Weight) -> CGFloat {
+        let ui = weight.uiFontWeight
+        return LVFont.width((broken.split(separator: "\n", omittingEmptySubsequences: false).last.map(String.init) ?? "") + " ", size: size, weight: ui)
     }
 
     /// A cell's text, its note after it in `--muted`. `room` is the width a row card gives it (nil in a plain table).
@@ -122,9 +148,14 @@ struct ScreenTableView: View {
         // A <th> in a body row (the correlations' row titles) is drawn as a column head: 0.8rem, 600, --muted.
         if cell.header { return AnyView(zh(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
         let figure: Font.Weight = weight == .semibold ? .black : .bold
-        let main: Text = zhText(anywhere(cell.text, size: rem * 0.88, weight: cell.strong ? figure : weight, room: room), size: rem * 0.88, weight: cell.strong ? figure : weight).fontWeight(cell.strong ? figure : nil)
+        let size = rem * 0.88, mainWeight: Font.Weight = cell.strong ? figure : weight
+        let broken = anywhere(cell.text, size: size, weight: mainWeight, room: room)
+        let main: Text = zhText(broken, size: size, weight: mainWeight).fontWeight(cell.strong ? figure : nil)
         var line: Text = main
-        if let note = cell.note { line = main + Text(" ") + zhText(anywhere(note, size: rem * 0.88, weight: weight, room: room), size: rem * 0.88, weight: weight).foregroundStyle(Tokens.muted.color) }
+        if let note = cell.note {
+            let lead = room == nil || cell.text.isEmpty ? 0 : trailing(broken, size: size, weight: mainWeight)
+            line = main + Text(" ") + zhText(anywhere(note, size: size, weight: weight, room: room, lead: lead), size: size, weight: weight).foregroundStyle(Tokens.muted.color)
+        }
         return AnyView(line.closed.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color).accessibilityLabel([cell.text, cell.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
     }
 }
