@@ -43,6 +43,40 @@ extension String {
         return unit
     }
 
+    /// The lines WebKit makes of a text under `overflow-wrap: anywhere`, greedily: a unit (a Latin word, or a Han character with the closing marks that stay with it, as
+    /// `hanWrapped` joins them) goes on the line while the line with it, as `width` measures that whole string, is no wider than `room`; one that does not goes down whole, and a
+    /// unit wider than a line of its own is broken at any character. `lead` is what already stands on the first line (the text before a note): a unit that does not fit
+    /// beside it goes to the next line and the first stays empty.
+    public func anywhereLines(room: CGFloat, lead: CGFloat = 0, width: (String) -> CGFloat) -> [String] {
+        var units: [(text: String, space: Bool)] = []
+        var space = false, split = false, glue = false
+        for character in hanWrapped {
+            switch character {
+            case " ": space = true
+            case "\u{200B}": split = true
+            case "\u{2060}": glue = true
+            default:
+                if units.isEmpty || (!glue && (split || space)) { units.append((String(character), space && !units.isEmpty)) }
+                else { units[units.count - 1].text += (space ? " " : "") + String(character) }
+                space = false; split = false; glue = false
+            }
+        }
+        var lines: [String] = [], line = "", beside = lead
+        func fits(_ candidate: String) -> Bool { beside + width(candidate) <= room }
+        for unit in units {
+            let candidate = line.isEmpty ? unit.text : line + (unit.space ? " " : "") + unit.text
+            if fits(candidate) { line = candidate; continue }
+            if !line.isEmpty || beside > 0 { lines.append(line); line = ""; beside = 0 }
+            if fits(unit.text) { line = unit.text; continue }
+            for character in unit.text {
+                let more = line + String(character)
+                if line.isEmpty || fits(more) { line = more } else { lines.append(line); line = String(character) }
+            }
+        }
+        lines.append(line)
+        return lines
+    }
+
     private static let closing: Set<Character> = ["）", "」", "』", "〉", "》", "】", "〕", "］", "｝", "，", "。", "、", "；", "：", "！", "？", "．", "・", "…", "”", "’"]
     private static let opening: Set<Character> = ["（", "「", "『", "〈", "《", "【", "〔", "［", "｛", "“", "‘"]
 

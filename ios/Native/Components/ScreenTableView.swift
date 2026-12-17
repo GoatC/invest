@@ -109,33 +109,13 @@ struct ScreenTableView: View {
         return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    /// The lines WebKit makes of a row card's cell (`overflow-wrap: anywhere`, globals.css:3155), joined with `\n` so the break is the same whatever SwiftUI's line breaking does:
-    /// a word goes on the line while it fits (width <= room + `slack`); one that does not goes to the next line, and a word wider than a line of its
-    /// own is broken at any character, each going on the line while it fits. `lead` is the width already on the first line (the text before a note). Text with Chinese in it is left
-    /// to `hanWrapped`, which breaks it between its characters.
+    /// The lines WebKit makes of a row card's cell (`overflow-wrap: anywhere`, globals.css:3155), joined with `\n` so the break is the same whatever SwiftUI's line breaking does
+    /// (`String.anywhereLines`: WebKit tests the width of the whole line with the next unit, kerning included). `lead` is the width already on the first line (the text before a note).
     private func anywhere(_ text: String, size: CGFloat, weight: Font.Weight, room: CGFloat?, lead: CGFloat = 0) -> String {
-        guard let room, !text.unicodeScalars.contains(where: { $0.isChinese }) else { return text }
+        guard let room else { return text }
         let ui = weight.uiFontWeight
-        func width(_ piece: String) -> CGFloat { LVFont.width(piece, size: size, weight: ui) }
-        let space = width(" "), limit = room + Self.slack
-        var lines: [String] = [], line = "", used = lead
-        for word in text.split(separator: " ", omittingEmptySubsequences: false).map(String.init) {
-            let wide = width(word), gap = line.isEmpty ? 0 : space
-            if used + gap + wide <= limit { line += (line.isEmpty ? "" : " ") + word; used += gap + wide; continue }
-            if used > 0 { lines.append(line); line = ""; used = 0 }
-            if wide <= limit { line = word; used = wide; continue }
-            for character in word {
-                let one = width(String(character))
-                if used + one <= limit || used == 0 { line.append(character); used += one } else { lines.append(line); line = String(character); used = one }
-            }
-        }
-        lines.append(line)
-        return lines.joined(separator: "\n")
+        return text.anywhereLines(room: room, lead: lead) { LVFont.width($0, size: size, weight: ui) }.joined(separator: "\n")
     }
-
-    /// shortcut: the page's cell fits `0A,` (68.88 in WebKit's own measure at AX5, the same as UIKit's) and breaks `QQ` (68.92) in a 68.5 pt column, so the limit sits 0.4 above the
-    /// room; WebKit's reason for the extra width was not found. Upgrade by measuring a pair of words straddling the limit at another text size.
-    private static let slack: CGFloat = 0.4
 
     /// The width the last line of a broken text takes, and the space after it, for the note that follows on that line.
     private func trailing(_ broken: String, size: CGFloat, weight: Font.Weight) -> CGFloat {

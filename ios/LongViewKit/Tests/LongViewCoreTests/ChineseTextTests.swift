@@ -42,4 +42,32 @@ final class ChineseTextTests: XCTestCase {
     func testTheBreakCharactersAreNotInThePlainText() {
         XCTAssertEqual("週三".hanWrapped.replacingOccurrences(of: zwsp, with: "").replacingOccurrences(of: joiner, with: ""), "週三")
     }
+
+    /// A monospaced measure: ten points a character, so a room of 55 holds five.
+    private func lines(_ text: String, room: CGFloat = 55, lead: CGFloat = 0) -> [String] { text.anywhereLines(room: room, lead: lead) { CGFloat($0.count) * 10 } }
+
+    func testAnywhereKeepsAWordThatFitsOnItsLine() {
+        XCTAssertEqual(lines("AB CD"), ["AB CD"])
+        XCTAssertEqual(lines("ABCDE"), ["ABCDE"])
+    }
+
+    func testAnywhereMovesAWordThatDoesNotFitDownWhole() {
+        XCTAssertEqual(lines("AB CDEF"), ["AB", "CDEF"])
+        XCTAssertEqual(lines("AB CD EFG"), ["AB CD", "EFG"])
+    }
+
+    func testAnywhereBreaksAWordWiderThanALineAtAnyCharacter() {
+        XCTAssertEqual(lines("AB CDEFGHIJKL"), ["AB", "CDEFG", "HIJKL"])
+        XCTAssertEqual(lines("QQQQQQQ"), ["QQQQQ", "QQ"])
+    }
+
+    func testAnywhereBreaksBetweenHanCharactersAndKeepsAClosingMarkWithItsCharacter() {
+        XCTAssertEqual(lines("風險值很高嗎"), ["風險值很高", "嗎"])
+        XCTAssertEqual(lines("風險值很很，高"), ["風險值很", "很，高"])
+    }
+
+    func testAnywhereLeavesTheFirstLineEmptyWhenAUnitDoesNotFitBesideTheLead() {
+        XCTAssertEqual(lines("AB", lead: 30), ["AB"])
+        XCTAssertEqual(lines("ABCD", lead: 30), ["", "ABCD"])
+    }
 }
