@@ -20,8 +20,23 @@ final class ChineseTextTests: XCTestCase {
     func testALatinWordKeepsItsColon() {
         // `INTC：` on a line of its own, never `INTC` then `：…` (the watchlist at AX5).
         XCTAssertEqual("INTC：尚無".hanWrapped, "INTC\(joiner)：\(zwsp)尚\(zwsp)無")
-        // After a space the mark is left alone.
-        XCTAssertEqual("A ：".hanWrapped, "A ：")
+        // After a space too: WebKit allows no break before a closing mark whatever comes before it (a break after the space would leave `：尚` to start a line).
+        XCTAssertEqual("A ：".hanWrapped, "A \(joiner)：")
+    }
+
+    func testAClosingMarkAtTheStartOfARunIsJoinedToTheRunBefore() {
+        // The watchlist's runs: the ticker, a space, then `：尚無…`; each run is wrapped alone, so the mark that opens one is joined to the last character of the one before.
+        XCTAssertEqual("：尚無".hanWrapped(after: " "), "\(joiner)：\(zwsp)尚\(zwsp)無")
+        XCTAssertEqual("：尚無".hanWrapped(after: nil), "：\(zwsp)尚\(zwsp)無")
+        XCTAssertEqual("尚無".hanWrapped(after: "："), "\(zwsp)尚\(zwsp)無") // the seam is a break opportunity, as inside a run
+    }
+
+    func testTheFirstUnitIsTheWordWithItsClosingMarks() {
+        XCTAssertEqual("INTC：尚無".firstUnit, "INTC：")
+        XCTAssertEqual("INTC 尚無".firstUnit, "INTC")
+        XCTAssertEqual("尚無".firstUnit, "")
+        XCTAssertEqual("：尚".firstUnit, "")
+        XCTAssertEqual("AB）」C".firstUnit, "AB）」")
     }
 
     func testTheBreakCharactersAreNotInThePlainText() {

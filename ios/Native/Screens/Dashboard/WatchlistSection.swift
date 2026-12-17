@@ -35,7 +35,7 @@ struct WatchlistSection: View {
     private func line(_ row: WatchRow) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Bullet(size: rem * 1.05).foregroundStyle(Tokens.text.color)
-            InlineText(runs: runs(row), size: rem * 1.05).frame(maxWidth: .infinity, alignment: .leading)
+            InlineText(runs: runs(row), size: rem * 1.05, inset: rem * 1.2).frame(maxWidth: .infinity, alignment: .leading)
         }
         // As the page reads it: the line's own name, then its links one by one (the ticker, the light's words), each a link with the page's name.
         .accessibilityElement(children: .ignore)

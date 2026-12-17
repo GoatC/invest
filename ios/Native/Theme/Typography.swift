@@ -49,8 +49,9 @@ enum LVFont {
 
     /// A string as it is drawn: the zero-width spaces of `hanWrapped`, and each Chinese character's kern (`cjkKern`), every other character's `plainKern`.
     /// ZhLabel, `zhText` and InlineText draw it, and FitText measures it, so what is measured is what is drawn.
-    static func attributed(_ text: String, size: CGFloat, weight: UIFont.Weight, trimDot: Bool = false) -> AttributedString {
-        var all = AttributedString(text.hanWrapped)
+    /// `after` is the last character of the run before this one, where this is a run of a longer line (`hanWrapped(after:)`).
+    static func attributed(_ text: String, size: CGFloat, weight: UIFont.Weight, trimDot: Bool = false, after: Character? = nil) -> AttributedString {
+        var all = AttributedString(text.hanWrapped(after: after))
         let chinese = cjkKern(size: size, weight: weight)
         var index = all.startIndex
         while index < all.endIndex {

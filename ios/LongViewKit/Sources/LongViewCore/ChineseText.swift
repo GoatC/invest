@@ -9,21 +9,38 @@ extension Unicode.Scalar {
 extension String {
     /// The same text with a zero-width space between the Han characters a line may be split at. WebKit breaks between any two Han characters; SwiftUI breaks
     /// Chinese by word (`…黃燈，|覆蓋` where the page breaks `…黃燈，覆蓋|`). Kinsoku holds: no break before a closing mark (`。，、：）`), none after an opening
-    /// bracket; a word joiner before a closing mark keeps it with what precedes it (`INTC：` is never split, which SwiftUI would after the Latin word).
-    public var hanWrapped: String {
-        let chars = Array(self)
+    /// bracket; a word joiner before a closing mark keeps it with what precedes it, a space or a Latin word included (`INTC：` is never split, which SwiftUI would after the Latin word).
+    public var hanWrapped: String { hanWrapped(after: nil) }
+
+    /// `hanWrapped` of a run that follows another: `previous` is the last character of what comes before it, so a closing mark that opens this run is joined to it too.
+    public func hanWrapped(after before: Character?) -> String {
+        let chars = (before.map { [$0] } ?? []) + Array(self)
         guard chars.count > 1 else { return self }
-        var out = String(chars[0])
+        var out = before == nil ? String(chars[0]) : ""
         for index in 1..<chars.count {
             let previous = chars[index - 1], next = chars[index]
             if Self.closing.contains(next) {
-                if !previous.isWhitespace { out.append("\u{2060}") }
+                out.append("\u{2060}")
             } else if Self.breakable(previous), Self.breakable(next), !Self.opening.contains(previous) {
                 out.append("\u{200B}")
             }
             out.append(next)
         }
         return out
+    }
+
+    /// The text's first stretch WebKit never breaks inside: up to the first space or Han character, and the closing marks right after it (`INTC：` of `INTC：尚無…`, whose
+    /// colon may not start a line). Empty when the text starts with a space or a Han character.
+    public var firstUnit: String {
+        var unit = "", closed = false
+        for character in self {
+            let closing = Self.closing.contains(character)
+            if character.isWhitespace || (closed && !closing) || (!closing && Self.breakable(character)) { break }
+            closed = closing && !unit.isEmpty
+            if closing && unit.isEmpty { break }
+            unit.append(character)
+        }
+        return unit
     }
 
     private static let closing: Set<Character> = ["）", "」", "』", "〉", "》", "】", "〕", "］", "｝", "，", "。", "、", "；", "：", "！", "？", "．", "・", "…", "”", "’"]
