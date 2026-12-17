@@ -35,7 +35,7 @@ struct DashboardScreen: View {
                     // value) or keeps its card's width and runs past its own box inside the card (the rule board's head), never widening the page.
                     VStack(alignment: .leading, spacing: rem * 1.25) {
                         PosterView(poster: model.poster, direction: Direction(model.direction), width: box.size.width, top: bars(box), viewportHeight: box.size.height + box.safeAreaInsets.top)
-                        sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem).environment(\.columnWidth, box.size.width - rem * 2)
+                        sections.frame(width: box.size.width - rem * 2, alignment: .leading).padding(.leading, rem.px).environment(\.columnWidth, box.size.width - rem * 2)
                         if let footer { SiteFooter(line: footer) }
                     }
                     .frame(width: box.size.width, alignment: .topLeading)
@@ -81,8 +81,8 @@ struct SiteFooter: View {
     @Rem private var rem
 
     var body: some View {
-        zh(line.text).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
-            .padding(.horizontal, rem).padding(.top, rem * 0.75).padding(.bottom, rem * 2)
+        zh(line.text).lv(rem.px * 0.85).foregroundStyle(Tokens.muted.color)
+            .padding(.horizontal, rem.px).padding(.top, rem * 0.75).padding(.bottom, rem * 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(line.a11y)
     }
@@ -99,7 +99,7 @@ struct DashboardProblemScreen: View {
         GeometryReader { box in
             ScrollView {
                 VStack(alignment: .leading, spacing: rem * 1.25) {
-                    ProblemTile(problem: problem).padding(.horizontal, rem)
+                    ProblemTile(problem: problem).padding(.horizontal, rem.px)
                     if let footer { SiteFooter(line: footer) }
                 }
                 .padding(.top, box.safeAreaInsets.top + rem * 0.15)
@@ -122,7 +122,7 @@ struct UnavailableBanner: View {
     @Rem private var rem
 
     var body: some View {
-        zh(unavailable.text).lv(rem).foregroundStyle(Tokens.infoText.color)
+        zh(unavailable.text).lv(rem.px).foregroundStyle(Tokens.infoText.color)
             .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Tokens.infoBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
@@ -158,7 +158,7 @@ struct TabRow: View {
     private func button(_ tab: Named, _ index: Int) -> some View {
         let on = index == selected
         return Button { choose(index) } label: {
-            zh(tab.label).lv(rem * 0.9).lineLimit(1)
+            zh(tab.label).lv(rem.px * 0.9).lineLimit(1)
                 .foregroundStyle((on ? Tokens.accentText : Tokens.text).color)
                 .padding(.horizontal, rem * 0.9 + 1).padding(.vertical, rem * 0.6) // the 1 pt border is outside the padding, as CSS's
                 .frame(minHeight: Tokens.tapMin)

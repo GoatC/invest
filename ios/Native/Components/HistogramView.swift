@@ -28,11 +28,11 @@ struct HistogramView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem * 0.5) {
-            FlowLayout(column: rem, row: rem * 0.25) {
+            FlowLayout(column: rem.px, row: rem * 0.25) {
                 ForEach(histogram.legend, id: \.label) { item in
                     HStack(spacing: rem * 0.4) {
                         key(item)
-                        zh(item.label).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
+                        zh(item.label).lv(rem.px * 0.85).foregroundStyle(Tokens.muted.color)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(item.a11y)
@@ -206,7 +206,7 @@ struct HistogramView: View {
         let text = Tokens.tooltipTextPt
         let box = RoundedRectangle(cornerRadius: Tokens.tooltipRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: rem * 0.15) {
-            zh(bin.tip.title).lv(rem * 0.8).foregroundStyle(Tokens.muted.color)
+            zh(bin.tip.title).lv(rem.px * 0.8).foregroundStyle(Tokens.muted.color)
             HStack(spacing: rem * 0.45) {
                 RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(barColor(bin)).frame(width: 10, height: 10)
                 zh(bin.tip.value).lv(text, weight: .bold).foregroundStyle(Tokens.text.color).frame(minWidth: text * 4.2, alignment: .trailing)

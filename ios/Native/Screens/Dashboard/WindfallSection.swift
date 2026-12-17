@@ -14,7 +14,7 @@ struct WindfallSection: View {
 
     var body: some View {
         Card(title: card.title, link: card.link, a11y: card.a11y) {
-            if let empty = card.empty { zh(empty).lv(rem).foregroundStyle(Tokens.muted.color) }
+            if let empty = card.empty { zh(empty).lv(rem.px).foregroundStyle(Tokens.muted.color) }
             if let meter = card.meter { self.meter(meter) }
             if !card.facts.isEmpty { FactsView(facts: card.facts) }
             plan
@@ -36,7 +36,7 @@ struct WindfallSection: View {
     @ViewBuilder private var plan: some View {
         switch card.plan {
         case .unavailable(let unavailable): UnavailableLine(unavailable: unavailable)
-        case .shown(let say): zh(say.text).lv(rem * 0.88).foregroundStyle((say.muted ? Tokens.muted : Tokens.text).color).accessibilityLabel(say.a11y)
+        case .shown(let say): zh(say.text).lv(rem.px * 0.88).foregroundStyle((say.muted ? Tokens.muted : Tokens.text).color).accessibilityLabel(say.a11y)
         }
     }
 }

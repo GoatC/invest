@@ -44,7 +44,7 @@ struct PosterView: View {
     #endif
     private var ring: Bool { hasRing && context.play.contains("milestone") }
     private var ringPlaying: Bool { ring && context.introAllowed }
-    private var valueSize: CGFloat { min(rem * 2.875, (width - rem * 2) / 7.8) }
+    private var valueSize: CGFloat { min(rem.px * 2.875, (width - rem * 2) / 7.8) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -62,14 +62,14 @@ struct PosterView: View {
     /// The date, the label, the value and the week capsule.
     private var texts: some View {
         VStack(alignment: .leading, spacing: rem * 0.2) {
-            zh(poster.date).lv(rem * 0.85).foregroundStyle(Tokens.muted.color).fixedSize(horizontal: false, vertical: true)
-            zh(poster.label).lv(rem * 1.35, weight: .semibold).foregroundStyle(Tokens.text.color)
+            zh(poster.date).lv(rem.px * 0.85).foregroundStyle(Tokens.muted.color).fixedSize(horizontal: false, vertical: true)
+            zh(poster.label).lv(rem.px * 1.35, weight: .semibold).foregroundStyle(Tokens.text.color)
                 .accessibilityLabel(poster.a11y).accessibilityAddTraits(.isHeader).padding(.top, rem * 0.5)
             value.padding(.top, rem * 0.35)
             if let week = poster.week { capsule(week).padding(.top, rem * 0.75) }
         }
         .environment(\.columnWidth, width - rem * 2)
-        .padding(.horizontal, rem)
+        .padding(.horizontal, rem.px)
         .padding(.top, top + rem * 0.4)
         .padding(.bottom, rem * 0.4)
         .frame(width: width, alignment: .leading)
@@ -78,16 +78,16 @@ struct PosterView: View {
     // MARK: The value
 
     private var value: some View {
-        let size = valueSize, line = max(size, rem * 1.875)
+        let size = valueSize, line = max(size, rem.px * 1.875)
         // D14: the page's figure cannot break and runs past the screen at the largest sizes; here the whole value (currency, figure and decimals) scales
         // down together just enough to fit, and never at a size where it fits.
         let natural = naturalWidth(size)
         let k = min(1, (width - rem * 2) / natural)
         return HStack(alignment: .lastTextBaseline, spacing: 0) {
-            Text(poster.value.currency).font(rounded(rem * 1.125)).foregroundStyle(Tokens.muted.color).padding(.trailing, rem * 0.2)
+            Text(poster.value.currency).font(rounded(rem.px * 1.125)).foregroundStyle(Tokens.muted.color).padding(.trailing, rem * 0.2)
             Text(poster.value.whole).font(rounded(size)).tracking(-0.02 * size).foregroundStyle(Tokens.text.color)
-            Text(poster.value.decimals).font(rounded(rem * 1.875)).tracking(-0.02 * size).foregroundStyle(Tokens.muted.color)
-                .keyframes(Motion.heroDecimals, playing: introPlaying, enabled: intro, fontSize: rem * 1.875, origin: context.introOrigin)
+            Text(poster.value.decimals).font(rounded(rem.px * 1.875)).tracking(-0.02 * size).foregroundStyle(Tokens.muted.color)
+                .keyframes(Motion.heroDecimals, playing: introPlaying, enabled: intro, fontSize: rem.px * 1.875, origin: context.introOrigin)
         }
         .fixedSize()
         // The line box is the tallest of its runs at line height 1: at the largest text sizes the decimals' (1.875rem) is taller than the value.
@@ -110,7 +110,7 @@ struct PosterView: View {
             if let d = font.fontDescriptor.withDesign(.rounded)?.addingAttributes([.featureSettings: [[UIFontDescriptor.FeatureKey.type: 6, UIFontDescriptor.FeatureKey.selector: 0]]]) { font = UIFont(descriptor: d, size: pt) }
             return (text as NSString).size(withAttributes: [.font: font, .kern: kern]).width
         }
-        return run(poster.value.currency, rem * 1.125, kern: 0) + rem * 0.2 + run(poster.value.whole, size, kern: -0.02 * size) + run(poster.value.decimals, rem * 1.875, kern: -0.02 * size)
+        return run(poster.value.currency, rem.px * 1.125, kern: 0) + rem * 0.2 + run(poster.value.whole, size, kern: -0.02 * size) + run(poster.value.decimals, rem.px * 1.875, kern: -0.02 * size)
     }
 
     private func rounded(_ size: CGFloat) -> Font {
@@ -135,10 +135,10 @@ struct PosterView: View {
             HStack(spacing: rem * 0.4) { weekParts(week) }.fixedSize()
             FlowLayout(column: rem * 0.4, row: 0) {
                 part(week.mark, .bold)
-                if let change = week.change { FitText(text: change, size: rem * 0.95, inset: rem * 0.8 * 2, weight: .bold) }
+                if let change = week.change { FitText(text: change, size: rem.px * 0.95, inset: rem * 0.8 * 2, weight: .bold) }
                 FlowLayout(column: rem * 0.95 * 0.26, row: 0) {
                     ForEach(Array(week.text.split(separator: " ").enumerated()), id: \.offset) { _, word in
-                        FitText(text: String(word), size: rem * 0.95, inset: rem * 0.8 * 2, weight: .semibold)
+                        FitText(text: String(word), size: rem.px * 0.95, inset: rem * 0.8 * 2, weight: .semibold)
                     }
                 }
             }
@@ -158,7 +158,7 @@ struct PosterView: View {
     }
 
     /// One part of the capsule, at its own size and weight (0.95 rem; the figure and the mark 700, the words 600).
-    private func part(_ text: String, _ weight: Font.Weight) -> some View { zh(text).trimmingDot().lv(rem * 0.95, weight: weight) }
+    private func part(_ text: String, _ weight: Font.Weight) -> some View { zh(text).trimmingDot().lv(rem.px * 0.95, weight: weight) }
 
     private func weekFill(_ tone: String) -> LVColor {
         tone == "up" ? direction.upSoft : tone == "down" ? direction.downSoft : Tokens.flatSoft

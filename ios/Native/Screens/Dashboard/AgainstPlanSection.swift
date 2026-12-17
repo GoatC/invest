@@ -22,7 +22,7 @@ struct AgainstPlanSection: View {
 
     private func shown(_ card: PlanCard) -> some View {
         Card(title: card.title, link: card.link, a11y: card.a11y) {
-            if let empty = card.empty { zh(empty).lv(rem).foregroundStyle(Tokens.muted.color) }
+            if let empty = card.empty { zh(empty).lv(rem.px).foregroundStyle(Tokens.muted.color) }
             if !card.facts.isEmpty { FactsView(facts: card.facts) }
             if let chart = card.chart { figure(card, chart) }
         }
@@ -30,11 +30,11 @@ struct AgainstPlanSection: View {
 
     private func figure(_ card: PlanCard, _ chart: ChartRef) -> some View {
         VStack(alignment: .leading, spacing: rem * 0.5) {
-            FlowLayout(column: rem, row: rem * 0.25) {
+            FlowLayout(column: rem.px, row: rem * 0.25) {
                 ForEach(card.legend, id: \.label) { item in
                     HStack(spacing: rem * 0.4) {
                         RoundedRectangle(cornerRadius: Tokens.chartKeyLineRadius).fill(color(item.line)).frame(width: 16, height: 2)
-                        zh(item.label).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
+                        zh(item.label).lv(rem.px * 0.85).foregroundStyle(Tokens.muted.color)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(item.a11y)

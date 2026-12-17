@@ -10,7 +10,7 @@ struct UnavailableLine: View {
     @Rem private var rem
 
     var body: some View {
-        zh(unavailable.text).lv(rem).foregroundStyle(Tokens.muted.color)
+        zh(unavailable.text).lv(rem.px).foregroundStyle(Tokens.muted.color)
             .padding(.vertical, rem * 0.6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(unavailable.a11y)

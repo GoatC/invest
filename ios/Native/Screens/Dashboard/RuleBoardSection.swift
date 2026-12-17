@@ -23,7 +23,7 @@ struct RuleBoardSection: View {
 
     private var head: some View {
         HStack(spacing: rem * 0.75) {
-            StatusMark(text: rules.icon, size: rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(rules.tone).color)
+            StatusMark(text: rules.icon, size: rem.px * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(rules.tone).color)
                 .frame(width: rem * 1.4, height: rem * 1.4)
                 .background(ToneStyle.badge(rules.tone).color, in: Circle())
                 .accessibilityHidden(true)
@@ -32,11 +32,11 @@ struct RuleBoardSection: View {
                     // Each is as narrow as one character at the largest sizes, where the page wraps them a character to a line and lets them run
                     // past their column (inside the card: `RuleHead` keeps the column's width, so the card and its chevron keep theirs); never narrower,
                     // or the glyphs are cut to slivers.
-                    zh(rules.title).lv(rem * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color).frame(minWidth: rem * 1.18, alignment: .leading)
-                    zh(rules.count).lv(rem * 0.9, weight: .bold).foregroundStyle(ToneStyle.status(rules.tone).color).frame(minWidth: rem * 0.9, alignment: .leading)
+                    zh(rules.title).lv(rem.px * 1.18, weight: .semibold).foregroundStyle(Tokens.text.color).frame(minWidth: rem * 1.18, alignment: .leading)
+                    zh(rules.count).lv(rem.px * 0.9, weight: .bold).foregroundStyle(ToneStyle.status(rules.tone).color).frame(minWidth: rem * 0.9, alignment: .leading)
                 }
                 // `.rule-fold-which`: nowrap, cut with an ellipsis (it is one line at any size), as wide as the title and count above it.
-                if let which = rules.which { zh(which).lv(rem * 0.82).lineLimit(1).foregroundStyle(Tokens.muted.color) }
+                if let which = rules.which { zh(which).lv(rem.px * 0.82).lineLimit(1).foregroundStyle(Tokens.muted.color) }
             }
         }
     }
@@ -45,7 +45,7 @@ struct RuleBoardSection: View {
         VStack(alignment: .leading, spacing: rem * 0.25) {
             AlertTilesView(tiles: rules.tiles)
             Button { context.open(rules.link.href) } label: {
-                zh(rules.link.label).lv(rem).underline().foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
+                zh(rules.link.label).lv(rem.px).underline().foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(rules.link.a11y)

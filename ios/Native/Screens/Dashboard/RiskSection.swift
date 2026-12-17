@@ -47,13 +47,13 @@ private struct RiskCardView: View {
 
     @ViewBuilder private func notice(_ notice: RiskCard.Notice) -> some View {
         if notice.tone == "watch" {
-            zh(notice.text).lv(rem).foregroundStyle(Tokens.warnText.color)
+            zh(notice.text).lv(rem.px).foregroundStyle(Tokens.warnText.color)
                 .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Tokens.warnBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
                 .accessibilityLabel(notice.a11y)
         } else {
-            zh(notice.text).lv(rem).foregroundStyle(Tokens.muted.color)
+            zh(notice.text).lv(rem.px).foregroundStyle(Tokens.muted.color)
                 .padding(.vertical, rem * 0.6).frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(notice.a11y)
         }
@@ -77,17 +77,17 @@ private struct RiskCardView: View {
                 context.press("var:" + card.horizons[index].key)
             }
             stat
-            zh(horizon.note).lv(rem).foregroundStyle(Tokens.text.color)
+            zh(horizon.note).lv(rem.px).foregroundStyle(Tokens.text.color)
             chart
         }
     }
 
     private var stat: some View {
         VStack(alignment: .leading, spacing: rem * 0.25) {
-            zh(horizon.label).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            zh(horizon.label).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color)
             // Weight 650 (`.var-value`); D14: the figure stays on one line, scaled down just enough where the card is narrower than it (never at the default size).
-            FitText(text: horizon.value, size: rem * 2, cssWeight: 0.35, tabular: false, lineHeight: 1.15).foregroundStyle(Tokens.text.color)
-            zh(horizon.share).lv(rem).foregroundStyle(Tokens.text.color)
+            FitText(text: horizon.value, size: rem.px * 2, cssWeight: 0.35, tabular: false, lineHeight: 1.15).foregroundStyle(Tokens.text.color)
+            zh(horizon.share).lv(rem.px).foregroundStyle(Tokens.text.color)
         }
         // D12: the page's `.stat` is a grid whose column grows to its widest unbreakable run (the figure, 529 pt at AX5) and runs past the card; here the
         // figure scales to the card (D14), the label and the share wrap.
@@ -105,10 +105,10 @@ private struct RiskCardView: View {
                 .frame(height: 72)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(ref.a11y)
-                zh(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+                zh(horizon.caption).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color)
             }
         } else {
-            zh(horizon.caption).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            zh(horizon.caption).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color)
         }
     }
 }
@@ -173,7 +173,7 @@ private struct PartTitle: View {
     @Rem private var rem
 
     var body: some View {
-        zh(text).lv(rem, weight: .semibold).foregroundStyle(Tokens.text.color).accessibilityAddTraits(.isHeader)
+        zh(text).lv(rem.px, weight: .semibold).foregroundStyle(Tokens.text.color).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -212,7 +212,7 @@ private struct InputsPart: View {
             PartTitle(text: inputs.title)
             InfoFold(summary: inputs.info.summary, a11y: inputs.info.a11y) { SayText(say: inputs.info.content) }
             ScreenTableView(table: inputs.table)
-            if let standIns = inputs.standIns { zh(standIns.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(standIns.a11y) }
+            if let standIns = inputs.standIns { zh(standIns.text).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(standIns.a11y) }
             FoldView(fold: inputs.correlations) { ScreenTableView(table: $0) }
         }
     }
@@ -224,7 +224,7 @@ private struct FormulaPart: View {
 
     var body: some View {
         RiskPart {
-            InfoFold(summary: formula.label, a11y: formula.a11y) { BulletList(items: formula.lines, size: rem * 0.9, color: Tokens.muted, gap: rem * 0.35) }
+            InfoFold(summary: formula.label, a11y: formula.a11y) { BulletList(items: formula.lines, size: rem.px * 0.9, color: Tokens.muted, gap: rem * 0.35) }
         }
     }
 }
@@ -237,9 +237,9 @@ private struct MethodPart: View {
     var body: some View {
         RiskPart {
             VStack(alignment: .leading, spacing: 0) {
-                FoldView(openGap: 0.3, a11y: method.a11y, summary: FoldSummaryText { zhText(method.summary, size: $0).foregroundStyle(Tokens.accent.color).closed }, content: { BulletList(items: method.notes, size: rem) })
+                FoldView(openGap: 0.3, a11y: method.a11y, summary: FoldSummaryText { zhText(method.summary, size: $0).foregroundStyle(Tokens.accent.color).closed }, content: { BulletList(items: method.notes, size: rem.px) })
                 Button { context.open(method.link.href) } label: {
-                    zh(method.link.label).lv(rem * 0.88).underline().foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
+                    zh(method.link.label).lv(rem.px * 0.88).underline().foregroundStyle(Tokens.accent.color).frame(minHeight: Tokens.tapMin)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(method.link.a11y)
@@ -258,8 +258,8 @@ private struct SayText: View {
     /// `details.info > .info-body` is a grid, and a grid item is never narrower than its min-content: the widest run no line may be split inside (`（2.6%）`, kinsoku held: 201.05 pt
     /// at AX5 in a 190.3 column). The page breaks the text at that width and lets the lines run past the column, inside the card (D12); here the lines are broken at it too.
     var body: some View {
-        let width = max(column, MinContent.kinsokuWidth(say.text, size: rem * 0.9, weight: .regular))
-        zh(say.text).lv(rem * 0.9).foregroundStyle(Tokens.muted.color)
+        let width = max(column, MinContent.kinsokuWidth(say.text, size: rem.px * 0.9, weight: .regular))
+        zh(say.text).lv(rem.px * 0.9).foregroundStyle(Tokens.muted.color)
             .frame(width: width.isFinite ? width : nil, alignment: .leading)
             .frame(width: column.isFinite ? column : nil, alignment: .leading) // the column's own width: what runs past it does not widen the card
             .frame(maxWidth: .infinity, alignment: .leading)

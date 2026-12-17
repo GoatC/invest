@@ -62,15 +62,15 @@ struct AlertTilesView: View {
         FlowLayout(column: rem * 0.35, row: rem * 0.35, alignment: .firstTextBaseline) {
             badge(tile)
             if let code = tile.code { codeBox(code, tone: tile.tone) }
-            zh(tile.title).lv(rem * 0.85).foregroundStyle(Tokens.muted.color)
+            zh(tile.title).lv(rem.px * 0.85).foregroundStyle(Tokens.muted.color)
             if let value = tile.value {
-                zh(value).lv(rem * 1.1, weight: .bold).foregroundStyle(ToneStyle.value(tile.tone).color).flowTrailing()
+                zh(value).lv(rem.px * 1.1, weight: .bold).foregroundStyle(ToneStyle.value(tile.tone).color).flowTrailing()
             }
         }
     }
 
     private func badge(_ tile: AlertTile) -> some View {
-        StatusMark(text: tile.icon, size: rem * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(tile.tone).color)
+        StatusMark(text: tile.icon, size: rem.px * 0.8, weight: .heavy).foregroundStyle(ToneStyle.badgeInk(tile.tone).color)
             .frame(width: rem * 1.4, height: rem * 1.4)
             .background(ToneStyle.badge(tile.tone).color, in: Circle())
     }
@@ -78,7 +78,7 @@ struct AlertTilesView: View {
     private func codeBox(_ code: String, tone: String) -> some View {
         let status = ToneStyle.status(tone).color
         let frame = RoundedRectangle(cornerRadius: Tokens.alertCodeRadius).strokeBorder(status, lineWidth: 2)
-        return zh(code).lv(rem * 0.75, weight: .heavy).foregroundStyle(status).padding(.horizontal, rem * 0.35).overlay(frame)
+        return zh(code).lv(rem.px * 0.75, weight: .heavy).foregroundStyle(status).padding(.horizontal, rem * 0.35).overlay(frame)
     }
 
     private func chips(_ chips: [AlertChip]) -> some View {
@@ -89,8 +89,8 @@ struct AlertTilesView: View {
 
     private func chip(_ chip: AlertChip) -> some View {
         let figure: Text = Text(chip.value).fontWeight(.bold).foregroundStyle(Tokens.text.color)
-        let line: Text = (zhText(chip.label, size: rem * 0.75) + Text(" ") + figure).closed
-        return line.lv(rem * 0.75).foregroundStyle(Tokens.muted.color)
+        let line: Text = (zhText(chip.label, size: rem.px * 0.75) + Text(" ") + figure).closed
+        return line.lv(rem.px * 0.75).foregroundStyle(Tokens.muted.color)
             .padding(.horizontal, rem * 0.45).padding(.vertical, rem * 0.05)
             .background(Tokens.bg.color, in: Capsule())
             .accessibilityLabel(chip.a11y)

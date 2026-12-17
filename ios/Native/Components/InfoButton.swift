@@ -43,7 +43,7 @@ struct InfoButton: View {
     private static let drop: CGFloat = 0.196
 
     var body: some View {
-        let size = rem * 1.1, line = size * Tokens.bodyLineHeight
+        let size = rem.px * 1.1, line = size * Tokens.bodyLineHeight
         let width = LVFont.width(mark, size: size, weight: .regular)
         let height = max(Tokens.tapMin, line + rem * 1.3)
         return Button { context.info(text) } label: {

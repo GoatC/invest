@@ -39,7 +39,7 @@ struct Card<Content: View>: View {
     }
 
     private var heading: some View {
-        let size = rem * 1.18, room = column - rem * 2 - (info == nil ? 0 : rem * 2.5)
+        let size = rem.px * 1.18, room = column - rem * 2 - (info == nil ? 0 : rem * 2.5)
         // Where a run that may not be split (`（整`, `合）`) is wider than the h2, the page lets it run into the ⓘ's padding, each such run on a line of its own;
         // SwiftUI would give the whole title the wider width, so the lines are made here.
         return Group {
@@ -64,7 +64,7 @@ struct Card<Content: View>: View {
     @ViewBuilder private var head: some View {
         if let link {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: rem) {
+                HStack(alignment: .center, spacing: rem.px) {
                     heading
                     Spacer(minLength: 0)
                     linkButton(link)
@@ -81,16 +81,16 @@ struct Card<Content: View>: View {
 
     /// The link's text does not fit the row on one line: the page's `a` then takes the whole row (a link that fits keeps its own width, `估值 ›`).
     private func linkWraps(_ link: ScreenLink) -> Bool {
-        LVFont.width(link.label, size: rem, weight: .regular) + rem * 0.3 + LVFont.width("›", size: rem * 1.2, weight: .regular) > column - rem * 2
+        LVFont.width(link.label, size: rem.px, weight: .regular) + rem * 0.3 + LVFont.width("›", size: rem.px * 1.2, weight: .regular) > column - rem * 2
     }
 
     /// `fillsRow`: the link wrapped under the title, where the page's `a` (an inline flex box) takes the whole row, its text wraps in what the › leaves and the › stands at the row's end.
     private func linkButton(_ link: ScreenLink, fillsRow: Bool = false) -> some View {
         Button { context.open(link.href) } label: {
             HStack(spacing: rem * 0.3) {
-                zh(link.label).lv(rem).frame(maxWidth: fillsRow ? .infinity : nil, alignment: .leading)
+                zh(link.label).lv(rem.px).frame(maxWidth: fillsRow ? .infinity : nil, alignment: .leading)
                 // The › is CSS `content` (globals.css `.card > .row.spread > h2 + a::after`): style, not text, so it stays here.
-                zh("›").lv(rem * 1.2)
+                zh("›").lv(rem.px * 1.2)
             }
             .foregroundStyle(Tokens.accent.color)
             .frame(minHeight: Tokens.tapMin)

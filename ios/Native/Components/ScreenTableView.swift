@@ -42,23 +42,23 @@ struct ScreenTableView: View {
 
     private func headCell(_ column: LongViewCore.TableColumn, _ index: Int) -> some View {
         // `th .bi > [lang='zh-Hant'] { white-space: nowrap }`: a column's name keeps its line.
-        zh(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+        zh(column.label).lv(rem.px * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel(column.a11y)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, ruleSpace: 0.29)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, ruleSpace: 0.3125)
     }
 
     private func bodyCell(_ cell: TableCell, _ index: Int, rule: Bool) -> some View {
         text(cell, weight: .regular)
             .fixedSize(horizontal: cell.nowrap, vertical: false)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, ruleSpace: rule ? 0.614 : 0.28, minContent: minContent(cell))
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, minContent: minContent(cell))
     }
 
     /// A cell's min-content: none for a nowrap cell (its own width), else the widest run of its text and note.
     private func minContent(_ cell: TableCell) -> CGFloat? {
         if cell.nowrap { return nil }
         let words: String = [cell.text, cell.note].compactMap { $0 }.joined(separator: " ")
-        return MinContent.width(words, size: rem * 0.88, weight: .regular)
+        return MinContent.width(words, size: rem.px * 0.88, weight: .regular)
     }
 
     private func card(_ row: LongViewCore.TableRow) -> some View {
@@ -78,7 +78,7 @@ struct ScreenTableView: View {
         let pairs = stride(from: 0, to: shown.count, by: 2).map { Array(shown.dropFirst($0).prefix(2)) }
         return VStack(alignment: .leading, spacing: rem * 0.35) {
             ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
-                HStack(alignment: .top, spacing: rem) {
+                HStack(alignment: .top, spacing: rem.px) {
                     ForEach(pair, id: \.offset) { index, cell in cardCell(cell, column: index < table.columns.count ? table.columns[index] : nil) }
                     if pair.count == 1 { Color.clear.frame(maxWidth: .infinity, maxHeight: 0) }
                 }
@@ -90,8 +90,8 @@ struct ScreenTableView: View {
     @ViewBuilder private func cardCell(_ cell: TableCell, column: LongViewCore.TableColumn?) -> some View {
         if !cell.text.isEmpty || cell.note != nil {
             VStack(alignment: .leading, spacing: 0) {
-                if let column, !column.label.isEmpty { columnName(column.label, room: (cardWidth - rem) / 2) }
-                text(cell, weight: .regular, room: (cardWidth - rem) / 2)
+                if let column, !column.label.isEmpty { columnName(column.label, room: (cardWidth - rem.px) / 2) }
+                text(cell, weight: .regular, room: (cardWidth - rem.px) / 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
@@ -100,7 +100,7 @@ struct ScreenTableView: View {
     }
 
     private func columnName(_ label: String, room: CGFloat) -> some View {
-        zh(anywhere(label, size: rem * 0.75, weight: .regular, room: room)).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+        zh(anywhere(label, size: rem.px * 0.75, weight: .regular, room: room)).lv(rem.px * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
     }
 
     /// What VoiceOver reads for a card's cell: the column's name, the text and its note, the non-empty parts apart by a space.
@@ -126,9 +126,9 @@ struct ScreenTableView: View {
     /// A cell's text, its note after it in `--muted`. `room` is the width a row card gives it (nil in a plain table).
     private func text(_ cell: TableCell, weight: Font.Weight, room: CGFloat? = nil) -> AnyView {
         // A <th> in a body row (the correlations' row titles) is drawn as a column head: 0.8rem, 600, --muted.
-        if cell.header { return AnyView(zh(cell.text).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
+        if cell.header { return AnyView(zh(cell.text).lv(rem.px * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)) }
         let figure: Font.Weight = weight == .semibold ? .black : .bold
-        let size = rem * 0.88, mainWeight: Font.Weight = cell.strong ? figure : weight
+        let size = rem.px * 0.88, mainWeight: Font.Weight = cell.strong ? figure : weight
         let broken = anywhere(cell.text, size: size, weight: mainWeight, room: room)
         let main: Text = zhText(broken, size: size, weight: mainWeight).fontWeight(cell.strong ? figure : nil)
         var line: Text = main
@@ -136,7 +136,7 @@ struct ScreenTableView: View {
             let lead = room == nil || cell.text.isEmpty ? 0 : trailing(broken, size: size, weight: mainWeight)
             line = main + Text(" ") + zhText(anywhere(note, size: size, weight: weight, room: room, lead: lead), size: size, weight: weight).foregroundStyle(Tokens.muted.color)
         }
-        return AnyView(line.closed.lv(rem * 0.88, weight: weight).foregroundStyle(Tokens.text.color).accessibilityLabel([cell.text, cell.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
+        return AnyView(line.closed.lv(rem.px * 0.88, weight: weight).foregroundStyle(Tokens.text.color).accessibilityLabel([cell.text, cell.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
     }
 }
 

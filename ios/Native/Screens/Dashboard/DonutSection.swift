@@ -24,7 +24,7 @@ struct DonutSection: View {
             if let figure = card.figure {
                 DonutFigure(figure: figure)
             } else if let empty = card.empty {
-                zh(empty).lv(rem).foregroundStyle(Tokens.muted.color)
+                zh(empty).lv(rem.px).foregroundStyle(Tokens.muted.color)
             }
         }
     }
@@ -49,10 +49,10 @@ private struct DonutFigure: View {
                 selected = nil
             }
             // A `p` in the figure keeps the browser's 1em margins above and below (the grid's own gap comes on top).
-            if let note = lens.note { zh(note.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(note.a11y) }
+            if let note = lens.note { zh(note.text).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(note.a11y) }
             box
             SliceTable(lens: lens, selected: $selected)
-            if chosen == nil { zh(figure.hint.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(figure.hint.a11y) }
+            if chosen == nil { zh(figure.hint.text).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color).padding(.vertical, rem * 0.88).accessibilityLabel(figure.hint.a11y) }
         }
     }
 
@@ -219,7 +219,7 @@ private struct SliceTable: View {
     /// The page's row is taller than its padding and line: the name button is an inline-flex whose baseline is its 10 pt key's bottom, so it hangs
     /// from the line's baseline and the line box grows (AX5: row 123 against 112; `td` > `button.slice-button`, y 36 under the row's top, not 24).
     private var keyShift: CGFloat {
-        let size = rem * 0.88, box = size * Tokens.bodyLineHeight
+        let size = rem.px * 0.88, box = size * Tokens.bodyLineHeight
         let font = UIFont.systemFont(ofSize: size)
         // At the default size the page's row is 0.5 taller than a compact table's (36.61 against 36.11) and its label 0.46 lower (measured: row and `span` boxes against the
         // native frames); the large sizes carry the formula (AX5: 11.3).
@@ -229,16 +229,16 @@ private struct SliceTable: View {
     private var grid: some View {
         AutoTableLayout(columns: lens.columns.count) {
             ForEach(Array(lens.columns.enumerated()), id: \.offset) { index, column in
-                zh(column.label).lv(rem * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
+                zh(column.label).lv(rem.px * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel(column.a11y)
-                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, ruleSpace: 0.29)
+                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, ruleSpace: 0.3125)
             }
             ForEach(Array(lens.slices.enumerated()), id: \.element.key) { index, slice in
                 let rule = index < lens.slices.count - 1
-                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? 0.614 : 0.28, topExtra: keyShift).background(highlight(slice))
-                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.614 : 0.28, topExtra: keyShift).background(highlight(slice))
-                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.614 : 0.28, topExtra: keyShift).background(highlight(slice))
+                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, topExtra: keyShift).background(highlight(slice))
+                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, topExtra: keyShift).background(highlight(slice))
+                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.640625 : 0.3125, topExtra: keyShift).background(highlight(slice))
             }
         }
     }
@@ -250,7 +250,7 @@ private struct SliceTable: View {
             ForEach(lens.slices, id: \.key) { slice in
                 VStack(alignment: .leading, spacing: rem * 0.35) {
                     name(slice).frame(maxWidth: .infinity, alignment: .leading)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: rem, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: rem * 0.35) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: rem.px, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: rem * 0.35) {
                         cell(lens.columns[1], slice.share)
                         cell(lens.columns[2], slice.target)
                         cell(lens.columns[3], slice.value)
@@ -265,15 +265,15 @@ private struct SliceTable: View {
 
     private func cell(_ column: LongViewCore.TableColumn, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            zh(column.label).lv(rem * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
-            zh(text).lv(rem * 0.88).foregroundStyle(Tokens.text.color)
+            zh(column.label).lv(rem.px * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+            zh(text).lv(rem.px * 0.88).foregroundStyle(Tokens.text.color)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(column.a11y + " " + text)
     }
 
     private func figure(_ text: String) -> some View {
-        zh(text).lv(rem * 0.88).foregroundStyle(Tokens.text.color).fixedSize(horizontal: true, vertical: false)
+        zh(text).lv(rem.px * 0.88).foregroundStyle(Tokens.text.color).fixedSize(horizontal: true, vertical: false)
     }
 
     private func name(_ slice: DonutSlice) -> some View {
@@ -281,7 +281,7 @@ private struct SliceTable: View {
             HStack(spacing: rem * 0.45) {
                 RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice)).frame(width: 10, height: 10)
                 // In the plain table the name keeps its line (the column is as wide as the longest name; the table scrolls instead).
-                zh(slice.label).lv(rem * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color).fixedSize(horizontal: !lens.cards, vertical: false)
+                zh(slice.label).lv(rem.px * 0.88, weight: lens.cards ? .semibold : .regular).foregroundStyle(Tokens.text.color).fixedSize(horizontal: !lens.cards, vertical: false)
             }
             // The row is 0.45rem of padding either side of its line, 35.5 pt: the hit area reaches 12 pt beyond the line, for 44.
             .contentShape(Rectangle().inset(by: -(Tokens.tapMin - rem * 0.88 * Tokens.bodyLineHeight) / 2))
@@ -305,7 +305,7 @@ private struct SliceCard: View {
         VStack(alignment: .leading, spacing: rem * 0.4) {
             head
             if slice.card.holdings.isEmpty {
-                zh(nothingHeld.text).lv(rem * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(nothingHeld.a11y)
+                zh(nothingHeld.text).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color).accessibilityLabel(nothingHeld.a11y)
             } else {
                 holdings
             }
@@ -322,11 +322,11 @@ private struct SliceCard: View {
     private var head: some View {
         HStack(spacing: rem * 0.4) {
             RoundedRectangle(cornerRadius: Tokens.chartKeyRectRadius).fill(sliceColor(slice)).frame(width: 10, height: 10)
-            zh(slice.label).lv(rem * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
-            zh(slice.card.head).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+            zh(slice.label).lv(rem.px * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
+            zh(slice.card.head).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color)
             Spacer(minLength: 0)
             Button(action: dismiss) {
-                zh(close.label).lv(rem * 0.9).foregroundStyle(Tokens.muted.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
+                zh(close.label).lv(rem.px * 0.9).foregroundStyle(Tokens.muted.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(close.a11y)
@@ -346,7 +346,7 @@ private struct SliceCard: View {
         VStack(alignment: .leading, spacing: rem * 0.15) {
             HStack(spacing: rem * 0.75) {
                 name(holding).frame(maxWidth: .infinity, alignment: .leading)
-                zh(holding.share).lv(rem * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
+                zh(holding.share).lv(rem.px * 0.9, weight: .bold).foregroundStyle(Tokens.text.color)
             }
             HStack(spacing: rem * 0.75) {
                 GeometryReader { box in
@@ -356,7 +356,7 @@ private struct SliceCard: View {
                     }
                 }
                 .frame(height: 5)
-                zh(holding.value).lv(rem * 0.88).foregroundStyle(Tokens.muted.color)
+                zh(holding.value).lv(rem.px * 0.88).foregroundStyle(Tokens.muted.color)
             }
         }
         .accessibilityElement(children: .combine)
@@ -364,9 +364,9 @@ private struct SliceCard: View {
 
     @ViewBuilder private func name(_ holding: DonutSlice.Holding) -> some View {
         if let ticker = holding.ticker {
-            (zhText(ticker, size: rem * 0.9, weight: .bold).fontWeight(.bold) + zhText(" " + holding.label, size: rem * 0.9).foregroundStyle(Tokens.muted.color)).closed.lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
+            (zhText(ticker, size: rem.px * 0.9, weight: .bold).fontWeight(.bold) + zhText(" " + holding.label, size: rem.px * 0.9).foregroundStyle(Tokens.muted.color)).closed.lv(rem.px * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
         } else {
-            zh(holding.label).lv(rem * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
+            zh(holding.label).lv(rem.px * 0.9).lineLimit(1).foregroundStyle(Tokens.text.color)
         }
     }
 }

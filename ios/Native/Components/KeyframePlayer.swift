@@ -59,7 +59,7 @@ private struct KeyframePlayer: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background { GeometryReader { box in Color.clear.onChange(of: box.size, initial: true) { size = $1 } } }
-            .modifier(Frames(clock: clock, timing: enabled ? timing : nil, frames: animation.frames, resting: resting, fontSize: Double(fontSize ?? rem), size: size))
+            .modifier(Frames(clock: clock, timing: enabled ? timing : nil, frames: animation.frames, resting: resting, fontSize: Double(fontSize ?? rem.px), size: size))
             .onChange(of: [playing, enabled], initial: true) { _, _ in start() }
     }
 

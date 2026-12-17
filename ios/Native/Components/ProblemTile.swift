@@ -14,17 +14,17 @@ struct ProblemTile: View {
     @Rem private var rem
 
     var body: some View {
-        VStack(alignment: .leading, spacing: rem) {
-            zh(problem.text).lv(rem).foregroundStyle(Tokens.dangerText.color)
+        VStack(alignment: .leading, spacing: rem.px) {
+            zh(problem.text).lv(rem.px).foregroundStyle(Tokens.dangerText.color)
                 .padding(.horizontal, rem * 0.8).padding(.vertical, rem * 0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Tokens.dangerBg.color, in: RoundedRectangle(cornerRadius: Tokens.bannerRadius))
                 .accessibilityLabel(problem.a11y)
-            zh(problem.hint.text).lv(rem).foregroundStyle(Tokens.muted.color)
-                .padding(.bottom, rem)
+            zh(problem.hint.text).lv(rem.px).foregroundStyle(Tokens.muted.color)
+                .padding(.bottom, rem.px)
                 .accessibilityLabel(problem.hint.a11y)
         }
-        .padding(.horizontal, rem).padding(.vertical, rem * 0.9)
+        .padding(.horizontal, rem.px).padding(.vertical, rem * 0.9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.radiusLg, style: .continuous))
     }

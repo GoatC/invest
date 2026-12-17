@@ -8,7 +8,7 @@ import UIKit
 /// page sets in ui-rounded use SF Rounded.
 ///
 /// In a view: `@Rem private var rem`, then
-/// `Text(x).lv(rem * 1.3, weight: .bold, rounded: true, lineHeight: 1.2)`.
+/// `Text(x).lv(rem.px * 1.3, weight: .bold, rounded: true, lineHeight: 1.2)`.
 extension View {
     /// The font, tracking and CSS line height of one run of text. `tracking` is CSS letter-spacing in em; `tabular` false gives proportional digits;
     /// `lineHeight` is the CSS unitless line height (the body's 1.35 when the page sets none). `cssWeight` is a weight between the named ones
@@ -246,14 +246,28 @@ extension Font.Weight {
     }
 }
 
+/// A length of the page in rem units: `rem * 0.9` is the CSS `0.9rem` as WebKit's layout has it, a length truncated to 1/64 pt (`LayoutUnit`: 15.3 is 15.296875), so a card
+/// of fifteen such lengths is as tall as the page's and not 0.1 pt taller. `px` is the rem itself (a whole number of points), for a font size or a bare `1rem`.
+struct RemLength {
+    let px: CGFloat
+
+    static func * (rem: RemLength, factor: CGFloat) -> CGFloat {
+        let units = rem.px * factor * 64
+        return (units + (units < 0 ? -1e-6 : 1e-6)).rounded(.towardZero) / 64
+    }
+
+    static func * (factor: CGFloat, rem: RemLength) -> CGFloat { rem * factor }
+    static prefix func - (rem: RemLength) -> RemLength { RemLength(px: -rem.px) }
+}
+
 /// One rem: the body text style's point size at the Dynamic Type size the view is in (`UIFont.preferredFont(forTextStyle: .body).pointSize`,
 /// 17 at the default size, 53 at the largest accessibility size: the page's `rootFontPx`). Updates with the size, as ScaledMetric does.
 @propertyWrapper
 struct Rem: DynamicProperty {
     @Environment(\.dynamicTypeSize) private var size
 
-    var wrappedValue: CGFloat {
-        UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: category)).pointSize
+    var wrappedValue: RemLength {
+        RemLength(px: UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: category)).pointSize)
     }
 
     private var category: UIContentSizeCategory {

@@ -23,7 +23,7 @@ struct NativeToast: View {
             AlertTilesView(tiles: toast.tiles)
             // .toast-close: absolute, top and right 0, --tap-min wide (and as high).
             Button(action: close) {
-                StatusMark(text: "✕", size: rem).foregroundStyle(Tokens.text.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
+                StatusMark(text: "✕", size: rem.px).foregroundStyle(Tokens.text.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
             }
             .accessibilityLabel("關閉 Close")
         }
@@ -39,7 +39,7 @@ struct NativeToast: View {
         .padding(.horizontal, 16)
         .padding(.top, context.barInline + 8)
         .ignoresSafeArea(.container, edges: .top)
-        .offset(y: away ? (frames.away?.translateY?.points(fontSize: rem, box: height) ?? 0) : 0)
+        .offset(y: away ? (frames.away?.translateY?.points(fontSize: rem.px, box: height) ?? 0) : 0)
         .opacity(away ? (frames.away?.opacity ?? 0) : (frames.shown?.opacity ?? 1))
         .animation(motion.animation(reduceMotion: reduceMotion), value: away)
     }

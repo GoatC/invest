@@ -68,7 +68,7 @@ struct FoldView<Label: View, Content: View>: View {
     /// The page's marker is inline (`list-style-position: inside`): it stands where the first line starts, and the lines that wrap start under it, at the
     /// summary's own left. The first line is indented by one em; the marker is drawn over that indent.
     private func inline(_ summary: FoldSummaryText) -> some View {
-        let size = rem * summary.em
+        let size = rem.px * summary.em
         // The indent is the marker's own advance: WebKit draws `disclosure-closed` as ▶ (U+25B6) and `disclosure-open` as ▼ (U+25BC), each followed by a space, in the
         // summary's font and weight. Measured in the simulator against the page's dump, that is 17.44 / 16.84 at 17 pt (page 17.42 closed, 16.83 open) at 600, 16.97 at 400
         // (16.95), 14.79 at 14.45 (14.78) and 44.52 at 45.05 (44.52). The indent is exactly that: a no-break space kerned to the slot (an em space is 0.9746 em at these sizes, so 0.3 to 0.5 pt short).
@@ -78,7 +78,7 @@ struct FoldView<Label: View, Content: View>: View {
     }
 
     private var marker: some View {
-        let em = rem * markerEm
+        let em = rem.px * markerEm
         let side = em * 0.627
         return DisclosureTriangle()
             .fill(markerColor.color)

@@ -53,9 +53,9 @@ struct FactsView: View {
         let first = fact.label.split(separator: " ").first.map { word -> String in
             word.unicodeScalars.first.map { $0.isChinese } == true ? String(word.prefix(1)) : String(word.prefix { !$0.unicodeScalars.contains(where: { $0.isChinese }) })
         } ?? ""
-        let label = (hasIcon ? rem * 1.1 : 0) + MinContent.width(first, size: rem * 0.82, weight: .regular)
-        let value = MinContent.width(fact.value, size: rem * 1.06, weight: .bold, rounded: true)
-        let note = fact.note.map { MinContent.width($0, size: rem * 0.82, weight: .regular) } ?? 0
+        let label = (hasIcon ? rem * 1.1 : 0) + MinContent.width(first, size: rem.px * 0.82, weight: .regular)
+        let value = MinContent.width(fact.value, size: rem.px * 1.06, weight: .bold, rounded: true)
+        let note = fact.note.map { MinContent.width($0, size: rem.px * 0.82, weight: .regular) } ?? 0
         return max(label, value, note)
     }
 
@@ -66,8 +66,8 @@ struct FactsView: View {
         let wide = min(max(width, blocks(fact)), column - x)
         return VStack(alignment: .leading, spacing: rem * 0.15) {
             label(fact)
-            run(fact.value, size: rem * 1.06, weight: .bold, rounded: true, color: Tokens.text)
-            if let note = fact.note { run(note, size: rem * 0.82, weight: .regular, rounded: false, color: Tokens.muted) }
+            run(fact.value, size: rem.px * 1.06, weight: .bold, rounded: true, color: Tokens.text)
+            if let note = fact.note { run(note, size: rem.px * 0.82, weight: .regular, rounded: false, color: Tokens.muted) }
         }
         .environment(\.columnWidth, wide)
         .frame(width: wide, alignment: .leading)
@@ -79,10 +79,10 @@ struct FactsView: View {
     /// The icon is inline: the label starts one icon's width in, wraps under the icon, and the icon is drawn over the indent on the first line.
     private func label(_ fact: Fact) -> some View {
         let hasIcon = fact.tone != "none" && !fact.icon.isEmpty
-        let indent: Text = hasIcon ? LVFont.indent(rem * 1.1, size: rem * 0.82, weight: .regular) : Text("")
-        return (indent + zhText(Self.whole(fact.label), size: rem * 0.82)).closed.lv(rem * 0.82).foregroundStyle(Tokens.muted.color)
+        let indent: Text = hasIcon ? LVFont.indent(rem * 1.1, size: rem.px * 0.82, weight: .regular) : Text("")
+        return (indent + zhText(Self.whole(fact.label), size: rem.px * 0.82)).closed.lv(rem.px * 0.82).foregroundStyle(Tokens.muted.color)
             .overlay(alignment: .topLeading) {
-                if hasIcon { zh(fact.icon).lv(rem * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1) }
+                if hasIcon { zh(fact.icon).lv(rem.px * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1) }
             }
     }
 
