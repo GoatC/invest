@@ -17,7 +17,7 @@ import SwiftUI
 /// | bars | 15 bins across the plot (the bins' own x range): 18.31 pitch, 17.32 wide at 334 pt (9.31 and 8.32 at 190); a bar is its count less 1 pt high, its bin less 1 pt wide; beyond the VaR `--chart-1`, the others `--chart-context`; top corners `Tokens.chartBarRadius` |
 /// | y grid | a dashed line at every tick (`Tokens.chartGridDash`, 1 pt, `--border`) across the plot; the y figures 11 pt `--muted`, left-aligned 16.95 pt from the box's right, centred on their line |
 /// | x figures | 11 pt `--muted`, centred under their tick, 7.3 pt under the plot, one dropped where it would run into the previous (`hideOverlap`) |
-/// | the cutoff mark | `Tokens.chartCutoffWidth` `--text` line at -cutoff, the plot's height; its label `Tokens.chartCutoffLabelPt`, top 9.86 pt from the box's top, its centre 0.463 bin right of the line |
+/// | the cutoff mark | `Tokens.chartCutoffWidth` `--text` line at `cutoffMark` (-cutoff as ECharts rounds a markLine's value, `precision` 2: a whole percent), the plot's height; its label `Tokens.chartCutoffLabelPt`, top 9.86 pt from the box's top, centred on the line |
 ///
 /// A touch on a bin shows its tip, the model's strings, as the shell's tooltip does (`tooltipStyle`: Tokens.tooltip*).
 struct HistogramView: View {
@@ -139,25 +139,22 @@ struct HistogramView: View {
         .allowsHitTesting(false)
     }
 
-    /// The cutoff: 2 pt, `--text`, the plot's height, over the bars.
+    /// The cutoff: 2 pt, `--text`, the plot's height, over the bars, where ECharts places the markLine (`cutoffMark`).
     private func cutoff(_ plot: Plot) -> some View {
         Canvas { context, _ in
             var cut = Path()
-            cut.move(to: CGPoint(x: x(-histogram.cutoff, plot), y: Plot.top))
-            cut.addLine(to: CGPoint(x: x(-histogram.cutoff, plot), y: Plot.top + plot.plotHeight))
+            cut.move(to: CGPoint(x: x(histogram.cutoffMark, plot), y: Plot.top))
+            cut.addLine(to: CGPoint(x: x(histogram.cutoffMark, plot), y: Plot.top + plot.plotHeight))
             context.stroke(cut, with: .color(Tokens.text.color), lineWidth: Tokens.chartCutoffWidth)
         }
         .allowsHitTesting(false)
     }
 
     /// The figures: the y ticks left-aligned 16.95 pt from the box's right, each centred on its line; the x ticks centred under theirs, their top 7.3 pt under the
-    /// plot, a label dropped where it would run into the one before (`hideOverlap`); the cutoff's label above the plot, 9.86 pt from the box's top, its centre
-    /// 0.463 of a bin right of the line (measured: 8.5 pt at an 18.3 pt bin, 4.3 at 9.3).
-    /// shortcut: the cutoff label's centre sits 0.463 of a bin right of its line, from two measurements (8.5 pt at an 18.3 pt bin, 334 pt chart; 4.3 at 9.3, 190 pt chart);
-    /// ECharts' rule for a markLine label's anchor was not found. Upgrade by measuring a third width.
+    /// plot, a label dropped where it would run into the one before (`hideOverlap`); the cutoff's label above the plot, 9.86 pt from the box's top, centred on the
+    /// markLine (ECharts' label at `end` of a vertical line).
     private func labels(_ plot: Plot) -> some View {
         let size = Tokens.chartLabelPt
-        let pitch = plot.plotWidth / CGFloat(max(1, histogram.bins.count))
         var kept: [(tick: LongViewCore.AxisTick, width: CGFloat)] = []
         var end = -CGFloat.infinity
         for tick in histogram.xTicks.sorted(by: { $0.value < $1.value }) {
@@ -173,7 +170,7 @@ struct HistogramView: View {
                 axisText(item.tick.text).position(x: x(item.tick.value, plot), y: Plot.top + plot.plotHeight + 7.3 + size * 1.2 / 2)
             }
             Text(cutoffLabelText).lv(Tokens.chartCutoffLabelPt, lineHeight: 14.69 / Tokens.chartCutoffLabelPt).foregroundStyle(Tokens.text.color).fixedSize()
-                .position(x: x(-histogram.cutoff, plot) + 0.463 * pitch, y: 9.86 + 14.69 / 2)
+                .position(x: x(histogram.cutoffMark, plot), y: 9.86 + 14.69 / 2)
         }
         .allowsHitTesting(false)
     }

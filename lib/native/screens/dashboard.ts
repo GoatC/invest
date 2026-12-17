@@ -149,8 +149,10 @@ export interface VarHorizon {
 /** The VaR histogram, drawn natively from these (the page's own chart is not handed over): bars by bin, the cutoff, the legend and the axes. */
 export interface Histogram {
   a11y: string;
-  /** The cutoff as a positive share of the value: the line stands at its negative. */
+  /** The cutoff as a positive share of the value: the bars beyond it are accent. */
   cutoff: number;
+  /** Where the page's cutoff line and its label stand: `-cutoff` as ECharts places a markLine's value, rounded to its default `precision` of 2 (a whole percent). */
+  cutoffMark: number;
   /** The cutoff line's label. */
   cutoffLabel: string;
   /** The legend: bars beyond the VaR (accent), other weeks (context), the cutoff line (text); `kind` is its key's mark. */
@@ -323,6 +325,9 @@ export interface DashboardProblemBody {
   problem: { text: string; a11y: string; hint: { text: string; a11y: string } };
 }
 
+/** ECharts' default `markLine.precision` (node_modules/echarts/lib/component/marker/MarkLineModel.js): the page's cutoff line is not set, so its value is rounded to this many decimals. */
+const MARK_LINE_PRECISION = 2;
+
 const TITLE = (text: Bilingual) => ({ title: zh(text), a11y: bi(text, true) });
 
 /** The poster's glass buttons as the bridge reads them off the hero (components/shell-bridge.tsx lentActions); app/page.tsx and components/refresh-data.tsx hold the same attributes (dashboard.test.ts checks). */
@@ -403,6 +408,7 @@ function riskDetails(report: RiskReport | undefined, line: readonly VarPoint[]):
             histogram: {
               a11y: bi(figures.chartLabel),
               cutoff: figures.cutoff,
+              cutoffMark: +(-figures.cutoff).toFixed(MARK_LINE_PRECISION),
               cutoffLabel: cutoffText(figures.cutoff),
               legend: [
                 { ...named(BEYOND), kind: 'rect', line: 'accent' },

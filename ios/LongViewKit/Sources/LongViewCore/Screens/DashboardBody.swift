@@ -84,6 +84,8 @@ public struct Histogram: Decodable, Equatable, Sendable {
     }
     public let a11y: String
     public let cutoff: Double
+    /// Where the page's cutoff line and its label stand (ECharts rounds a markLine's value).
+    public let cutoffMark: Double
     public let cutoffLabel: String
     public let legend: [LegendItem]
     public let bins: [Bin]

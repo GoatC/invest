@@ -131,6 +131,9 @@ describe('the dashboard screen model (R3)', () => {
     const histogram = details.distribution?.histogram;
     assert.ok(histogram);
     assert.equal(histogram.cutoffLabel, '風險值 −3.8%');
+    // ECharts rounds a markLine's value to its `precision` (2, the default: node_modules/echarts/lib/component/marker/MarkLineView.js), so the page's line and its label stand at -4 %, not at the -3.8 % of the text.
+    assert.equal(histogram.cutoff, 0.0379995);
+    assert.equal(histogram.cutoffMark, -0.04);
     assert.deepEqual(histogram.legend.map((entry) => [entry.label, entry.kind, entry.line]), [['損失超過風險值', 'rect', 'accent'], ['其他週', 'rect', 'context'], ['95% 一週風險值', 'line', 'text']]);
     assert.equal(histogram.bins.reduce((sum, bin) => sum + bin.count, 0), 52);
     assert.deepEqual(histogram.bins[0]?.tip, { title: '−5.80% → −5.30%', value: '1', label: '週，損失超過風險值', a11y: '週，損失超過風險值' });
