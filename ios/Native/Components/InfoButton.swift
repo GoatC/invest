@@ -38,18 +38,14 @@ struct InfoButton: View {
     let mark: String
     @EnvironmentObject private var context: NativeContext
     @Rem private var rem
-    /// SwiftUI sets the glyph's own line (the Japanese font's) from the top of the box; WebKit centres it in the 1.35 line box under the primary font's strut:
-    /// the ink sits 3.67 pt (0.196 em of 18.7 pt) lower on the page (light-large-0: page 551.33-568.0, here 547.67-564.33).
-    private static let drop: CGFloat = 0.196
-
     var body: some View {
         let size = rem.px * 1.1, line = size * Tokens.bodyLineHeight
         let width = LVFont.width(mark, size: size, weight: .regular)
         let height = max(Tokens.tapMin, line + rem * 1.3)
         return Button { context.info(text) } label: {
-            Text(mark).font(InfoGlyph.font(size: size)).foregroundStyle(Tokens.muted.color)
+            // The glyph is a line of the page's own (`zh` gives it the Japanese font, `lv` the page's baseline in the 1.35 line box).
+            zh(mark).lv(size).foregroundStyle(Tokens.muted.color)
                 .fixedSize()
-                .offset(y: size * Self.drop)
                 .padding(.top, rem * 0.65)
                 .frame(width: Tokens.tapMin, height: height, alignment: width > Tokens.tapMin ? .topLeading : .top)
                 .contentShape(Rectangle())
