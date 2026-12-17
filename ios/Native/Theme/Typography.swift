@@ -156,13 +156,25 @@ private struct LVText: ViewModifier {
         // falls back to; SwiftUI's own line is as tall as the tallest font in it (PingFang's CJK is taller than SF), so a Chinese line grew
         // a little each time and the error compounded down the page. An exact line height (iOS 26) fixes the box.
         if box >= Self.natural(size: size, weight: weight, rounded: rounded) {
-            styled.lineHeight(.exact(points: onGrid(box)))
+            styled.lineHeight(.exact(points: onGrid(box))).offset(y: webKitBaseline(box) - size)
         } else {
             // A line height under the font's own (the VaR figure's 1.15) takes space away, as CSS's negative half-leading does: the exact
             // height put such a line's glyphs 2.6 pt low, so the box is made smaller around them instead (a line of digits only).
             let extra = box - Self.natural(size: size, weight: weight, rounded: rounded)
             styled.lineSpacing(extra).padding(.vertical, extra / 2)
         }
+    }
+
+    /// Where WebKit puts the glyphs in a line box of `box`: the half-leading around the font's own ascent and descent, each rounded up (the content area of the page's
+    /// inline box: 22 pt at 17 pt, 25 at 20.06; the same for a Chinese character drawn by the fallback font, the line's own font being the system font). SwiftUI's exact
+    /// line height puts the first baseline one em below the line's top, whatever the box (measured in the simulator at 12x: baseline 17.00 at 17 pt, 20.42 at 20.4, 53.00 at 53),
+    /// which is 0.1 to 1.3 pt above the page's, so the glyphs are moved down by the difference; the line box itself stays where it is.
+    /// shortcut: the em is what iOS 27.2's SwiftUI does for an exact line height; upgrade if a later iOS places the baseline otherwise (the fidelity compare's text offsets show it).
+    private func webKitBaseline(_ box: CGFloat) -> CGFloat {
+        var font = UIFont.systemFont(ofSize: size, weight: weight)
+        if rounded, let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
+        let ascent = font.ascender.rounded(.up), descent = (-font.descender).rounded(.up)
+        return (box - (ascent + descent)) / 2 + ascent
     }
 
     /// SwiftUI rounds a line's height UP to the device pixel (1/3 pt at 3x), WebKit keeps 1/64: 27.08 became 27.33, so every line of text
