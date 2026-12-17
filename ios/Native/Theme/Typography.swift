@@ -11,10 +11,10 @@ import UIKit
 /// `Text(x).lv(rem.px * 1.3, weight: .bold, rounded: true, lineHeight: 1.2)`.
 extension View {
     /// The font, tracking and CSS line height of one run of text. `tracking` is CSS letter-spacing in em; `tabular` false gives proportional digits;
-    /// `lineHeight` is the CSS unitless line height (the body's 1.35 when the page sets none). `cssWeight` is a weight between the named ones
+    /// `lineHeight` is the CSS unitless line height (the body's 1.35 when the page sets none), `lineLength` one the page gives as a length (`1.1rem`: `rem * 1.1`). `cssWeight` is a weight between the named ones
     /// (650: the VaR figure, the coming-week dates), as UIFont.Weight;
-    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0, tabular: Bool = true, cssWeight: CGFloat? = nil) -> some View {
-        modifier(LVText(size: size, weight: cssWeight.map { UIFont.Weight($0) } ?? weight.uiFontWeight, rounded: rounded, lineHeight: lineHeight, tracking: tracking, tabular: tabular))
+    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, lineLength: CGFloat? = nil, tracking: CGFloat = 0, tabular: Bool = true, cssWeight: CGFloat? = nil) -> some View {
+        modifier(LVText(size: size, weight: cssWeight.map { UIFont.Weight($0) } ?? weight.uiFontWeight, rounded: rounded, lineHeight: lineHeight, lineLength: lineLength, tracking: tracking, tabular: tabular))
     }
 }
 
@@ -144,8 +144,16 @@ enum LVFont {
         return Text(run + AttributedString("\u{200B}"))
     }
 
-    /// A line's box: WebKit lays out in 1/64 pt and rounds down (a line is 18.34 tall for an 18.36 line height, a card of twenty lines 0.2 pt less than the unrounded sum).
-    static func lineBox(size: CGFloat, lineHeight: CGFloat) -> CGFloat { (size * lineHeight * 64).rounded(.down) / 64 }
+    /// A length as WebKit's layout has it (`LayoutUnit`): truncated toward zero to 1/64 pt (15.3 is 15.296875), with an epsilon for float noise.
+    static func layoutUnit(_ length: CGFloat) -> CGFloat {
+        let units = length * 64
+        return (units + (units < 0 ? -1e-6 : 1e-6)).rounded(.towardZero) / 64
+    }
+
+    /// A line's box for a unitless CSS line height: WebKit floors the font size to 1/64 first and then the product, `floor64(floor64(size) x lineHeight)` (a 13.6 pt line at 1.35 is
+    /// 18.34375, not the 18.35 of the unfloored size: measured on the page, 1174 / 64 against 1175 / 64). A line height given as a length (`1.1rem`) is its own, `layoutUnit(length)`
+    /// (`RemLength` already is one), and is not tied to the font size: the `lineLength` of `lv`.
+    static func lineBox(size: CGFloat, lineHeight: CGFloat) -> CGFloat { layoutUnit(layoutUnit(size) * lineHeight) }
 
     /// Where WebKit puts the first baseline in a line box of `box` (checked against the page's own, measured with a marker on the baseline: it matches in every line of the
     /// dashboard): the half-leading around the primary font's ascent and descent, each rounded up (the content area of the page's inline box: 22 pt at 17 pt, 25 at 20.06). The
@@ -181,12 +189,12 @@ struct ZhLabel: View {
     func trimmingDot() -> ZhLabel { var copy = self; copy.trimDot = true; return copy }
 
     /// The same as `View.lv`, knowing its text.
-    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, tracking: CGFloat = 0, tabular: Bool = true, cssWeight: CGFloat? = nil) -> some View {
+    func lv(_ size: CGFloat, weight: Font.Weight = .regular, rounded: Bool = false, lineHeight: CGFloat = Tokens.bodyLineHeight, lineLength: CGFloat? = nil, tracking: CGFloat = 0, tabular: Bool = true, cssWeight: CGFloat? = nil) -> some View {
         let ui = cssWeight.map { UIFont.Weight($0) } ?? weight.uiFontWeight
         var sized = self
         sized.size = size
         sized.weight = ui
-        return sized.modifier(LVText(size: size, weight: ui, rounded: rounded, lineHeight: lineHeight, tracking: tracking, tabular: tabular))
+        return sized.modifier(LVText(size: size, weight: ui, rounded: rounded, lineHeight: lineHeight, lineLength: lineLength, tracking: tracking, tabular: tabular))
     }
 }
 
@@ -195,6 +203,7 @@ private struct LVText: ViewModifier {
     let weight: UIFont.Weight
     let rounded: Bool
     let lineHeight: CGFloat
+    let lineLength: CGFloat?
     let tracking: CGFloat
     /// False for the few figures the page sets in proportional digits (`font-variant-numeric: normal`: the VaR figure).
     let tabular: Bool
@@ -202,7 +211,7 @@ private struct LVText: ViewModifier {
 
     func body(content: Content) -> some View {
         let font = Font(LVFont.ui(size: size, weight: weight, rounded: rounded, tabular: tabular))
-        let box = LVFont.lineBox(size: size, lineHeight: lineHeight)
+        let box = lineLength ?? LVFont.lineBox(size: size, lineHeight: lineHeight)
         // A kerning of any value switches off the system's automatic compression of full-width punctuation ("）。" is two full advances on the page);
         // 0.0001 pt is not seen.
         let styled = content.font(font).kerning(0.0001).tracking(size * tracking)
@@ -253,10 +262,7 @@ extension Font.Weight {
 struct RemLength {
     let px: CGFloat
 
-    static func * (rem: RemLength, factor: CGFloat) -> CGFloat {
-        let units = rem.px * factor * 64
-        return (units + (units < 0 ? -1e-6 : 1e-6)).rounded(.towardZero) / 64
-    }
+    static func * (rem: RemLength, factor: CGFloat) -> CGFloat { LVFont.layoutUnit(rem.px * factor) }
 
     static func * (factor: CGFloat, rem: RemLength) -> CGFloat { rem * factor }
     static prefix func - (rem: RemLength) -> RemLength { RemLength(px: -rem.px) }

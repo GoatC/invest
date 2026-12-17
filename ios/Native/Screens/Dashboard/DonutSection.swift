@@ -231,13 +231,13 @@ private struct SliceTable: View {
                 zh(column.label).lv(rem.px * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel(column.a11y)
-                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, ruleSpace: TableRule.edge)
+                    .tableCell(rem: rem, column: index, of: lens.columns.count, end: column.end, rule: true, ruleSpace: .edge)
             }
             ForEach(Array(lens.slices.enumerated()), id: \.element.key) { index, slice in
                 let rule = index < lens.slices.count - 1
-                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, topExtra: keyShift).background(highlight(slice))
-                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, topExtra: keyShift).background(highlight(slice))
-                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, topExtra: keyShift).background(highlight(slice))
+                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? .between : .edge, topExtra: keyShift).background(highlight(slice))
+                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? .between : .edge, topExtra: keyShift).background(highlight(slice))
+                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? .between : .edge, topExtra: keyShift).background(highlight(slice))
             }
         }
     }
@@ -264,7 +264,7 @@ private struct SliceTable: View {
 
     private func cell(_ column: LongViewCore.TableColumn, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            zh(column.label).lv(rem.px * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+            zh(column.label).lv(rem.px * 0.75, lineLength: rem * 1.1).foregroundStyle(Tokens.muted.color)
             zh(text).lv(rem.px * 0.88).foregroundStyle(Tokens.text.color)
         }
         .accessibilityElement(children: .combine)

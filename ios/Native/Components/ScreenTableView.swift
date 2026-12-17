@@ -45,13 +45,13 @@ struct ScreenTableView: View {
         zh(column.label).lv(rem.px * 0.8, weight: .semibold).foregroundStyle(Tokens.muted.color)
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel(column.a11y)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, ruleSpace: TableRule.edge)
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: column.end, rule: true, ruleSpace: .edge)
     }
 
     private func bodyCell(_ cell: TableCell, _ index: Int, rule: Bool) -> some View {
         text(cell, weight: .regular)
             .fixedSize(horizontal: cell.nowrap, vertical: false)
-            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, ruleSpace: rule ? TableRule.between : TableRule.edge, minContent: minContent(cell))
+            .tableCell(rem: rem, column: index, of: table.columns.count, end: cell.end, rule: rule, ruleSpace: rule ? .between : .edge, minContent: minContent(cell))
     }
 
     /// A cell's min-content: none for a nowrap cell (its own width), else the widest run of its text and note.
@@ -100,7 +100,7 @@ struct ScreenTableView: View {
     }
 
     private func columnName(_ label: String, room: CGFloat) -> some View {
-        zh(anywhere(label, size: rem.px * 0.75, weight: .regular, room: room)).lv(rem.px * 0.75, lineHeight: 1.1 / 0.75).foregroundStyle(Tokens.muted.color)
+        zh(anywhere(label, size: rem.px * 0.75, weight: .regular, room: room)).lv(rem.px * 0.75, lineLength: rem * 1.1).foregroundStyle(Tokens.muted.color)
     }
 
     /// What VoiceOver reads for a card's cell: the column's name, the text and its note, the non-empty parts apart by a space.
