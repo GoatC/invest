@@ -178,12 +178,10 @@ struct HistogramView: View {
         .allowsHitTesting(false)
     }
 
-    /// The least clear space between two figures it keeps. ECharts' own test (`hideOverlap`, label/labelLayoutHelper.js: the labels' rects intersect, 0.05 touch threshold, no
-    /// margin: an axis label has no `minMargin`; `axisLabel.margin` is the distance to the axis) works on rects measured by a canvas whose font stayed at 10px sans-serif
-    /// (`var(--font)` is not a canvas font: measured in the page, `−3%` 20.29 wide, `0%` 14.45), and that gives no drop at the AX5 spacing (7.6 clear) where the dump drops `−3%`.
-    /// shortcut: the 8 is a value inside what the page's dump bounds on its rendered widths (`−3%` dropped 5.3 clear of `−6%`, `3%` kept 12.1 clear of `0%`); ECharts' real reason
-    /// for the drop was not found. Upgrade by measuring a third width (a size between large and AX5).
-    private static let labelMargin: CGFloat = 8
+    /// The least clear space between two figures it keeps: ECharts' `hideOverlap` (label/labelLayoutHelper.js) grows each label's rect by its `textMargin`, which an axis label
+    /// defaults to `[0, 3]` (coord/axisDefault.js:119), so two figures collide when less than 3 + 3 apart (its touch threshold of 0.05 aside). The page's dump agrees:
+    /// `−3%` is dropped at AX5 5.3 clear of `−6%`, `3%` kept 12.1 clear of `0%`.
+    private static let labelMargin: CGFloat = 2 * 3
 
     /// The cutoff label as the page draws it: 12 pt regular, its Latin characters at the advances of the page's SVG text (`LVFont.chartAttributed`), no other tracking.
     private var cutoffLabelText: AttributedString {
