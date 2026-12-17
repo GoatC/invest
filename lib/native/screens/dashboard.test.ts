@@ -257,6 +257,12 @@ describe('the dashboard screen model (R3)', () => {
     );
   });
 
+  it('names a tile with a code by its code, then its title, figure and chips', () => {
+    const tile = alertTile({ key: 'r2', tone: 'alert', code: 'SPCX', title: { en: 'single-stock cap SPCX', zh: '個股上限' }, value: '4.4%', chips: [{ label: { en: 'Limit', zh: '上限' }, value: '5%' }] });
+    assert.equal(tile.code, 'SPCX');
+    assert.equal(tile.a11y, 'SPCX single-stock cap SPCX 個股上限 4.4% 上限 5%');
+  });
+
   it('is the screen of /, and the fixture is its envelope', () => {
     assert.equal(findScreen('/')?.def.id, 'dashboard');
     const fixture = JSON.parse(nativeOutputs()['ios/LongViewKit/Tests/LongViewCoreTests/Fixtures/screen-dashboard.json'] ?? 'null') as { v: number; screen: string; path: string; at: string; shell: { tab: string; top: unknown; next: unknown }; body: DashboardBody };
