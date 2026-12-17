@@ -44,6 +44,12 @@ private struct Gallery<Content: View>: View {
     }
 }
 
+#Preview("Three facts: the last keeps its half (`.fact:only-child` spans a row only alone)") {
+    Gallery {
+        if case .shown(let plan) = Demo.body.plan { Card(title: plan.title) { FactsView(facts: plan.facts) } }
+    }
+}
+
 #Preview("Fold, tables, histogram") {
     Gallery {
         Card(title: Demo.risk.title) {

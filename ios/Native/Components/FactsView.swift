@@ -4,7 +4,7 @@ import SwiftUI
 /// Short labelled figures (components/facts.tsx; app/globals.css `.facts`, `.fact`, html[data-shell]; dump: `ul.facts > li.fact`).
 ///
 /// | selector | value |
-/// | ul.facts | two columns on a phone, gap 0.5rem; a figure on its own takes the row; a pair whose first fact reaches past the gap stacks (D19) |
+/// | ul.facts | two columns on a phone, gap 0.5rem; a figure on its own (the only one) takes the row, a last odd one keeps its half; a pair whose first fact reaches past the gap stacks (D19) |
 /// | li.fact | gap 0.15rem |
 /// | span.fact-label | 0.82rem, `--muted`; its span.status-icon is inline, 1.1rem wide, centred, 700, ok `--ok-text`, watch `--warn-text`, alert `--danger-text`; the label wraps under the icon, from the fact's left |
 /// | strong.fact-value | 1.06rem, 700, SF Rounded (ui-rounded); breaks only at its own spaces (`4 / 156`), never inside a figure |
@@ -30,7 +30,8 @@ struct FactsView: View {
     /// The first may run into the gap, as the page's does (the VaR facts at AX5: 109.88 in an 81.75 column and a 26.5 gap); the 0.1 rem is the tolerance for that.
     @ViewBuilder private func row(_ pair: [Fact]) -> some View {
         if pair.count == 1 {
-            fact(pair[0], column: column, x: 0)
+            // The page spans a row for a fact that is the only one (`.fact:only-child`); a last odd fact keeps its half, left aligned.
+            fact(pair[0], column: facts.count == 1 ? column : half, x: 0)
         } else if blocks(pair[0]) > half + gap + rem * 0.1 {
             VStack(alignment: .leading, spacing: rem * 0.5) {
                 fact(pair[0], column: column, x: 0)
