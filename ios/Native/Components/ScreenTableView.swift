@@ -64,19 +64,26 @@ struct ScreenTableView: View {
     private func card(_ row: LongViewCore.TableRow) -> some View {
         VStack(alignment: .leading, spacing: rem * 0.35) {
             if let title = row.cells.first { text(title, weight: .semibold, room: cardWidth).frame(maxWidth: .infinity, alignment: .leading) }
-            LazyVGrid(columns: cardColumns, alignment: .leading, spacing: rem * 0.35) {
-                ForEach(Array(row.cells.enumerated()).dropFirst(), id: \.offset) { index, cell in
-                    cardCell(cell, column: index < table.columns.count ? table.columns[index] : nil)
-                }
-            }
+            cellGrid(row)
         }
         .padding(.vertical, rem * 0.7)
         .lookFrame("row")
         .overlay(alignment: .bottom) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
     }
 
-    private var cardColumns: [GridItem] {
-        [GridItem(.flexible(), spacing: rem, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)]
+    /// The cells after the title in two columns, row by row; an empty cell is not drawn, the ones after it move up. Every cell is laid out (a LazyVGrid in the screen's
+    /// scroll view guesses the height of the rows it has not drawn: an empty band after the last card of the open correlations table).
+    private func cellGrid(_ row: LongViewCore.TableRow) -> some View {
+        let shown = row.cells.enumerated().dropFirst().filter { !$0.element.text.isEmpty || $0.element.note != nil }
+        let pairs = stride(from: 0, to: shown.count, by: 2).map { Array(shown.dropFirst($0).prefix(2)) }
+        return VStack(alignment: .leading, spacing: rem * 0.35) {
+            ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
+                HStack(alignment: .top, spacing: rem) {
+                    ForEach(pair, id: \.offset) { index, cell in cardCell(cell, column: index < table.columns.count ? table.columns[index] : nil) }
+                    if pair.count == 1 { Color.clear.frame(maxWidth: .infinity, maxHeight: 0) }
+                }
+            }
+        }
     }
 
     /// One cell of a row card, under its column's name; an empty cell is not drawn.
