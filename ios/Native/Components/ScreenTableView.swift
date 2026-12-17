@@ -66,7 +66,7 @@ struct ScreenTableView: View {
             if let title = row.cells.first { text(title, weight: .semibold, room: cardWidth).frame(maxWidth: .infinity, alignment: .leading) }
             cellGrid(row)
         }
-        .padding(.vertical, rem * 0.7)
+        .padding(.top, rem * 0.7).padding(.bottom, rem * 0.7 + 1) // the 1 pt border below takes room, as a CSS border does
         .lookFrame("row")
         .overlay(alignment: .bottom) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
     }

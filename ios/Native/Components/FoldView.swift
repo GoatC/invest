@@ -25,6 +25,7 @@ struct FoldView<Label: View, Content: View>: View {
     @ViewBuilder let label: Label
     @ViewBuilder let content: Content
     @State private var isOpen = false
+    @State private var summaryHeight = Tokens.tapMin
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Rem private var rem
 
@@ -57,8 +58,10 @@ struct FoldView<Label: View, Content: View>: View {
         }
         .padding(.vertical, chevron ? 0 : rem * 0.65)
         .padding(.horizontal, chevron ? rem * 0.25 : 0)
-        .frame(maxWidth: .infinity, minHeight: Tokens.tapMin, alignment: .leading)
-        .contentShape(Rectangle())
+        // The page's summary is as tall as its padding and line make it (the ⓘ's 41.58 at 17 pt), not 44; the tap target is 44 all the same.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { summaryHeight = $0 }
+        .contentShape(Rectangle().inset(by: -max(0, Tokens.tapMin - summaryHeight) / 2))
     }
 
     /// The page's marker is inline (`list-style-position: inside`): it stands where the first line starts, and the lines that wrap start under it, at the

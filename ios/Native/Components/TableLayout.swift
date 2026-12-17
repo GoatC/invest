@@ -98,7 +98,7 @@ extension View {
     /// A table cell as the page's `th` / `td` draws it (html[data-shell] `.table-wrap > table`): padding 0.45rem 0.35rem, none at the table's
     /// left (first column) and right (last); a 1 pt `--border` below (part of the cell's own height, as `border-bottom` is) unless it is the last row; `end` aligns right. `topExtra` is room a row
     /// carries above its content (the slice name's key hanging from the baseline). `ruleSpace` is the room the page's collapsed border adds to the row, measured against padding + lines
-    /// (a `table.compact` head row 0.29, a body row 0.614, the last one 0.28; the slice table's body rows 0.5 more: 1.114 and 0.78), whether or not this row draws the rule.
+    /// (a head row 0.29, a body row 0.614, the last one 0.28; the slice table's rows carry 0.5 more in `topExtra`), whether or not this row draws the rule.
     func tableCell(rem: CGFloat, column: Int, of count: Int, end: Bool, rule: Bool, ruleSpace: CGFloat, topExtra: CGFloat = 0, minContent: CGFloat? = nil) -> some View {
         modifier(TableCellStyle(rem: rem, first: column == 0, last: column == count - 1, end: end, rule: rule, ruleSpace: ruleSpace, topExtra: topExtra))
             .layoutValue(key: MinContentKey.self, value: minContent.map { $0 + (column == 0 ? 0 : rem * 0.35) + (column == count - 1 ? 0 : rem * 0.35) })

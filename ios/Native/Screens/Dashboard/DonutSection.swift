@@ -220,9 +220,9 @@ private struct SliceTable: View {
     private var keyShift: CGFloat {
         let size = rem * 0.88, box = size * Tokens.bodyLineHeight
         let font = UIFont.systemFont(ofSize: size)
-        // 0.35: at the default size the formula gives about 0.3, the page's row is within 0.1 of its padding, line and rule (36.61); only the
-        // large sizes carry the shift (AX5: 11.3).
-        return max(0, font.ascender + (box - font.lineHeight) / 2 - (box / 2 + 5) - 0.35)
+        // At the default size the page's row is 0.5 taller than a compact table's (36.61 against 36.11) and its label 0.46 lower (measured: row and `span` boxes against the
+        // native frames); the large sizes carry the formula (AX5: 11.3).
+        return max(0.5, font.ascender + (box - font.lineHeight) / 2 - (box / 2 + 5) - 0.35)
     }
 
     private var grid: some View {
@@ -235,9 +235,9 @@ private struct SliceTable: View {
             }
             ForEach(Array(lens.slices.enumerated()), id: \.element.key) { index, slice in
                 let rule = index < lens.slices.count - 1
-                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? 1.114 : 0.78, topExtra: keyShift).background(highlight(slice))
-                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 1.114 : 0.78, topExtra: keyShift).background(highlight(slice))
-                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 1.114 : 0.78, topExtra: keyShift).background(highlight(slice))
+                name(slice).tableCell(rem: rem, column: 0, of: lens.columns.count, end: false, rule: rule, ruleSpace: rule ? 0.614 : 0.28, topExtra: keyShift).background(highlight(slice))
+                figure(slice.share).tableCell(rem: rem, column: 1, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.614 : 0.28, topExtra: keyShift).background(highlight(slice))
+                figure(slice.value).tableCell(rem: rem, column: 2, of: lens.columns.count, end: true, rule: rule, ruleSpace: rule ? 0.614 : 0.28, topExtra: keyShift).background(highlight(slice))
             }
         }
     }
