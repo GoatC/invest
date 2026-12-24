@@ -76,10 +76,12 @@ struct FactsView: View {
         .accessibilityLabel(fact.a11y)
     }
 
-    /// The icon is inline: the label starts one icon's width in, wraps under the icon, and the icon is drawn over the indent on the first line.
+    /// The icon is inline: the label starts one icon's width and a space in (`<Bi>` lays a space between the icon and its words), wraps under the icon, and the icon is drawn over
+    /// the indent on the first line.
     private func label(_ fact: Fact) -> some View {
         let hasIcon = fact.tone != "none" && !fact.icon.isEmpty
-        let indent: Text = hasIcon ? LVFont.indent(rem * 1.1, size: rem.px * 0.82, weight: .regular) : Text("")
+        let space = LVFont.width(" ", size: rem.px * 0.82, weight: .regular)
+        let indent: Text = hasIcon ? LVFont.indent(rem * 1.1 + space, size: rem.px * 0.82, weight: .regular) : Text("")
         return (indent + zhText(Self.whole(fact.label), size: rem.px * 0.82)).closed.lv(rem.px * 0.82).foregroundStyle(Tokens.muted.color)
             .overlay(alignment: .topLeading) {
                 if hasIcon { zh(fact.icon).lv(rem.px * 0.82, weight: .bold).foregroundStyle(iconColor(fact.tone).color).frame(width: rem * 1.1) }
