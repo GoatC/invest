@@ -133,8 +133,8 @@ export const OTHER: Bilingual = { en: 'Other weeks', zh: '其他週' };
 /** A bin of the histogram that holds only weeks beyond the VaR. */
 export const isBeyond = (bin: Bin, cutoff: number): boolean => bin.to <= -cutoff + 1e-12;
 
-/** A bin as the table and the tooltip title write it: "−1.5% → −1.0%". */
-export const binRange = (bin: Bin): string => `${signedPercent(bin.from, 2)} → ${signedPercent(bin.to, 2)}`;
+/** A bin as the table and the tooltip title write it, "−1.5% → −1.0%", in the pieces the page prints (`Pieces`, lib/dashboard-text.ts). */
+export const binRange = (bin: Bin): readonly string[] => [signedPercent(bin.from, 2), ' → ', signedPercent(bin.to, 2)];
 
 /** The cutoff line's label on the chart, short beside the line (the legend names it in full). */
 export const cutoffText = (cutoff: number): string => `${zh({ en: 'VaR', zh: '風險值' })} ${signedPercent(-cutoff)}`;
@@ -142,7 +142,7 @@ export const cutoffText = (cutoff: number): string => `${zh({ en: 'VaR', zh: '�
 /** What the chart's tooltip says over a bin: its range, the weeks and what they are. */
 export function binTip(bin: Bin, cutoff: number): { title: string; value: string; label: Bilingual } {
   const weeks = { en: bin.count === 1 ? 'week' : 'weeks', zh: '週' };
-  return { title: binRange(bin), value: String(bin.count), label: isBeyond(bin, cutoff) ? { en: `${weeks.en}, ${BEYOND.en.toLowerCase()}`, zh: `${weeks.zh}，${BEYOND.zh}` } : weeks };
+  return { title: binRange(bin).join(''), value: String(bin.count), label: isBeyond(bin, cutoff) ? { en: `${weeks.en}, ${BEYOND.en.toLowerCase()}`, zh: `${weeks.zh}，${BEYOND.zh}` } : weeks };
 }
 
 /** The returns as a table, under the histogram. */

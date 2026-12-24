@@ -352,8 +352,10 @@ export function dashboardTop(): ShellTop {
 function poster(view: DashboardView): Poster {
   const { line, glow, milestone, totalTwd } = view;
   const tone = glow?.tone ?? 'flat';
-  const value = posterValue(totalTwd);
-  const week = line?.week ? weekMove(line.week, tone) : null;
+  const { currency, whole, decimals } = posterValue(totalTwd);
+  const value = { currency, whole, decimals: decimals.join('') };
+  const move = line?.week ? weekMove(line.week, tone) : null;
+  const week = move && { mark: move.mark, change: move.change && move.change.join(''), text: move.text.join('') };
   return {
     date: longDate(view.today),
     label: zh(TEXT.portfolioValue),
@@ -426,7 +428,7 @@ function riskDetails(report: RiskReport | undefined, line: readonly VarPoint[]):
                 [{ label: RETURNS_TABLE.columns[0]! }, { label: RETURNS_TABLE.columns[1]!, end: true }],
                 figures.bins.map((bin) => ({
                   key: String(bin.from),
-                  cells: [cell(binRange(bin), { nowrap: true, note: isBeyond(bin, figures.cutoff) ? zh(RETURNS_TABLE.beyond) : null }), cell(String(bin.count), { end: true })],
+                  cells: [cell(binRange(bin).join(''), { nowrap: true, note: isBeyond(bin, figures.cutoff) ? zh(RETURNS_TABLE.beyond) : null }), cell(String(bin.count), { end: true })],
                 })),
               ),
             ),
@@ -552,7 +554,7 @@ function week(view: DashboardView): WeekCard {
   return {
     ...TITLE(TEXT.comingWeek),
     empty: events.length === 0 ? zh(TEXT.nothingScheduled) : null,
-    events: events.map((event) => ({ key: `${event.date}${event.what.en}`, when: eventWhen(event), ...say(event.what) })),
+    events: events.map((event) => ({ key: `${event.date}${event.what.en}`, when: eventWhen(event).join(''), ...say(event.what) })),
     dca: dcaDaySet ? null : { ...say(TEXT.dcaNotSet), link: link(LABELS.rules, '/rules#settings') },
   };
 }

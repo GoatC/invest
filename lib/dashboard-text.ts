@@ -58,18 +58,24 @@ export function longDate(date: string): string {
   return `${year} 年 ${month} 月 ${day} 日 · 週${WEEKDAYS[weekday]}`;
 }
 
+/**
+ * A figure in the pieces the page writes it in. The page prints each as its own text node, which the browser places on a
+ * 1/64 px step: joined into one, what follows moves and is drawn differently. The native screen model joins them.
+ */
+export type Pieces = readonly string[];
+
 /** The total as the poster shows it: a small currency sign, the whole dollars, the cents faded (with their point). */
-export function posterValue(twdValue: number): { currency: string; whole: string; decimals: string } {
+export function posterValue(twdValue: number): { currency: string; whole: string; decimals: Pieces } {
   const cents = Math.round(Math.abs(twdValue) * 100);
-  return { currency: twdValue < 0 ? '−NT$' : 'NT$', whole: Math.floor(cents / 100).toLocaleString('en-US'), decimals: `.${String(cents % 100).padStart(2, '0')}` };
+  return { currency: twdValue < 0 ? '−NT$' : 'NT$', whole: Math.floor(cents / 100).toLocaleString('en-US'), decimals: ['.', String(cents % 100).padStart(2, '0')] };
 }
 
 /** The 7-day capsule's three parts: ▲ or ▼ (持平 when flat), the return, and the TWD with its period. */
-export function weekMove(gain: Gain, tone: Glow['tone']): { mark: string; change: string | null; text: string } {
+export function weekMove(gain: Gain, tone: Glow['tone']): { mark: string; change: Pieces | null; text: Pieces } {
   return {
     mark: tone === 'flat' ? '持平' : tone === 'up' ? '▲' : '▼',
-    change: gain.change === null ? null : `${Math.abs(gain.change * 100).toFixed(2)}%`,
-    text: `${signedTwd(Math.round(gain.gain))} · 近 7 天`,
+    change: gain.change === null ? null : [Math.abs(gain.change * 100).toFixed(2), '%'],
+    text: [signedTwd(Math.round(gain.gain)), ' · 近 7 天'],
   };
 }
 
@@ -159,8 +165,8 @@ export function watchLight(assessment: { light: Parameters<typeof lightText>[0];
 }
 
 /** A coming-week event's date, with its time after a space when it has one. */
-export function eventWhen(event: { date: string; time?: string }): string {
-  return `${event.date}${event.time ? ` ${event.time}` : ''}`;
+export function eventWhen(event: { date: string; time?: string }): Pieces {
+  return event.time ? [event.date, ` ${event.time}`] : [event.date];
 }
 
 /** The tranche plan in one line: how far along, on schedule or accelerated, and the next date. */
