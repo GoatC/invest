@@ -131,14 +131,23 @@ struct PosterView: View {
         let fill = weekFill(week.tone), ink = weekInk(week.tone)
         // D14: one line where it fits, as the page's; where it does not, the parts wrap onto further lines and the figure (a word that is a number)
         // is never split: it stays whole, scaled down just enough where it is wider than the line.
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: rem * 0.4) { weekParts(week) }.fixedSize()
-            FlowLayout(column: rem * 0.4, row: 0) {
-                part(week.mark, .bold)
-                if let change = week.change { FitText(text: change, size: rem.px * 0.95, inset: rem * 0.8 * 2, weight: .bold) }
-                FlowLayout(column: rem * 0.95 * 0.26, row: 0) {
-                    ForEach(Array(week.text.split(separator: " ").enumerated()), id: \.offset) { _, word in
-                        FitText(text: String(word), size: rem.px * 0.95, inset: rem * 0.8 * 2, weight: .semibold)
+        // The one line is decided here, against the column, and not by ViewThatFits: that compares the line's ideal width with the width the capsule is then placed at, which
+        // the layout has rounded to the device pixel, and a line that fits to the hundredth went to the wrapping branch.
+        // shortcut: the middle dot is measured untrimmed (the drawn one is narrower), so a line within a point of the column wraps; fine while the page's is 258 of 340 wide.
+        let size = rem.px * 0.95
+        let line = [week.mark, week.change ?? ""].filter { !$0.isEmpty }.map { LVFont.width($0, size: size, weight: .bold) } + [LVFont.width(week.text, size: size, weight: .semibold)]
+        let oneLine = line.reduce(0, +) + rem * 0.4 * CGFloat(line.count - 1) <= width - rem * 2 - rem * 0.8 * 2
+        return Group {
+            if oneLine {
+                HStack(spacing: rem * 0.4) { weekParts(week) }.fixedSize()
+            } else {
+                FlowLayout(column: rem * 0.4, row: 0) {
+                    part(week.mark, .bold)
+                    if let change = week.change { FitText(text: change, size: size, inset: rem * 0.8 * 2, weight: .bold) }
+                    FlowLayout(column: rem * 0.95 * 0.26, row: 0) {
+                        ForEach(Array(week.text.split(separator: " ").enumerated()), id: \.offset) { _, word in
+                            FitText(text: String(word), size: size, inset: rem * 0.8 * 2, weight: .semibold)
+                        }
                     }
                 }
             }
