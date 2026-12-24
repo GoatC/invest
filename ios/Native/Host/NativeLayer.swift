@@ -290,6 +290,8 @@ final class NativeLayer {
                 #endif
                 let data = try await api.screenData(path)
                 let envelope = try JSONDecoder().decode(ScreenEnvelope<Unread>.self, from: data)
+                // The model's own read failed (its `problem` body) while the page drew its poster (`at`): a failed fetch, so no "could not read" tile goes over a working page.
+                if state?.at != nil, (try? JSONDecoder().decode(ScreenEnvelope<Problematic>.self, from: data))?.body.problem != nil { throw ModelProblem() }
                 // Built before the model or the cache is touched: what cannot be drawn replaces neither.
                 var root: AnyView?
                 let draw = { [self] in
@@ -371,6 +373,10 @@ final class NativeLayer {
 
 /// The envelope read for what the layer needs; each screen reads its own body from the same bytes.
 private struct Unread: Decodable, Sendable {}
+/// A body that holds a `problem` (the model's first read failed).
+private struct Problematic: Decodable, Sendable { let problem: Present? }
+private struct Present: Decodable, Sendable {}
+private struct ModelProblem: Error {}
 
 /// The screen with the page's data toast over it, only while one shows.
 private struct NativeLayerRoot: View {
