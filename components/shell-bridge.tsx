@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useTransition } from 'react';
 
-import { REMINDER_PREFS_KEY, reminderPrefs, remindersMessage, sameNext, sameTop, shellBack, shellMove, shellState, sitePath, type RemindersMessage, type RemindersStatus, type ShellAction, type ShellNext, type ShellReminder, type ShellState, type ShellToast, type ShellTop } from '@/lib/shell';
+import { REMINDER_PREFS_KEY, reminderPrefs, remindersMessage, sameNext, sameTop, shellBack, shellMove, shellState, sitePath, TOAST_CLOSE, type RemindersMessage, type RemindersStatus, type ShellAction, type ShellNext, type ShellReminder, type ShellState, type ShellToast, type ShellTop } from '@/lib/shell';
 import { applyTheme, chosenTheme, storedTheme } from '@/lib/theme';
 
 import { coverNative } from './native-charts';
@@ -149,7 +149,7 @@ function readAt(): string | undefined {
 
 /**
  * The data toast as drawn now; null while none shows. `tile` (`data-tile`, set from the same data the banner shows) is what the native
- * toast draws; `text` and `tone` stay for a shell build from before it, which reads them.
+ * toast draws, with its close button.
  */
 function readToast(): ShellToast | null {
   const toast = document.querySelector<HTMLElement>('.data-toast');
@@ -157,9 +157,7 @@ function readToast(): ShellToast | null {
   if (!toast || !raw) return null;
   try {
     const tile = JSON.parse(raw) as ShellToast['tile'];
-    const text = [...toast.childNodes].filter((node) => !(node instanceof HTMLElement && node.matches('.toast-close'))).map((node) => node.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
-    const tone = (['alert', 'watch', 'ok'] as const).find((name) => toast.querySelector(`.alert-group.${name}`)) ?? 'info';
-    return { text, leaving: toast.classList.contains('leaving'), tone, tile };
+    return { leaving: toast.classList.contains('leaving'), tile, close: TOAST_CLOSE };
   } catch {
     return null;
   }

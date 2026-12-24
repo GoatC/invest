@@ -103,17 +103,22 @@ struct ShellNext: Equatable {
     }
 }
 
-/// The data toast while it shows (lib/shell.ts `ShellToast`): its tile as the screen model's alert tile, and whether it fades out.
+/// The data toast while it shows (lib/shell.ts `ShellToast`): its tile as the screen model's alert tile, whether it fades out, and its close button.
 struct ShellToast: Equatable {
     let tiles: AlertTiles
     let leaving: Bool
+    let closeLabel: String
+    let closeA11y: String
 
     init?(_ value: Any?) {
         guard let fields = value as? [String: Any], let tile = fields["tile"] as? [String: Any], let tone = tile["tone"] as? String,
+              let close = fields["close"] as? [String: Any], let closeLabel = close["label"] as? String, let closeA11y = close["a11y"] as? String,
               let data = try? JSONSerialization.data(withJSONObject: ["tone": tone, "items": [tile]]),
               let tiles = try? JSONDecoder().decode(AlertTiles.self, from: data)
         else { return nil }
         self.tiles = tiles
+        self.closeLabel = closeLabel
+        self.closeA11y = closeA11y
         leaving = fields["leaving"] as? Bool ?? false
     }
 }

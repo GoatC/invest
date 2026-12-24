@@ -37,9 +37,9 @@ struct NativeToast: View {
             AlertTilesView(tiles: toast.tiles)
             // .toast-close: absolute, top and right 0, --tap-min wide (and as high).
             Button(action: close) {
-                StatusMark(text: "✕", size: rem.px).foregroundStyle(Tokens.text.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
+                StatusMark(text: toast.closeLabel, size: rem.px).foregroundStyle(Tokens.text.color).frame(width: Tokens.tapMin, height: Tokens.tapMin)
             }
-            .accessibilityLabel("關閉 Close")
+            .accessibilityLabel(toast.closeA11y)
         }
         // Slides in from the first frame it is drawn: toast-in's first frame, then to rest.
         .onAppear { shown = true }

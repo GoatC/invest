@@ -91,16 +91,17 @@ export interface ShellNext {
   tone: 'act' | 'info';
 }
 
+/** The data toast's close button: the glyph it shows and the name a screen reader reads (components/data-toast.tsx draws it; the native toast draws the same). */
+export const TOAST_CLOSE = { label: '✕', a11y: '關閉 Close' } as const;
+
 /** The data toast (components/data-toast.tsx) while it shows. */
 export interface ShellToast {
   /** Its tile as data (never scraped): what the native toast draws. */
   tile: AlertTileModel;
-  /** The page's text of it, kept for a shell build from before `tile`. */
-  text: string;
   /** It is fading out. */
   leaving: boolean;
-  /** The tone of the alert tile inside it (components/alert-tiles.tsx), kept for the same builds. */
-  tone: 'alert' | 'watch' | 'info' | 'ok';
+  /** Its close button. */
+  close: { label: string; a11y: string };
 }
 
 /** One message from the page to the shell, sent whenever any of it changes. */

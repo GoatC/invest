@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { TOAST_CLOSE } from '@/lib/shell';
 import type { AlertTileModel } from '@/lib/native/screens/parts';
 
 /** How long the notice stays once it has slid in; keyboard focus inside it holds it. */
@@ -55,8 +56,8 @@ export function DataToast({ tile, children }: { tile: AlertTileModel; children: 
       onBlur={() => setHeld(false)}
     >
       {children}
-      <button type="button" className="toast-close" aria-label="關閉 Close" onClick={() => setPhase('gone')}>
-        ✕
+      <button type="button" className="toast-close" aria-label={TOAST_CLOSE.a11y} onClick={() => setPhase('gone')}>
+        {TOAST_CLOSE.label}
       </button>
     </div>
   );
