@@ -246,6 +246,23 @@ struct InlineText: View {
     }
 }
 
+/// A list item's text. The page breaks it at the line room and lets a run it never breaks (`1.645`, `價），`) that is wider run past the column, inside the card (D12); SwiftUI would
+/// break the run, so once the room is measured the lines are made here (`String.wordLines`) and drawn as they are.
+private struct BulletText: View {
+    let item: Say
+    let size: CGFloat
+    @State private var room: CGFloat?
+
+    var body: some View {
+        let text = room.map { room in item.text.wordLines(room: room) { LVFont.width($0, size: size, weight: .regular) }.joined(separator: "\n") } ?? item.text
+        zh(text).lv(size).fixedSize(horizontal: room != nil, vertical: false).frame(width: room, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+            .onChange(of: size) { room = nil }
+            .accessibilityLabel(item.a11y)
+    }
+}
+
 /// The disc of a list item (`::marker`): 0.355em across (6.33 pt at 17.85 pt), 0.657em before the text, its centre 0.32em above the baseline (measured: light-large-1).
 struct Bullet: View {
     var size: CGFloat
@@ -266,6 +283,8 @@ struct BulletList: View {
     var size: CGFloat
     var color: LVColor = Tokens.text
     var gap: CGFloat = 0
+    /// The page lets a run it never breaks that is wider than the line run past the column (the method notes); where it is false the run is broken at the line's end (`.formula`).
+    var runsWhole = false
     @Rem private var rem
 
     var body: some View {
@@ -273,7 +292,8 @@ struct BulletList: View {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Bullet(size: size)
-                    zh(item.text).lv(size).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(item.a11y)
+                    if runsWhole { BulletText(item: item, size: size) }
+                    else { zh(item.text).lv(size).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(item.a11y) }
                 }
                 .foregroundStyle(color.color)
             }

@@ -78,4 +78,12 @@ final class ChineseTextTests: XCTestCase {
         XCTAssertEqual(lines("AB", lead: 30), ["AB"])
         XCTAssertEqual(lines("ABCD", lead: 30), ["", "ABCD"])
     }
+
+    func testAWordWiderThanTheRoomRunsPastItWholeAndNoLineStartsWithAClosingMark() {
+        XCTAssertEqual("取 12345 倍".wordLines(room: 35) { CGFloat($0.count) * 10 }, ["取", "12345", "倍"])
+        XCTAssertEqual("取價），股".wordLines(room: 25) { CGFloat($0.count) * 10 }, ["取", "價），", "股"])
+        XCTAssertEqual("取 AB CD".wordLines(room: 55) { CGFloat($0.count) * 10 }, ["取 AB", "CD"])
+        XCTAssertEqual("取1.645倍config".wordLines(room: 25) { CGFloat($0.count) * 10 }, ["取", "1.645", "倍", "config"])
+        XCTAssertEqual("（2.6%）".wordLines(room: 10) { CGFloat($0.count) * 10 }, ["（2.6%）"])
+    }
 }

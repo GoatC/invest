@@ -29,6 +29,39 @@ extension String {
         return out
     }
 
+    /// The runs WebKit never breaks inside, in order: a word of Latin letters, digits and symbols (`1.645`, `config`), a Han character with the closing marks that stay with it
+    /// (`價），`), an opening bracket with what follows it. `space` is whether a space stood before it.
+    private var runUnits: [(text: String, space: Bool)] {
+        var units: [(text: String, space: Bool)] = [], run = "", last: Character?, glued = false, space = false, runSpace = false
+        for character in hanWrapped {
+            switch character {
+            case " ", "\u{200B}":
+                if !run.isEmpty { units.append((run, runSpace)) }
+                run = ""; last = nil; space = space || character == " "
+            case "\u{2060}": glued = true
+            default:
+                // A Han character and a word may be split from each other (except after an opening bracket, and before the closing mark `hanWrapped` joined).
+                if let before = last, !glued, !Self.opening.contains(before), Self.breakable(before) != Self.breakable(character) { units.append((run, runSpace)); run = ""; space = false }
+                if run.isEmpty { runSpace = space && !units.isEmpty; space = false }
+                run.append(character); last = character; glued = false
+            }
+        }
+        if !run.isEmpty { units.append((run, runSpace)) }
+        return units
+    }
+
+    /// The lines WebKit makes of a text in a line room of `room`, greedily: a run goes on the line while the line with it, as `width` measures that whole string, is no wider than
+    /// `room`; one that does not goes down whole, and a run wider than a line of its own stands alone and runs past the room (`1.645`, `config`), never broken.
+    public func wordLines(room: CGFloat, width: (String) -> CGFloat) -> [String] {
+        var lines: [String] = [], line = ""
+        for unit in runUnits {
+            let candidate = line.isEmpty ? unit.text : line + (unit.space ? " " : "") + unit.text
+            if line.isEmpty || width(candidate) <= room { line = candidate } else { lines.append(line); line = unit.text }
+        }
+        if !line.isEmpty { lines.append(line) }
+        return lines
+    }
+
     /// The text's first stretch WebKit never breaks inside: up to the first space or Han character, and the closing marks right after it (`INTC：` of `INTC：尚無…`, whose
     /// colon may not start a line). Empty when the text starts with a space or a Han character.
     public var firstUnit: String {
