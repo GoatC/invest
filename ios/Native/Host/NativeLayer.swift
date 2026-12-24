@@ -256,6 +256,8 @@ final class NativeLayer {
             host.view.addSubview(controller.view)
         }
         controller.didMove(toParent: host)
+        // VoiceOver reads the screen, not the page beneath it (the bars are other views of the host and stay reachable).
+        web.accessibilityElementsHidden = true
     }
 
     private func lower() {
@@ -264,6 +266,7 @@ final class NativeLayer {
         up.controller.willMove(toParent: nil)
         up.controller.view.removeFromSuperview()
         up.controller.removeFromParent()
+        web?.accessibilityElementsHidden = false
     }
 
     // MARK: The model
