@@ -804,6 +804,7 @@ extension ShellViewController {
                 if step == "still" { await self?.lookStill() }
                 if step == "dump" { await self?.lookDump(folder, index) }
                 if step == "axdump" { await self?.lookAXDump(folder, index) }
+                if step == "axwindow" { await self?.lookAXWindow(folder, index) }
                 // A pull down past the top and let go, as a finger gives it (the rubber band).
                 if parts.count == 2, parts[0] == "pull", let depth = Double(parts[1]), let scroll = self?.web.scrollView {
                     scroll.setContentOffset(CGPoint(x: 0, y: -depth), animated: false)
@@ -971,6 +972,14 @@ extension ShellViewController {
         if let data = try? JSONSerialization.data(withJSONObject: ["elements": rows, "reduceMotion": reduce], options: [.sortedKeys]) { try? data.write(to: folder.appendingPathComponent("ax-\(index).json")) }
     }
 
+    /// `axwindow`: writes `axwindow-<N>.json`, the accessible names of the whole window (the page, the screen and the bars) in order, as VoiceOver would reach them.
+    func lookAXWindow(_ folder: URL, _ index: Int) async {
+        await Self.enableAX()
+        let rows = Self.axRows(view.window).map { ["label": $0.object.accessibilityLabel ?? "", "value": $0.object.accessibilityValue ?? ""] }
+        Self.setAX(false)
+        if let data = try? JSONSerialization.data(withJSONObject: ["elements": rows], options: [.sortedKeys]) { try? data.write(to: folder.appendingPathComponent("axwindow-\(index).json")) }
+    }
+
     /// A SwiftUI screen builds its accessibility tree only while an assistive technology runs: the automation switch (what UI tests turn on)
     /// stands in for it, and the tree is given a moment to appear. A step turns it off again when it is done (`setAX(false)`).
     static func enableAX() async {
@@ -1002,6 +1011,7 @@ extension ShellViewController {
     static func axRows(_ root: UIView?) -> [(object: NSObject, depth: Int)] {
         var rows: [(NSObject, Int)] = []
         func walk(_ object: NSObject, _ depth: Int) {
+            if let view = object as? UIView, view.isHidden || view.accessibilityElementsHidden { return }
             if object.isAccessibilityElement { rows.append((object, depth)); return }
             let count = object.accessibilityElementCount()
             if count != NSNotFound, count > 0 {

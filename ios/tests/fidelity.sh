@@ -20,7 +20,7 @@
 #                                               only those theme:size combinations (default light:large dark:large light:ax5)
 #   ACT='<step>|<step>|...' ACTNAME=<name> [REC=1] [FAIL=401|500|offline] ios/tests/fidelity.sh act <path> <id>
 #                                               after the open and a first still, each step (the look script's: `toast`, `ring`, `openfolds`, `bar <key>`,
-#                                               `tapax <text>`, `axdump`, `fake <kind>`, `wait N`, `still`, `dump`, `js <code>`), a screenshot after each into
+#                                               `tapax <text>`, `axdump`, `axwindow` (the whole window's accessible names), `fake <kind>`, `wait N`, `still`, `dump`, `js <code>`), a screenshot after each into
 #                                               out/<id>/act-<name>/<side>-<step>.png and side-by-side pairs/<step>.png. `bar` (account, search, bell, closesheet) and `tapax`
 #                                               (a fold header or a tab / segment choice) reach read-only controls only: anything else presses nothing, writes `refused` in
 #                                               the app's look folder and stops the run. `sim <simctl args>` runs on the host
@@ -393,7 +393,7 @@ act() {
       [ -f "$LOOK/ready-$i" ] || die "step $i never settled ($side)"
       [ ! -f "$LOOK/refused" ] || die "a step was refused ($side): $(cat "$LOOK/refused")"
       if [ "$i" -ge 1 ]; then xcrun simctl io "$UDID" screenshot --type=png "$d/$side-$i.png" >/dev/null 2>&1; fi
-      for f in "$LOOK"/dump-$i.json "$LOOK"/ax-$i.json "$LOOK"/model-$i.json "$LOOK"/frames-$i.json; do [ -f "$f" ] && cp "$f" "$d/$side-$(basename "$f")"; done
+      for f in "$LOOK"/dump-$i.json "$LOOK"/ax-$i.json "$LOOK"/axwindow-$i.json "$LOOK"/model-$i.json "$LOOK"/frames-$i.json; do [ -f "$f" ] && cp "$f" "$d/$side-$(basename "$f")"; done
       if [ "${REC:-}" = 1 ] && [ "$i" = 2 ]; then
         xcrun simctl io "$UDID" recordVideo --codec h264 --force "$d/$side.mp4" >/dev/null 2>&1 &
         rec=$!; REC_PID=$rec; sleep 1.5
