@@ -87,7 +87,7 @@ export function alertTile(item: AlertItem): AlertTileModel {
     a11y: [item.code, bi(item.title, true), item.value, ...(item.chips ?? []).map((chip) => `${zh(chip.label)} ${chip.value}`)].filter(Boolean).join(' '),
     value: item.value ?? null,
     gauge: item.gauge ?? null,
-    chips: (item.chips ?? []).map((chip) => ({ label: zh(chip.label), a11y: chip.label.en, value: chip.value })),
+    chips: (item.chips ?? []).map((chip) => ({ label: zh(chip.label), a11y: bi(chip.label, true), value: chip.value })),
     link: item.href ? link(item.title, item.href) : null,
   };
 }

@@ -17,7 +17,7 @@ describe('the data toast tile', () => {
     assert.equal(tile.icon, 'i');
     assert.equal(tile.title, '每夜價格');
     assert.equal(tile.value, '…');
-    assert.deepEqual(tile.chips, [{ label: '尚未執行', a11y: 'Not run yet', value: '＊＝交易價格' }]);
+    assert.deepEqual(tile.chips, [{ label: '尚未執行', a11y: 'Not run yet 尚未執行', value: '＊＝交易價格' }]);
     assert.equal(tile.link?.href, '/data');
     assert.equal(tile.a11y, 'Nightly prices 每夜價格 … 尚未執行 ＊＝交易價格');
   });

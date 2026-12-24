@@ -104,12 +104,12 @@
             "chips": [
               {
                 "label": "上限",
-                "a11y": "Cap",
+                "a11y": "Cap 上限",
                 "value": "5%"
               },
               {
                 "label": "賣出",
-                "a11y": "Sell",
+                "a11y": "Sell 賣出",
                 "value": "≈NT$150,000"
               }
             ],
@@ -135,7 +135,7 @@
             "chips": [
               {
                 "label": "觸發",
-                "a11y": "Trigger",
+                "a11y": "Trigger 觸發",
                 "value": "25%"
               }
             ],
@@ -160,7 +160,7 @@
             "chips": [
               {
                 "label": "再平衡門檻",
-                "a11y": "F8 band",
+                "a11y": "F8 band 再平衡門檻",
                 "value": "2.0 pp"
               }
             ],

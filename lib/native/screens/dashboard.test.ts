@@ -257,7 +257,7 @@ describe('the dashboard screen model (R3)', () => {
         a11y: 'Nightly prices 每夜價格 2 晚未成功 最後執行 12/03 02:10',
         value: '2 晚未成功',
         gauge: null,
-        chips: [{ label: '最後執行', a11y: 'Last run (Taipei)', value: '12/03 02:10' }],
+        chips: [{ label: '最後執行', a11y: 'Last run (Taipei) 最後執行', value: '12/03 02:10' }],
         link: { label: '每夜價格', a11y: 'Nightly prices 每夜價格', href: '/data' },
       },
     );
