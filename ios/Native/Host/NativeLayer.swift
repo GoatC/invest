@@ -35,7 +35,7 @@ final class NativeLayer {
     /// The path whose late model found the page moving: it stays web until the path changes.
     private var declined: String?
     private var lastPath: String?
-    /// The data date the page last said (`ShellState.at`), to tell a new one while the screen shows.
+    /// The render instant the page last said (`ShellState.at`), to tell a new one while the screen shows.
     private var lastAt: String?
     private var state: ShellState?
     private weak var host: TabHost?
@@ -86,7 +86,7 @@ final class NativeLayer {
         self.state = state
         self.host = host
         self.web = web
-        // An intro that starts while the app is open (a new data date) starts now, not at the launch's `.leaving`.
+        // An intro that starts while the app is open (a new render instant) starts now, not at the launch's `.leaving`.
         let dateChanged = lastAt != nil && state.at != lastAt
         lastAt = state.at
         if openedHeardAt == nil, state.opened != false { openedHeardAt = Date() }
