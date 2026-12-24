@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { PosterMilestone } from '@/components/poster-motion';
-import { loadAllocationData, type AllocationData } from '@/lib/data/allocation';
+import { loadAllocationData } from '@/lib/data/allocation';
 import { loadLastAttribution } from '@/lib/data/attribution';
 import { DataError, orDataError } from '@/lib/data/core';
 import { loadLastRun, loadPlanData, type PlanData } from '@/lib/data/planning';
@@ -16,7 +16,7 @@ import { addDays } from '@/lib/dates';
 import { allocation, classDrifts, sleeveTargets } from '@/lib/models/allocation';
 import { glowOf, milestoneOf, readGlowSettings, type Glow } from '@/lib/models/glow';
 import { comingWeek, readWeeklyReview } from '@/lib/models/notify';
-import { buildSeries, type DayPoint } from '@/lib/models/performance';
+import { buildSeries } from '@/lib/models/performance';
 import { buildPortfolio, type Portfolio } from '@/lib/models/portfolio';
 import { againstPlan, monthEnds, savedPlan } from '@/lib/models/projection';
 import { recentLine, riskReport, sparkline } from '@/lib/models/risk';
@@ -32,11 +32,8 @@ export type DashboardView = {
   /** The instant the view was built (ISO), for the shell's bridge. */
   at: string;
   today: string;
-  data: AllocationData;
   portfolio: Portfolio;
   totalTwd: number;
-  /** The whole portfolio day by day (F18); null when the plan data could not be read. */
-  days: readonly DayPoint[] | null;
   /** Null until two closes hold a value, or when the history could not be read. */
   line: ValueLine | null;
   /** Null before config glow exists. */
@@ -54,6 +51,11 @@ export type DashboardView = {
   simulation: Awaited<ReturnType<typeof loadLastRun>> | DataError;
   attribution: Awaited<ReturnType<typeof loadLastAttribution>> | DataError;
 };
+
+function riskView(portfolio: Portfolio, riskData: Awaited<ReturnType<typeof loadRiskData>>, today: string): RiskView {
+  const report = riskReport(portfolio.holdings, riskData.input, today);
+  return { report, line: sparkline(riskData.saved, today, report), recent: recentLine(riskData.saved, today, report) };
+}
 
 /** The dashboard's reads and derivations: the page and its native screen model both read this one. */
 export async function loadDashboardView(supabase: SupabaseClient, today: string): Promise<DashboardView | DataError> {
@@ -98,11 +100,7 @@ export async function loadDashboardView(supabase: SupabaseClient, today: string)
   const items = ruleBoard(portfolio.holdings, data.caps, classDrifts(portfolio.classes, data.bands, portfolio.pool.totalTwd));
   const tone = items.some((item) => item.tone === 'alert') ? 'alert' : items.some((item) => item.tone === 'watch') ? 'watch' : 'ok';
 
-  let risk: RiskView | DataError = riskData as DataError;
-  if (!(riskData instanceof DataError)) {
-    const report = riskReport(portfolio.holdings, riskData.input, today);
-    risk = { report, line: sparkline(riskData.saved, today, report), recent: recentLine(riskData.saved, today, report) };
-  }
+  const risk = riskData instanceof DataError ? riskData : riskView(portfolio, riskData, today);
 
   const settingRows = settings instanceof DataError ? [] : settings;
   const dca = settingRows.find((row) => row.key === 'dca')?.value as Record<string, unknown> | undefined;
@@ -130,10 +128,8 @@ export async function loadDashboardView(supabase: SupabaseClient, today: string)
   return {
     at: new Date().toISOString(),
     today,
-    data,
     portfolio,
     totalTwd,
-    days,
     line,
     glow,
     milestone,

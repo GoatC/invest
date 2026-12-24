@@ -76,10 +76,8 @@ const bench = (ticker: string, name: string, saved: boolean) => ({
 export const DEMO_DASHBOARD_VIEW = {
   at: '2026-12-03T08:00:00.000Z',
   today: '2026-12-03',
-  data: {},
   portfolio: { holdings },
   totalTwd: 2_345_678.9,
-  days: null,
   line: {
     points: [-0.02, -0.01, 0.0, 0.012, 0.008, 0.021, 0.034, 0.03, 0.041, 0.048].map((change, index) => ({ date: `2026-11-${String(20 + index).padStart(2, '0')}`, change })),
     to: '2026-12-03',
