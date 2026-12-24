@@ -32,7 +32,7 @@ enum Motion {
   /// .refresh-spinner
   static let refreshSpinner = LVAnimation(keyframes: "refresh-spin", duration: 0.8, delay: 0, curve: .linear, iterations: .infinity, fill: .none, reduced: .off)
   /// .link-pending
-  static let linkPending = LVAnimation(keyframes: "link-pending", duration: 1.6, delay: 0, curve: .cubic(0, 0, 0.58, 1), iterations: 1, fill: .forwards, reduced: .off)
+  static let linkPending = LVAnimation(keyframes: "link-pending", duration: 1.6, delay: 0, curve: .cubic(0, 0, 0.58, 1), iterations: 1, fill: .forwards, reduced: .still(transform: "scaleX(0.6)"))
   /// .guide-banner
   static let guideBanner = LVAnimation(keyframes: "guide-in", duration: 0.25, delay: 0, curve: .cubic(0, 0, 0.58, 1), iterations: 1, fill: .both, reduced: .off)
 

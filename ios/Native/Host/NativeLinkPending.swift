@@ -8,15 +8,17 @@ struct NativeLinkPending: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var grown = false
 
-    /// keyframes "link-pending": `transform: scaleX(<n>)` at both ends.
-    private func scale(_ frame: LVFrame?) -> CGFloat {
-        guard let text = frame?.raw["transform"], text.hasPrefix("scaleX("), let value = Double(text.dropFirst(7).dropLast()) else { return 1 }
+    /// A `transform: scaleX(<n>)`.
+    private func scale(_ transform: String?) -> CGFloat {
+        guard let transform, transform.hasPrefix("scaleX("), let value = Double(transform.dropFirst(7).dropLast()) else { return 1 }
         return value
     }
 
-    /// `@media (prefers-reduced-motion: reduce) { .link-pending { animation: none; transform: scaleX(0.6) } }` (globals.css): the bar stands still at 0.6.
-    /// shortcut: the generator keeps no static value of a reduced rule, so 0.6 is copied here; take it from the generated Motion when it exports one.
-    private static let reducedScale: CGFloat = 0.6
+    /// Under Reduce Motion the bar does not play and stands at the page's static transform (`.link-pending { animation: none; transform: scaleX(0.6) }`).
+    private var still: CGFloat? {
+        if reduceMotion, case .still(let transform)? = Motion.linkPending.reduced { return scale(transform) }
+        return nil
+    }
 
     var body: some View {
         let frames = Motion.linkPending.frames
@@ -24,7 +26,7 @@ struct NativeLinkPending: View {
             .fill(Tokens.accent.color)
             // height: 3px, fixed in the page (not scaled with the text size).
             .frame(height: 3)
-            .scaleEffect(x: reduceMotion ? Self.reducedScale : grown ? scale(frames.last) : scale(frames.first), anchor: .leading)
+            .scaleEffect(x: still ?? (grown ? scale(frames.last?.raw["transform"]) : scale(frames.first?.raw["transform"])), anchor: .leading)
             .padding(.top, context.safeTop)
             .ignoresSafeArea(.container, edges: .top)
             .allowsHitTesting(false)

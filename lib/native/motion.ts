@@ -29,7 +29,8 @@ export interface MotionFrame {
   raw: Record<string, string>;
 }
 /** What Reduce Motion does: plays it with this timing, or not at all; absent, it plays as usual. */
-export type Reduced = { durationMs: number; delayMs: number } | { none: true };
+/** `none` with a `transform`: it does not play, and the element stands at that static transform (`animation: none; transform: scaleX(0.6)`). */
+export type Reduced = { durationMs: number; delayMs: number } | { none: true; transform?: string };
 export interface MotionAnimation {
   key: string;
   selector: string;
@@ -140,7 +141,7 @@ function reducedFor(sheet: CssSheet, selector: string, kind: 'animation' | 'tran
     if (!rule.media.some((media) => media.includes(REDUCED))) continue;
     if (!split(rule.selector, ',').some((one) => split(selector, ',').some((mine) => covers(one, mine)))) continue;
     const own = Object.fromEntries(rule.declarations.map((d) => [d.property, d.value.replace(/\s*!important$/, '')]));
-    if (own[kind] === 'none') found = { none: true };
+    if (own[kind] === 'none') found = { none: true, ...(own['transform'] ? { transform: own['transform'] } : {}) };
     else if (kind === 'animation' && own['animation-duration'] !== undefined) {
       found = { durationMs: time(own['animation-duration']) ?? 0, delayMs: time(own['animation-delay'] ?? '0ms') ?? 0 };
     }
@@ -276,7 +277,7 @@ function curveSwift(curve: Easing): string {
   if ('x1' in curve) return `.cubic(${curve.x1}, ${curve.y1}, ${curve.x2}, ${curve.y2})`;
   return `.css(${JSON.stringify('linear' in curve ? curve.linear : curve.steps)})`;
 }
-const reducedSwift = (reduced?: Reduced) => (!reduced ? 'nil' : 'none' in reduced ? '.off' : `.timing(duration: ${seconds(reduced.durationMs)}, delay: ${seconds(reduced.delayMs)})`);
+const reducedSwift = (reduced?: Reduced) => (!reduced ? 'nil' : 'none' in reduced ? (reduced.transform ? `.still(transform: ${JSON.stringify(reduced.transform)})` : '.off') : `.timing(duration: ${seconds(reduced.durationMs)}, delay: ${seconds(reduced.delayMs)})`);
 const lengthSwift = (len: Length) => `.${len.unit}(${len.value}${len.plusPt !== undefined ? `, plusPt: ${len.plusPt}` : ''})`;
 const where = (item: { selector: string; media: string[] }) => `  /// ${item.selector}${item.media.length ? ` (${item.media.join(', ')})` : ''}`;
 

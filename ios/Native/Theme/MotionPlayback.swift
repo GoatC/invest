@@ -16,6 +16,8 @@ enum LVFill: Equatable, Sendable { case none, forwards, backwards, both }
 /// What Reduce Motion does to a use: nothing plays (`off`), or it plays with this timing.
 enum LVReduced: Equatable, Sendable {
     case off
+    /// Does not play, and stands at this static transform (`scaleX(0.6)`).
+    case still(transform: String)
     case timing(duration: Double, delay: Double)
 }
 
@@ -85,7 +87,7 @@ private func lvAnimation(curve: LVCurve, duration: Double, delay: Double, iterat
     var duration = duration
     var delay = delay
     switch reduced {
-    case .off?: return nil
+    case .off?, .still?: return nil
     case .timing(let reducedDuration, let reducedDelay)?: duration = reducedDuration; delay = reducedDelay
     case nil: break
     }

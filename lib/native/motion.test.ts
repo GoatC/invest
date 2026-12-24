@@ -67,6 +67,7 @@ describe('readMotion: the rest of the app\'s motion', () => {
     assert.deepEqual(animation('guideBanner').easing, { x1: 0, y1: 0, x2: 0.58, y2: 1 });
     assert.equal(animation('guideBanner').durationMs, 250);
     assert.deepEqual(animation('guideBanner').reduced, { none: true });
+    assert.deepEqual(animation('linkPending').reduced, { none: true, transform: 'scaleX(0.6)' });
     assert.deepEqual([animation('refreshSpinner').durationMs, animation('refreshSpinner').iterations, animation('refreshSpinner').easing], [800, 'infinite', 'linear']);
     assert.deepEqual(animation('splashMarkSpan').reduced, { durationMs: 150, delayMs: 0 });
     assert.equal(animation('splash').delayMs, 12000);
@@ -88,6 +89,7 @@ describe('motionSwift', () => {
   const swift = motionSwift(spec);
   it('writes each animation with its curve, timing and Reduce Motion', () => {
     assert.match(swift, /static let heroGlow = LVAnimation\(keyframes: "lvGlow", duration: 0\.7, delay: 0\.08, curve: \.cubic\(0\.2, 0\.7, 0\.2, 1\), iterations: 1, fill: \.both, reduced: \.timing\(duration: 0\.001, delay: 0\)\)/);
+    assert.match(swift, /static let linkPending = .*reduced: \.still\(transform: "scaleX\(0\.6\)"\)\)/);
     assert.match(swift, /static let refreshSpinner = LVAnimation\(keyframes: "refresh-spin", duration: 0\.8, delay: 0, curve: \.linear, iterations: \.infinity, fill: \.none, reduced: \.off\)/);
   });
 
