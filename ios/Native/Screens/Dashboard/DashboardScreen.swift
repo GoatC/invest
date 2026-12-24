@@ -258,7 +258,6 @@ private struct BulletText: View {
         zh(text).lv(size).fixedSize(horizontal: room != nil, vertical: false).frame(width: room, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
-            .onChange(of: size) { room = nil }
             .accessibilityLabel(item.a11y)
     }
 }
