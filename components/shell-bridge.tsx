@@ -264,8 +264,11 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     post(inShell ? shellState(path, sheet, true, told ?? undefined, waiting, ready, chosen, far, { at: when, toast, play, playing, leavingAt, pending: linking }) : shellState(path, sheet, true));
     if (!inShell) return undefined;
     let frame = 0;
+    // Set by the cleanup: a `check` still on its way then posts nothing and watches nothing (the path it knows is no longer the page's).
+    let disposed = false;
     const check = () => {
       frame = 0;
+      if (disposed) return;
       const top = readTop(path, sheet);
       const next = readNext();
       const now = opened();
@@ -305,13 +308,15 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     const leave = new MutationObserver(() => {
       motionStale = true;
       sawLeaving = Date.now();
-      // Synchronous on purpose: no rAF wait. A frame already queued runs `check()` once more later, a no-op through the same-state guard.
+      // Synchronous on purpose: no rAF wait. The frame already queued is cancelled, so cleanup can still cancel the one that stands.
+      if (frame) cancelAnimationFrame(frame);
       check();
     });
     // The toast's class (it fades out) and the poster's attributes (the motions it decided on, the instant it was read) change in
     // place: only those nodes are watched, found again whenever the page's nodes change.
     const attrs = new MutationObserver(motionChanged);
     const watch = () => {
+      if (disposed) return;
       const toastNode = document.querySelector('.data-toast');
       if (toastNode) attrs.observe(toastNode, { attributes: true, attributeFilter: ['class'] });
       const poster = document.querySelector('.page > .hero');
@@ -331,6 +336,7 @@ export function ShellBridge({ path, sheet, onMore, closeSheet }: { path: string;
     window.addEventListener('scroll', soon, { passive: true });
     for (const event of ['animationstart', 'animationend', 'animationcancel']) document.addEventListener(event, motionChanged, true);
     return () => {
+      disposed = true;
       changes.disconnect();
       leave.disconnect();
       attrs.disconnect();
