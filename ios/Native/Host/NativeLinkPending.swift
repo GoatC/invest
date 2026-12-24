@@ -14,19 +14,23 @@ struct NativeLinkPending: View {
         return value
     }
 
+    /// `@media (prefers-reduced-motion: reduce) { .link-pending { animation: none; transform: scaleX(0.6) } }` (globals.css): the bar stands still at 0.6.
+    /// shortcut: the generator keeps no static value of a reduced rule, so 0.6 is copied here; take it from the generated Motion when it exports one.
+    private static let reducedScale: CGFloat = 0.6
+
     var body: some View {
         let frames = Motion.linkPending.frames
         Rectangle()
             .fill(Tokens.accent.color)
             // height: 3px, fixed in the page (not scaled with the text size).
             .frame(height: 3)
-            .scaleEffect(x: grown ? scale(frames.last) : scale(frames.first), anchor: .leading)
+            .scaleEffect(x: reduceMotion ? Self.reducedScale : grown ? scale(frames.last) : scale(frames.first), anchor: .leading)
             .padding(.top, context.safeTop)
             .ignoresSafeArea(.container, edges: .top)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .onAppear {
-                withAnimation(Motion.linkPending.animation(reduceMotion: reduceMotion)) { grown = true }
+                if !reduceMotion { withAnimation(Motion.linkPending.animation(reduceMotion: false)) { grown = true } }
             }
     }
 }
