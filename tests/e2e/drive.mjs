@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 
 // DOCS_SHOTS, when set, also saves the README screenshots there (npm run test:e2e with DOCS_SHOTS=$PWD/docs/images).
-const { APP_PORT, SHOTS, CSV, CHROMIUM, OWNER_EMAIL, OWNER_PASSWORD, DOCS_SHOTS, TEXT_REPORT, GATEWAY_PORT, SECRET_KEY, FINMIND_TOKEN, E2E_NIGHTLY, REPO, PUSH_PORT, PUSH_KEY, PUSH_CERT, VAPID_PUBLIC_KEY } =
+const { APP_PORT, SHOTS, CSV, CHROMIUM, OWNER_EMAIL, OWNER_PASSWORD, DOCS_SHOTS, TEXT_REPORT, GATEWAY_PORT, SECRET_KEY, FINMIND_TOKEN, E2E_NIGHTLY, REPO, PUSH_PORT, PUSH_KEY, PUSH_CERT, VAPID_PUBLIC_KEY, SECTORS_AS_OF } =
   process.env;
 const BASE = `http://127.0.0.1:${APP_PORT}`;
 
@@ -2103,7 +2103,8 @@ await step('sectors: the heatmap of returns by period, one market at a time, the
   await page.goto(`${BASE}/sectors`);
   await page.getByRole('heading', { level: 1, name: '產業熱圖' }).waitFor();
   await page.locator('.chart-heatmap svg').waitFor();
-  check((await body()).includes('收盤價至 2026-10-23'), 'the seed\'s newest weekly close');
+  // run.sh moves the seed's weekly closes to end on the last Friday on or before today.
+  check((await body()).includes(`收盤價至 ${SECTORS_AS_OF} ·`), `the seed's newest weekly close, moved to ${SECTORS_AS_OF}`);
   const returns = await page.locator('#sector-returns').innerText();
   check(/Information Technology 資訊科技 美 · XLK(\s+[+−]\d+\.\d%){5}/.test(returns) && /Information Technology 資訊科技 台 · ELECTRONIC/.test(returns), `both markets' tech rows, every period, got ${returns}`);
   const materials = /Materials 原物料 台 · ([A-Z, ]+)/.exec(returns)?.[1].split(', ') ?? [];
@@ -2112,12 +2113,12 @@ await step('sectors: the heatmap of returns by period, one market at a time, the
   await page.setViewportSize({ width: 1280, height: 1300 });
   await docShot('sectors', page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole('group', { name: /Market/ }).getByRole('link', { name: /Taiwan/ }).click();
+  await pick(/Market/, /Taiwan/);
   await page.waitForURL('**/sectors?*market=TW*');
   check(!(await page.locator('#sector-returns').innerText()).includes(' 美 · '), 'Taiwan alone');
 
   // The treemap: exposure from the look-through, coloured by the chosen period; a sector lists its companies.
-  await page.getByRole('group', { name: /Chart/ }).getByRole('link', { name: /Treemap/ }).click();
+  await pick(/Chart/, /Treemap/);
   await page.waitForURL('**/sectors?view=treemap*');
   await page.locator('.chart-treemap svg').waitFor();
   const exposure = await page.locator('#sector-exposure').innerText();
@@ -2128,7 +2129,7 @@ await step('sectors: the heatmap of returns by period, one market at a time, the
   await snap('sectors-treemap');
 
   // The bubbles: 1-year return against volatility, with the portfolio's point.
-  await page.getByRole('group', { name: /Chart/ }).getByRole('link', { name: /Bubbles/ }).click();
+  await pick(/Chart/, /Bubbles/);
   await page.waitForURL('**/sectors?view=bubble*');
   await page.locator('.chart-bubbles svg').waitFor();
   check(/Portfolio, by exposure[^\n]*\s+[+−]\d+\.\d%\s+\d+\.\d%/.test(await page.locator('#sector-risk').innerText()), 'the portfolio\'s point');

@@ -49,7 +49,9 @@ on the machine, without Docker:
 Every run uses a fresh database, a new random JWT secret, publishable and secret key and owner
 password, and deletes the database at the end. Nothing touches the hosted project. The database
 also gets the seed's newest USD/TWD rate dated today, so the trade form's trade-date rate reads the
-same whatever day the check runs.
+same whatever day the check runs, and the seed's weekly sector closes moved forward by whole weeks
+to end on the last Friday on or before today, so the Sectors page, which reads the 400 days back
+from today, still has a year of them.
 
 每次執行都使用全新的資料庫與隨機產生的金鑰與密碼，結束時刪除資料庫；完全不會碰到雲端的 Supabase 專案。
 
