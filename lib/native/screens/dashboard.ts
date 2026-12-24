@@ -9,7 +9,7 @@
  * as "could not read" is `{ unavailable }`. The in-page banners are not here: the bell carries them.
  */
 import { MAIN, matches } from '@/components/nav-pages';
-import { ALERT_ICON } from '@/lib/alerts';
+import { ALERT_ICON, link, type LinkModel } from '@/lib/alerts';
 import { DataError, orDataError } from '@/lib/data/core';
 import { loadSectorSettings } from '@/lib/data/sectors';
 import { colourDirection } from '@/lib/models/sectors';
@@ -82,7 +82,6 @@ import {
   fact,
   fold,
   infoFold,
-  link,
   named,
   say,
   table,
@@ -91,7 +90,6 @@ import {
   type FactModel,
   type Fold,
   type InfoModel,
-  type LinkModel,
   type Named,
   type Section,
   type TableColumn,

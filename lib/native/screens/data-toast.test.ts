@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { dataHealthItem } from '@/components/data-status';
 import type { DataHealth } from '@/lib/models/data-health';
 
-import { alertTile } from './parts';
+import { alertTile } from '@/lib/alerts';
 
 const run = (status: string) => ({ id: 1, startedAt: '2026-12-03T00:50:00.000Z', finishedAt: '2026-12-03T01:00:00.000Z', status, detail: {} }) as never;
 const health = (rest: Partial<DataHealth>): DataHealth => ({ latest: run('ok'), misses: 0, alert: false, ...rest });

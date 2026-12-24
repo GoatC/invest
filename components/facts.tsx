@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 
-import { FACT_ICON } from '@/lib/alerts';
+import { FACT_ICON, type FactTone } from '@/lib/alerts';
 import type { Bilingual } from '@/lib/i18n';
 
 import { Bi } from './bi';
-
-export type FactTone = 'ok' | 'watch' | 'alert' | 'none';
 
 export interface Fact {
   label: Bilingual;

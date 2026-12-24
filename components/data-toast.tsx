@@ -3,8 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import type { AlertTileModel } from '@/lib/alerts';
 import { TOAST_CLOSE } from '@/lib/shell';
-import type { AlertTileModel } from '@/lib/native/screens/parts';
 
 /** How long the notice stays once it has slid in; keyboard focus inside it holds it. */
 const SHOW_MS = 3000;

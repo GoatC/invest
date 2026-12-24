@@ -1,5 +1,5 @@
 import { GROUPS, MAIN, matches, NAV_PATHS } from '@/components/nav-pages';
-import type { AlertTileModel } from '@/lib/native/screens/parts';
+import type { AlertTileModel } from '@/lib/alerts';
 import type { ThemeChoice } from '@/lib/theme';
 
 /**

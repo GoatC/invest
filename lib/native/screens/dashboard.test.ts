@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { DataError } from '@/lib/data/core';
+import { alertTile } from '@/lib/alerts';
 import { nativeOutputs } from '../outputs';
 import { displayStrings } from '../parity';
 import { findScreen } from '../registry';
@@ -11,7 +12,7 @@ import { buildDashboard, dashboardScreen, dashboardTop, DASHBOARD_ACTIONS, type 
 import { DEMO_DASHBOARD_VIEW, DEMO_RISK_FAILED_VIEW } from './demo';
 import { histogram } from '@/lib/models/risk';
 import { histogramTicks } from './histogram-ticks';
-import { alertTile, type Section, type Unavailable } from './parts';
+import type { Section, Unavailable } from './parts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const body = buildDashboard(DEMO_DASHBOARD_VIEW, 'redUp');
