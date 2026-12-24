@@ -181,15 +181,16 @@ e2e 會建置整個網站，在 Chromium 裡走過每一頁。這裡用它證明
    1. 讀 CLAUDE.md 和 tests/e2e/README.md。
    2. 準備 main：git fetch origin main native/phase-1-dashboard，git worktree add /tmp/e2e-main origin/main，在 /tmp/e2e-main 執行 npm ci。
    3. 跑三次 npm run test:e2e，每次都加 E2E_NIGHTLY=0 和各自的 E2E_HOME、TEXT_REPORT（例如 E2E_HOME=/tmp/e2e-out-main1 E2E_NIGHTLY=0 TEXT_REPORT=/tmp/text-main1.json）：在 /tmp/e2e-main 跑 main 兩次；回到 repo，git checkout native/phase-1-dashboard，npm ci，跑分支一次。
-   4. 比較：
+   4. 這個分支改了給外殼的橋接（bridge）時，也要量換頁速度：main 和分支各跑一次 E2E_DRIVER=bench.mjs npm run test:e2e，各加 BENCH_REPORT=/tmp/bench-main.json 和 BENCH_REPORT=/tmp/bench-branch.json。比較開啟時間和每次換頁的時間：分支不能比 main 慢。差距超過兩次之間的雜訊，就要查出原因。
+   5. 比較：
       - 三次的 ok、FAIL、skip 要一樣。main 本來就 FAIL 的步驟不算這個分支的問題，但要列出來。
       - 三份 TEXT_REPORT 把時間（時:分、秒）去掉後要相同。
       - 截圖：兩次 main 之間就會不同的地方是雜訊：資料提示（toast）滑進滑出的時機、串流的提醒橫幅何時出現、按鈕過場、圖表動畫停在哪一格、時間。分支和 main 的差異都屬於這幾種，就算相同；其他差異都要查出原因。看不準的截圖，分支再跑一次確認。
-   5. 差異是這個分支造成的，就在分支上修（只修造成差異的地方），commit 並 push 到 native/phase-1-dashboard，再比一次。
-   6. 用繁體中文回報：三次各幾個 ok、FAIL、skip，TEXT_REPORT 是否相同，有差異的截圖和原因，修了什麼。不要開 PR。
+   6. 差異是這個分支造成的，就在分支上修（只修造成差異的地方），commit 並 push 到 native/phase-1-dashboard，再比一次。
+   7. 用繁體中文回報：三次各幾個 ok、FAIL、skip，TEXT_REPORT 是否相同，有差異的截圖和原因，bench 兩邊的時間，修了什麼。不要開 PR。
    ```
 
-3. 跑完（三次加起來大約 15 到 20 分鐘）把它的結論貼回 Mac 上的 Claude。
+3. 跑完（加上 bench 大約 20 到 30 分鐘）把它的結論貼回 Mac 上的 Claude。
 
 ## 7. 打開原生儀表板（第 1 階段合併後）
 
