@@ -293,6 +293,7 @@ describe('the dashboard screen model (R3)', () => {
     };
     const narrow = Array.from({ length: 40 }, (_, i) => Math.round(Math.sin(i) * 35) / 10000);
     const wide = Array.from({ length: 60 }, (_, i) => Math.round(Math.sin(i * 0.9) * 2800 + (i === 7 ? -2200 : 0)) / 10000);
+    // Also the guard on histogram-ticks.ts, which reads ECharts' private `getModel().getComponent(...).axis.scale`: an ECharts upgrade that moves it fails here.
     // The labels an ECharts SVG render of the page's own option prints for the same bins (checked when this was written).
     assert.deepEqual(ticks(narrow, 0.0015), [['−0.2%', '0%', '0.2%', '0.4%'], ['0', '2', '4', '6', '8', '10']]);
     assert.deepEqual(ticks(wide, 0.12), [['−30%', '−20%', '−10%', '0%', '10%', '20%'], ['0', '3', '6', '9', '12', '15']]);
