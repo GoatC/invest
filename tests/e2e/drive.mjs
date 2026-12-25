@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 
 // DOCS_SHOTS, when set, also saves the README screenshots there (npm run test:e2e with DOCS_SHOTS=$PWD/docs/images).
-const { APP_PORT, SHOTS, CSV, CHROMIUM, OWNER_EMAIL, OWNER_PASSWORD, DOCS_SHOTS, TEXT_REPORT, GATEWAY_PORT, SECRET_KEY, FINMIND_TOKEN, E2E_NIGHTLY, REPO, PUSH_PORT, PUSH_KEY, PUSH_CERT, VAPID_PUBLIC_KEY, SECTORS_AS_OF } =
+const { APP_PORT, SHOTS, CSV, CHROMIUM, OWNER_EMAIL, OWNER_PASSWORD, DOCS_SHOTS, TEXT_REPORT, GATEWAY_PORT, SECRET_KEY, FINMIND_TOKEN, E2E_NIGHTLY, REPO, PUSH_PORT, PUSH_KEY, PUSH_CERT, VAPID_PUBLIC_KEY, SECTORS_AS_OF, VOLATILITY_AS_OF } =
   process.env;
 const BASE = `http://127.0.0.1:${APP_PORT}`;
 
@@ -2151,9 +2151,11 @@ await step('volatility: the score of the demo series over the year in few words,
   await page.goto(`${BASE}/volatility`);
   await page.getByRole('heading', { level: 1, name: '波動警報' }).waitFor();
   await page.locator('.chart-figure svg').waitFor();
-  // The demo closes end on 2026-10-23, more than 5 days ago: too old to score today.
+  // run.sh moves the seed's closes, 172 days of them, to end two to three weeks ago, more than 5 days: too old to score today.
   check((await body()).includes('Data too old'), 'figures too old leave no score');
-  check(/2026-0\d-\d\d 至 2026-10-23 的波動分數/.test((await page.locator('.chart-figure [role=img]').getAttribute('aria-label')) ?? ''), 'the history of the demo series');
+  const firstClose = new Date(Date.parse(VOLATILITY_AS_OF) - 172 * 86_400_000).toISOString().slice(0, 10);
+  const chart = (await page.locator('.chart-figure [role=img]').getAttribute('aria-label')) ?? '';
+  check(chart.includes(`${firstClose} 至 ${VOLATILITY_AS_OF} 的波動分數`), `the history of the demo series, ${firstClose} to ${VOLATILITY_AS_OF}, got ${chart}`);
   await page.locator('summary', { hasText: '成分' }).click();
   const table = await page.locator('#volatility-components').innerText();
   check(/VIX\/VIX3M/.test(table) && /TW VIX 臺指VIX/.test(table) && /old 舊/.test(table), `the components, short, the old ones marked, got ${table}`);
@@ -2175,25 +2177,36 @@ await step('volatility: the score of the demo series over the year in few words,
   await page.goto(`${BASE}/history`);
   check(/Setting[\s\S]*volatility/.test(await body()), 'the setting in the edit history');
 
-  // The event calendar (step 2): the seed's central bank meeting, an election typed in and deleted, logged.
-  await page.goto(`${BASE}/volatility#events`);
-  check((await page.locator('#event-list').innerText()).includes('12-17 14:00'), 'the seeded central bank meeting');
-  await page.locator('#events summary', { hasText: 'Add' }).click();
-  await page.locator('#event-form input[name=date]').fill('2026-12-30');
-  await page.locator('#event-form input[name=time]').fill('20:00');
-  await page.locator('#event-form input[name=name]').fill('e2e election 選舉');
-  await page.locator('#event-form button[type=submit]').click();
-  await page.waitForURL('**/volatility?saved=event**');
-  const listed = await page.locator('#event-list').innerText();
-  check(/12-30 20:00[\s\S]*e2e election 選舉/.test(listed), `the election listed at its Taipei time, got ${listed}`);
-  await snap('volatility-events');
-  const row = page.locator('#event-list tr', { hasText: 'e2e election' });
-  await row.locator('summary').click();
-  await row.getByRole('button', { name: /Delete/ }).click();
-  await page.waitForURL('**/volatility?saved=event-deleted**');
-  check(!(await page.locator('#event-list').innerText()).includes('e2e election'), 'the election deleted');
-  await page.goto(`${BASE}/history`);
-  check(/Market event[\s\S]*e2e election/.test(await body()), 'the deleted event in the edit history');
+  // The event calendar (step 2): a central bank meeting of this run's own (the migration's are 2026's, and the page lists
+  // only coming events), an election typed in and deleted, logged.
+  const [meetingDay, electionDay] = [taipeiDay(7), taipeiDay(14)];
+  const added = await asJob('market_events', { method: 'POST', body: JSON.stringify({ kind: 'cbc', event_date: meetingDay, event_time: '14:00', name_en: "Taiwan's central bank meeting (e2e)", name_zh: '央行理監事會議（e2e）', source: 'typed' }) });
+  check(added.ok, `a coming central bank meeting saved, got ${added.status}`);
+  const [meeting] = await added.json();
+  try {
+    await page.goto(`${BASE}/volatility#events`);
+    const coming = await page.locator('#event-list').innerText();
+    check(new RegExp(`${meetingDay.slice(5)} 14:00\\s+Taiwan's central bank meeting \\(e2e\\) 央行理監事會議`).test(coming), `the central bank meeting at its Taipei time, got ${coming}`);
+    await page.locator('#events summary', { hasText: 'Add' }).click();
+    await page.locator('#event-form input[name=date]').fill(electionDay);
+    await page.locator('#event-form input[name=time]').fill('20:00');
+    await page.locator('#event-form input[name=name]').fill('e2e election 選舉');
+    await page.locator('#event-form button[type=submit]').click();
+    await page.waitForURL('**/volatility?saved=event**');
+    const listed = await page.locator('#event-list').innerText();
+    check(new RegExp(`${electionDay.slice(5)} 20:00[\\s\\S]*e2e election 選舉`).test(listed), `the election listed at its Taipei time, got ${listed}`);
+    await snap('volatility-events');
+    const row = page.locator('#event-list tr', { hasText: 'e2e election' });
+    await row.locator('summary').click();
+    await row.getByRole('button', { name: /Delete/ }).click();
+    await page.waitForURL('**/volatility?saved=event-deleted**');
+    // The meeting is still coming, so the list is still drawn.
+    check(!(await page.locator('#event-list').innerText()).includes('e2e election'), 'the election deleted');
+    await page.goto(`${BASE}/history`);
+    check(/Market event[\s\S]*e2e election/.test(await body()), 'the deleted event in the edit history');
+  } finally {
+    check((await asJob(`market_events?id=eq.${meeting.id}`, { method: 'DELETE' })).ok, 'the central bank meeting removed');
+  }
 });
 
 await step('breaking news: an alert saved by the job is listed with its outlets and headline and pushed once; its settings are logged (N8 step 4)', async () => {
