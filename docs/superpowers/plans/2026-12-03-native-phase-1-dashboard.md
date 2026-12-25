@@ -261,8 +261,8 @@ Each item is checked in the simulator against the web page doing the same, and r
 ### Task 13: R8 Record, the cloud e2e, the pull request [Haiku, then Opus]
 
 - [x] [Haiku] `docs/CODEMAP.md` rows for `lib/views/`, `lib/native/screens/`, `ios/Native/Host/`, `ios/Native/Components/`, `ios/Native/Screens/`, `ios/tests/fidelity.sh`; the boxes of this plan ticked.
-- [ ] [Opus] Push the branch; ask Hugo to open a cloud session and paste the e2e prompt from docs/native-handoff.md (it runs `npm run test:e2e` on this branch: TEXT_REPORT and screenshots of every page unchanged, 'Chinese only' green), and the shell bench (`E2E_DRIVER=bench.mjs npm run test:e2e`, the branch against main: CLAUDE.md asks it of a change to the shell's bridge); fix what it finds.
-- [ ] [Opus] Open the pull request to main (whole-branch review first, superpowers:requesting-code-review); in it, what only Hugo's phone can show.
+- [x] [Opus] Push the branch; ask Hugo to open a cloud session and paste the e2e prompt from docs/native-handoff.md (it runs `npm run test:e2e` on this branch: TEXT_REPORT and screenshots of every page unchanged, 'Chinese only' green), and the shell bench (`E2E_DRIVER=bench.mjs npm run test:e2e`, the branch against main: CLAUDE.md asks it of a change to the shell's bridge); fix what it finds.
+- [x] [Opus] Open the pull request to main (whole-branch review first, superpowers:requesting-code-review); in it, what only Hugo's phone can show.
 - [ ] Hugo installs the build (ios/install.sh), uses it a week with `native_app.screens = ["dashboard"]` (Supabase → config row `native_app`, or the SQL in docs/native-handoff.md), and keeps or rolls back (set it to `[]`).
 
 ## F6 checklist: the dashboard 儀表板行為清單
