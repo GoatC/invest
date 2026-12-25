@@ -47,6 +47,13 @@ public enum NativeLayerRule {
         allowed && dateChanged && !wasPlaying && nowPlaying ? now : nil
     }
 
+    /// Whether the page said a new render instant, and the one to keep. Only the dashboard's poster says one: a page without (every other tab) keeps the
+    /// last, so the dashboard rendered anew on the way back still counts as new and its intro starts now.
+    public static func renderChanged(last: String?, now: String?) -> (changed: Bool, keep: String?) {
+        guard let now else { return (false, last) }
+        return (last != nil && now != last, now)
+    }
+
     /// A model that arrives after the page: raise it only on a still page.
     public static func canRaiseLate(atTop: Bool, touching: Bool, playing: Bool) -> Bool {
         atTop && !touching && !playing

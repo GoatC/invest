@@ -103,6 +103,19 @@ final class NativeLayerRuleTests: XCTestCase {
         XCTAssertNil(NativeLayerRule.inAppIntroOrigin(allowed: false, wasPlaying: false, nowPlaying: true, dateChanged: true, now: now))
     }
 
+    func testAPageWithoutARenderInstantKeepsTheDashboardsLast() {
+        // The dashboard at A, then Holdings (no `at`), then the dashboard rendered anew at B: B is new.
+        let away = NativeLayerRule.renderChanged(last: "A", now: nil)
+        XCTAssertFalse(away.changed)
+        XCTAssertEqual(away.keep, "A")
+        let back = NativeLayerRule.renderChanged(last: away.keep, now: "B")
+        XCTAssertTrue(back.changed)
+        XCTAssertEqual(back.keep, "B")
+        // The same render handed over again, and the first one heard: not new.
+        XCTAssertFalse(NativeLayerRule.renderChanged(last: "B", now: "B").changed)
+        XCTAssertFalse(NativeLayerRule.renderChanged(last: nil, now: "A").changed)
+    }
+
     func testTheIntroStartsWhereThePageLeavesItsOpeningScreenNotWhereTheMessageArrives() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         // The page said when its opening screen began to leave, 0.15 s before the message came: that is the origin.
