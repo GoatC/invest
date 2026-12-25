@@ -186,7 +186,8 @@ function readPlaying(): boolean {
   return poster.getAnimations({ subtree: true }).some((animation) => animation instanceof CSSAnimation && animation.playState === 'running');
 }
 
-const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.tile.key === b.tile.key && a.leaving === b.leaving : a === b);
+// The whole tile: the data toast's key is always the same, while its tone, figure and chips change under a refresh.
+const sameToast = (a: ShellToast | null, b: ShellToast | null) => (a && b ? a.leaving === b.leaving && JSON.stringify(a.tile) === JSON.stringify(b.tile) : a === b);
 
 function readPrefs(): unknown {
   try {
