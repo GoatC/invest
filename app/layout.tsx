@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 
 import { Bi } from '@/components/bi';
-import { DataHealthBanner, hasNotice } from '@/components/data-status';
+import { DataHealthBanner, dataHealthItem } from '@/components/data-status';
 import { DataToast } from '@/components/data-toast';
 import { Preload } from '@/components/preload';
 import { PushHandoff } from '@/components/push-handoff';
@@ -13,12 +13,15 @@ import { Splash } from '@/components/splash';
 import { TableCards } from '@/components/table-cards';
 import { ThemeFollow } from '@/components/theme-switch';
 import { VersionWatch } from '@/components/version-watch';
+import { alertTile } from '@/lib/alerts';
 import { requireSession, signedInUser } from '@/lib/auth';
 import { DataError, orDataError } from '@/lib/data/core';
 import { loadSectorSettings } from '@/lib/data/sectors';
 import { loadJobRuns } from '@/lib/data/status';
 import { taipeiToday } from '@/lib/dates';
+import { SITE_FOOTER } from '@/lib/i18n';
 import { dataHealth } from '@/lib/models/data-health';
+import { colourDirection } from '@/lib/models/sectors';
 import { LAUNCH_IMAGES } from '@/lib/splash';
 import { THEME_COLOR, THEME_SCRIPT } from '@/lib/theme';
 import { siteVersion } from '@/lib/version';
@@ -62,13 +65,14 @@ async function Late() {
   const { supabase } = await requireSession();
   const [jobs, sectors] = await Promise.all([orDataError(loadJobRuns(supabase)), orDataError(loadSectorSettings(supabase))]);
   const health = jobs instanceof DataError ? undefined : dataHealth(jobs.runs, jobs.threshold, taipeiToday());
-  const greenUp = sectors !== undefined && !(sectors instanceof DataError) && sectors.colour === 'green_up';
+  const toast = jobs instanceof DataError || !health ? null : dataHealthItem(health, jobs.threshold, true);
+  const greenUp = colourDirection(sectors instanceof DataError ? undefined : sectors) === 'greenUp';
   return (
     <>
       {/* A mark the style sheet reads (`body:has(#green-up)`): no text for the browser and React to disagree on. */}
       {greenUp && <span id="green-up" hidden />}
-      {!(jobs instanceof DataError) && health && hasNotice(health) && (
-        <DataToast>
+      {toast && !(jobs instanceof DataError) && health && (
+        <DataToast tile={alertTile(toast)}>
           <DataHealthBanner health={health} threshold={jobs.threshold} quiet />
         </DataToast>
       )}
@@ -135,7 +139,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <VersionWatch version={siteVersion()} />
         {!signedIn && <ShellSignedOut />}
         <footer className="site-footer">
-          <Bi en="This app supports Hugo's own decisions; it is not financial advice." zh="本 App 用於輔助 Hugo 自己的決策，不構成投資建議。" />
+          <Bi {...SITE_FOOTER} />
         </footer>
       </body>
     </html>

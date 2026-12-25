@@ -163,7 +163,7 @@ export function AgainstPlanChart({ rows, label }: { rows: readonly PlanRow[]; la
           { label: PLAN_SERIES.planned, color: 'var(--chart-context)', shape: 'line' },
         ]}
       />
-      <div ref={ref} className="chart" role="img" aria-label={bi(label)} />
+      <div ref={ref} className="chart" data-native-chart="against-plan" role="img" aria-label={bi(label)} />
     </figure>
   );
 }

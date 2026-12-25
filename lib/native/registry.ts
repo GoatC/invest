@@ -1,11 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { ShellTop } from '../shell';
+import { dashboardScreen } from './screens/dashboard';
 
 /**
  * The screens the native app can draw, each with the site paths it covers and the function that
- * works out its screen model (lib/native/screens/<id>.ts). Empty until Phase 1 adds the dashboard;
- * a screen is drawn natively only when config native_app also lists it (lib/native/boot.ts).
+ * works out its screen model (lib/native/screens/<id>.ts). A screen is drawn natively only when config native_app also lists it (lib/native/boot.ts).
  */
 export interface ScreenContext {
   supabase: SupabaseClient;
@@ -28,7 +28,7 @@ export interface NativeScreenDef {
   build: (ctx: ScreenContext) => Promise<ScreenParts>;
 }
 
-export const NATIVE_SCREENS: readonly NativeScreenDef[] = [];
+export const NATIVE_SCREENS: readonly NativeScreenDef[] = [dashboardScreen];
 
 /** The pathname of a site path: no query, no hash, no trailing slash but the root's. */
 export function pathnameOf(path: string): string {

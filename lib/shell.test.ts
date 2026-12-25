@@ -46,6 +46,26 @@ describe('the iOS shell: what the page tells it and does for it', () => {
     assert.equal('theme' in shellState('/', false, true), false);
   });
 
+  it('tells the shell when the page was read, its toast and its one-time motions, and nothing of them when not given', () => {
+    const top = { title: null, statusBar: 'dark', back: false, actions: [], segments: null } as const;
+    const given = { at: '2026-12-03T01:00:00.000Z', toast: { tile: { key: 'nightly', tone: 'ok' as const, icon: '✓', code: null, title: '每夜價格', a11y: 'Nightly prices 每夜價格', value: '成功', gauge: null, chips: [{ label: '最後執行', a11y: 'Last run (Taipei)', value: '2026-12-03 09:00' }], link: { label: '每夜價格', a11y: 'Nightly prices 每夜價格', href: '/data' } }, leaving: false, close: { label: '✕', a11y: '關閉 Close' } }, play: ['intro'], playing: true, leavingAt: 1796509973416 };
+    const state = shellState('/', false, true, top, null, true, 'light', undefined, given);
+    assert.equal(state.at, given.at);
+    assert.deepEqual(state.toast, given.toast);
+    assert.deepEqual(state.play, ['intro']);
+    assert.equal(state.playing, true);
+    assert.equal(state.leavingAt, 1796509973416);
+    const bare = shellState('/', false, true);
+    for (const key of ['at', 'toast', 'play', 'playing', 'leavingAt']) assert.equal(key in bare, false);
+    assert.equal(shellState('/', false, true, undefined, undefined, undefined, undefined, undefined, { toast: null }).toast, null);
+  });
+
+  it('tells the shell a tapped link\'s bar is showing, and nothing of it when not given', () => {
+    assert.equal(shellState('/', false, true, undefined, undefined, undefined, undefined, undefined, { pending: true }).pending, true);
+    assert.equal(shellState('/', false, true, undefined, undefined, undefined, undefined, undefined, { pending: false }).pending, false);
+    assert.equal('pending' in shellState('/', false, true), false);
+  });
+
   it('opens a tab from another page, from its own sub-page and from under the list', () => {
     assert.deepEqual(shellMove('/holdings', '/', false), { do: 'open', href: '/holdings' });
     assert.deepEqual(shellMove('/', '/volatility', false), { do: 'open', href: '/' });

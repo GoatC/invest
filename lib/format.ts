@@ -67,3 +67,9 @@ const TAIPEI_TIME = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', 
 export function taipeiDateTime(at: string): string {
   return TAIPEI_TIME.format(new Date(at));
 }
+
+/** Axis ticks: whole percentages where the range allows, e.g. "−5%", "12.5%". */
+export function axisPercent(value: number): string {
+  const text = `${Number((Math.abs(value) * 100).toFixed(2))}%`;
+  return value < 0 ? `−${text}` : text;
+}

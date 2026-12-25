@@ -1,0 +1,4 @@
+js document.querySelectorAll('[data-shell-item^="var:"]')[1].click()
+js var wait = () => new Promise(r => setTimeout(r, 60)); var go = async n => { document.querySelectorAll('.chart-figure [role=tab]')[n].click(); await wait(); var box = document.getElementById('fid-cards'); if (!box) { box = document.createElement('div'); box.id = 'fid-cards'; document.querySelector('main').appendChild(box) } for (const b of document.querySelectorAll('.slice-button')) { b.click(); await wait(); var c = document.querySelector('.slice-card'); if (c) box.appendChild(c.cloneNode(true)) } }; go(1)
+js go(2)
+js go(0)

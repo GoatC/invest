@@ -27,3 +27,4 @@ ios/LongViewKit/.build/
 ios/LongViewKit/.swiftpm/
 xcuserdata/
 *.xcuserstate
+ios/tests/fidelity/out/

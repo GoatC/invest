@@ -15,7 +15,7 @@
 - CLAUDE.md applies in full; these lines repeat the ones a native task meets most.
 - iOS 26.0 deployment target; Swift language mode 5; no third-party Swift packages; free signing, no capability a paid account needs.
 - A native screen's colours and radii only from `ios/Native/Theme/Generated/Tokens.swift`; durations, delays, curves and keyframes only from `ios/Native/Theme/Generated/Motion.swift`; both written by `npm run native:gen` and never edited by hand.
-- Type: `rem` = 17 pt at the default text size, scaled with `.body` (`@ScaledMetric(relativeTo: .body)`); every size is a measured rem multiple; figures SF Rounded with monospaced digits where the web uses `ui-rounded` / `tabular-nums`.
+- Type: `rem` = the body text style's point size (`UIFont.preferredFont(forTextStyle: .body).pointSize`, 17 pt at the default text size, 53 at AX5, as the page's `rootFontPx`; `@Rem` in `Typography.swift`; Hugo's decision D11, 2026-12-05); every size is a measured rem multiple; figures SF Rounded with monospaced digits where the web uses `ui-rounded` / `tabular-nums`.
 - Every visible word and figure comes from the screen model (`/api/native/v1/screen`); Swift formats nothing a user reads (no `NumberFormatter`, no `Date.formatted` on screen).
 - UI text in 繁體中文 only; English only in `a11y` (VoiceOver) strings, code and docs.
 - Taps at least 44 pt; phone first; warnings as alert tiles; few words.

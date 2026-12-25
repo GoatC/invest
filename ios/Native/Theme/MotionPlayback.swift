@@ -16,6 +16,8 @@ enum LVFill: Equatable, Sendable { case none, forwards, backwards, both }
 /// What Reduce Motion does to a use: nothing plays (`off`), or it plays with this timing.
 enum LVReduced: Equatable, Sendable {
     case off
+    /// Does not play, and stands at this static transform (`scaleX(0.6)`).
+    case still(transform: String)
     case timing(duration: Double, delay: Double)
 }
 
@@ -23,13 +25,14 @@ enum LVReduced: Equatable, Sendable {
 enum LVLength: Equatable, Sendable {
     case pt(Double)
     case em(Double)
-    case percent(Double)
+    /// `calc(<n>% + <plusPt> px)` when `plusPt` is given.
+    case percent(Double, plusPt: Double = 0)
 
     func points(fontSize: CGFloat, box: CGFloat) -> CGFloat {
         switch self {
         case .pt(let value): return value
         case .em(let value): return value * fontSize
-        case .percent(let value): return value / 100 * box
+        case .percent(let value, let plusPt): return value / 100 * box + plusPt
         }
     }
 }
@@ -84,7 +87,7 @@ private func lvAnimation(curve: LVCurve, duration: Double, delay: Double, iterat
     var duration = duration
     var delay = delay
     switch reduced {
-    case .off?: return nil
+    case .off?, .still?: return nil
     case .timing(let reducedDuration, let reducedDelay)?: duration = reducedDuration; delay = reducedDelay
     case nil: break
     }

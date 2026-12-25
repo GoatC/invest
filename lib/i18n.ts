@@ -52,6 +52,18 @@ export function bi(text: Bilingual, label = false): string {
   return mode === 'zh' ? text.zh : `${text.en} ${text.zh}`;
 }
 
+/** The mark before an ⓘ fold's name and on a card's ⓘ button (markup, not style: components/info.tsx). */
+export const INFO_MARK = 'ⓘ';
+
+/** The line under every page (app/layout.tsx), and in the native screens' envelope. */
+export const SITE_FOOTER: Bilingual = { en: "This app supports Hugo's own decisions; it is not financial advice.", zh: '本 App 用於輔助 Hugo 自己的決策，不構成投資建議。' };
+
+/** The line of an ⓘ fold (components/info.tsx): "ⓘ 說明". */
+export const HOW_LABEL: Bilingual = { en: 'How it works', zh: '說明' };
+
+/** The fold that lists a page's method notes (components/info.tsx MethodDetails). */
+export const METHOD_LABEL: Bilingual = { en: 'How these are worked out', zh: '計算方式' };
+
 export const LABELS = {
   appName: { en: 'Long-View Invest', zh: '長期投資' },
   holdings: { en: 'Holdings', zh: '持倉' },

@@ -10,6 +10,8 @@ export type Easing = { x1: number; y1: number; x2: number; y2: number } | 'linea
 export interface Length {
   value: number;
   unit: 'pt' | 'em' | 'percent';
+  /** `calc(<value>% ± n px)`: the px added to a percent. */
+  plusPt?: number;
 }
 export interface MotionFrame {
   offset: number;
@@ -27,7 +29,8 @@ export interface MotionFrame {
   raw: Record<string, string>;
 }
 /** What Reduce Motion does: plays it with this timing, or not at all; absent, it plays as usual. */
-export type Reduced = { durationMs: number; delayMs: number } | { none: true };
+/** `none` with a `transform`: it does not play, and the element stands at that static transform (`animation: none; transform: scaleX(0.6)`). */
+export type Reduced = { durationMs: number; delayMs: number } | { none: true; transform?: string };
 export interface MotionAnimation {
   key: string;
   selector: string;
@@ -138,7 +141,7 @@ function reducedFor(sheet: CssSheet, selector: string, kind: 'animation' | 'tran
     if (!rule.media.some((media) => media.includes(REDUCED))) continue;
     if (!split(rule.selector, ',').some((one) => split(selector, ',').some((mine) => covers(one, mine)))) continue;
     const own = Object.fromEntries(rule.declarations.map((d) => [d.property, d.value.replace(/\s*!important$/, '')]));
-    if (own[kind] === 'none') found = { none: true };
+    if (own[kind] === 'none') found = { none: true, ...(own['transform'] ? { transform: own['transform'] } : {}) };
     else if (kind === 'animation' && own['animation-duration'] !== undefined) {
       found = { durationMs: time(own['animation-duration']) ?? 0, delayMs: time(own['animation-delay'] ?? '0ms') ?? 0 };
     }
@@ -147,9 +150,27 @@ function reducedFor(sheet: CssSheet, selector: string, kind: 'animation' | 'tran
 }
 
 function length(token: string): Length | null {
+  const calc = /^calc\(\s*(-?[\d.]+)%\s*([+-])\s*([\d.]+)px\s*\)$/.exec(token);
+  if (calc) return { value: Number(calc[1]), unit: 'percent', plusPt: Number(calc[3]) * (calc[2] === '-' ? -1 : 1) };
   const match = /^(-?[\d.]+)(px|em|%)$/.exec(token);
   if (!match) return token === '0' ? { value: 0, unit: 'pt' } : null;
   return { value: Number(match[1]), unit: match[2] === 'px' ? 'pt' : match[2] === 'em' ? 'em' : 'percent' };
+}
+
+/** `translate(a, b)`, `translateX(a)`, `translateY(a)` and `scale(a)`, one level of parentheses (a calc()) allowed inside. */
+const TRANSFORM_FN = /(translateX|translateY|translate|scale)\(((?:[^()]|\([^()]*\))*)\)/g;
+
+/** The typed fields one transform function gives, or null when it has none (an argument `length()` or the scale reader refuses). */
+function transformFn(fn: string, arg: string): Pick<MotionFrame, 'translateX' | 'translateY' | 'scale'> | null {
+  if (fn === 'translate') {
+    const at = arg.indexOf(',');
+    if (at < 0) return null;
+    const [x, y] = [length(arg.slice(0, at).trim()), length(arg.slice(at + 1).trim())];
+    return x && y ? { translateX: x, translateY: y } : null;
+  }
+  if (fn === 'scale') return /^[\d.]+$/.test(arg) ? { scale: Number(arg) } : null;
+  const one = length(arg);
+  return one ? { [fn]: one } : null;
 }
 
 function frame(offset: number, declarations: CssDeclaration[]): MotionFrame {
@@ -163,11 +184,7 @@ function frame(offset: number, declarations: CssDeclaration[]): MotionFrame {
     }
     if (property === 'transform') {
       if (value === 'none') out.identity = true;
-      for (const [, fn, arg] of value.matchAll(/(translateX|translateY|scale)\(([^)]*)\)/g)) {
-        if (fn === 'scale' && /^[\d.]+$/.test(arg!)) out.scale = Number(arg);
-        if (fn === 'translateX' && length(arg!)) out.translateX = length(arg!)!;
-        if (fn === 'translateY' && length(arg!)) out.translateY = length(arg!)!;
-      }
+      for (const [, fn, arg] of value.matchAll(TRANSFORM_FN)) Object.assign(out, transformFn(fn!, arg!));
     }
   }
   return out;
@@ -260,8 +277,8 @@ function curveSwift(curve: Easing): string {
   if ('x1' in curve) return `.cubic(${curve.x1}, ${curve.y1}, ${curve.x2}, ${curve.y2})`;
   return `.css(${JSON.stringify('linear' in curve ? curve.linear : curve.steps)})`;
 }
-const reducedSwift = (reduced?: Reduced) => (!reduced ? 'nil' : 'none' in reduced ? '.off' : `.timing(duration: ${seconds(reduced.durationMs)}, delay: ${seconds(reduced.delayMs)})`);
-const lengthSwift = (len: Length) => `.${len.unit}(${len.value})`;
+const reducedSwift = (reduced?: Reduced) => (!reduced ? 'nil' : 'none' in reduced ? (reduced.transform ? `.still(transform: ${JSON.stringify(reduced.transform)})` : '.off') : `.timing(duration: ${seconds(reduced.durationMs)}, delay: ${seconds(reduced.delayMs)})`);
+const lengthSwift = (len: Length) => `.${len.unit}(${len.value}${len.plusPt !== undefined ? `, plusPt: ${len.plusPt}` : ''})`;
 const where = (item: { selector: string; media: string[] }) => `  /// ${item.selector}${item.media.length ? ` (${item.media.join(', ')})` : ''}`;
 
 function frameSwift(f: MotionFrame): string {
@@ -275,7 +292,8 @@ function frameSwift(f: MotionFrame): string {
   if (f.inset !== undefined) typed.push(`inset: ${f.inset}`), used.add('inset');
   if (f.identity) typed.push('identity: true');
   const transform = f.raw.transform;
-  if (transform !== undefined && (f.identity || transform.replace(/(translateX|translateY|scale)\([^)]*\)/g, '').trim() === '')) used.add('transform');
+  // A transform leaves `raw` only when every function in it became a typed field; else it stays there, so nothing vanishes silently.
+  if (transform !== undefined && (f.identity || (transform.replace(TRANSFORM_FN, '').trim() === '' && [...transform.matchAll(TRANSFORM_FN)].every(([, fn, arg]) => transformFn(fn!, arg!))))) used.add('transform');
   const rest = Object.entries(f.raw).filter(([property]) => !used.has(property));
   if (rest.length) typed.push(`raw: [${rest.map(([p, v]) => `${JSON.stringify(p)}: ${JSON.stringify(v)}`).join(', ')}]`);
   return `LVFrame(${typed.join(', ')})`;

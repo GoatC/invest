@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { swiftCharts } from './chart-shell';
+import { SHELL_TOOLTIP_CSS, swiftCharts } from './chart-shell';
 
 const INK = { ink: '#1f2a3a', muted: '#55647a', grid: '#dbe4ef' };
 
@@ -92,5 +92,11 @@ describe('charts in the iOS shell, after Swift Charts (proposal C04)', () => {
     assert.equal(out.series[0]!.itemStyle.borderRadius, 4);
     assert.equal(out.series[1]!.itemStyle, undefined);
     assert.equal(out.series[2]!.itemStyle.borderRadius, 0);
+  });
+});
+
+describe('the shell’s tooltip constants', () => {
+  it('write the css the page has always had', () => {
+    assert.equal(SHELL_TOOLTIP_CSS, 'box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); border-radius: 12px;');
   });
 });

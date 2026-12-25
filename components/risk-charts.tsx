@@ -11,13 +11,14 @@
 import type { BarSeriesOption, LineSeriesOption, ScatterSeriesOption } from 'echarts/charts';
 import { useEffect, useRef, useState } from 'react';
 
-import { percent, signedPercent, twd } from '@/lib/format';
+import { percent, twd } from '@/lib/format';
 import { bi, type Bilingual } from '@/lib/i18n';
 import type { Bin, VarPoint } from '@/lib/models/risk';
-import type { Horizon } from '@/lib/risk-text';
+import { BAR_EDGE, BAR_RADIUS } from '@/lib/chart-shell';
+import { BEYOND, binTip, CUTOFF_LABEL_PT, CUTOFF_LINE_WIDTH, cutoffText, histogramAxes, HORIZON_GROUP_NAME, isBeyond, OTHER, SPARKLINE_FILLS, sparklineCaption, sparklineSummary, varFigure, type Horizon } from '@/lib/risk-text';
 
 import { Bi } from './bi';
-import { chartText, axisPercent, dataIndex, Legend, mount, tooltip, tooltipStyle, type Colors, type Option } from './echarts';
+import { axisPercent, dataIndex, Legend, mount, tooltip, tooltipStyle, type Colors, type Option } from './echarts';
 
 // ---------------------------------------------------------------------------
 // The figure: VaR, share of the portfolio, toggle, 52-week line
@@ -65,28 +66,23 @@ function sparklineOption(points: readonly VarPoint[], scale: number, label: Bili
   };
 }
 
-function Sparkline({ points, scale, label, daily }: { points: readonly VarPoint[]; scale: number; label: Bilingual; daily: boolean }) {
+function Sparkline({ points, scale, label, daily, tag }: { points: readonly VarPoint[]; scale: number; label: Bilingual; daily: boolean; tag: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => mount(ref.current, (colors) => sparklineOption(points, scale, label, colors)), [points, scale, label]);
   const first = points[0];
-  const last = points[points.length - 1];
-  const high = points.reduce<VarPoint | undefined>((top, point) => (!top || point.valueAtRisk > top.valueAtRisk ? point : top), undefined);
-  if (!first || !last || points.length < 2) {
+  const summary = sparklineSummary(points, scale, label, daily);
+  if (!first || !summary) {
     return (
       <p className="muted small">
-        <Bi en="The 52-week line fills in nightly." zh="近 52 週走勢將每夜累積。" />
+        <Bi {...SPARKLINE_FILLS} />
       </p>
     );
   }
-  const summary: Bilingual = {
-    en: `${label.en} each ${daily ? 'day' : 'week'} since ${first.date}: from ${twd(first.valueAtRisk * scale)} to ${twd(last.valueAtRisk * scale)}, highest ${twd((high?.valueAtRisk ?? 0) * scale)} on ${high?.date}.`,
-    zh: `${first.date} 起每${daily ? '日' : '週'}的${label.zh}：從 ${twd(first.valueAtRisk * scale)} 到 ${twd(last.valueAtRisk * scale)}，最高 ${twd((high?.valueAtRisk ?? 0) * scale)}（${high?.date}）。`,
-  };
   return (
     <figure className="chart-figure">
-      <div ref={ref} className="chart sparkline" role="img" aria-label={bi(summary)} />
+      <div ref={ref} className="chart sparkline" data-native-chart="var" data-native-tag={tag} role="img" aria-label={bi(summary)} />
       <figcaption className="muted small">
-        {daily ? <Bi en={`The last 4 weeks, day by day, since ${first.date}`} zh={`近 4 週每日（${first.date} 起）`} /> : <Bi en={`The last 52 weeks, since ${first.date}`} zh={`近 52 週（${first.date} 起）`} />}
+        <Bi {...sparklineCaption(first, daily)} />
       </figcaption>
     </figure>
   );
@@ -97,13 +93,12 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
   const horizon = horizons[selected] ?? horizons[0];
   if (!horizon) return null;
   const scale = Math.sqrt(horizon.weeks);
-  const value = weekVar * scale;
-  const share = percent(valueTwd > 0 ? value / valueTwd : null);
+  const { value, share } = varFigure(horizon, weekVar, valueTwd);
   return (
     <div className="form">
-      <div className="segmented" role="group" aria-label="Horizon 期間">
+      <div className="segmented" role="group" aria-label={HORIZON_GROUP_NAME}>
         {horizons.map((option, index) => (
-          <button key={option.tab.en} type="button" className={index === selected ? 'tab selected' : 'tab'} aria-pressed={index === selected} onClick={() => setSelected(index)}>
+          <button key={option.tab.en} type="button" className={index === selected ? 'tab selected' : 'tab'} aria-pressed={index === selected} data-shell-item={`var:${option.tab.en}`} onClick={() => setSelected(index)}>
             <Bi {...option.tab} />
           </button>
         ))}
@@ -112,16 +107,16 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
         <span className="muted small">
           <Bi {...horizon.label} label />
         </span>
-        <span className="var-value">{twd(value)}</span>
+        <span className="var-value">{value}</span>
         <span>
-          <Bi en={`(${share} of portfolio)`} zh={`（投資組合的 ${share}）`} />
+          <Bi {...share} />
         </span>
       </div>
       <p>
         <Bi {...horizon.note} />
       </p>
       {/* The first horizon (1 week) shows the last 4 weeks day by day; the month keeps the 52-week line. */}
-      <Sparkline points={selected === 0 ? recent : line} daily={selected === 0} scale={scale} label={horizon.label} />
+      <Sparkline points={selected === 0 ? recent : line} daily={selected === 0} scale={scale} label={horizon.label} tag={horizon.tab.en} />
     </div>
   );
 }
@@ -130,34 +125,28 @@ export function VarFigure({ horizons, weekVar, valueTwd, line, recent }: { horiz
 // Where the VaR sits among the weekly returns
 // ---------------------------------------------------------------------------
 
-const BEYOND: Bilingual = { en: 'Lost more than the VaR', zh: '損失超過風險值' };
-const OTHER: Bilingual = { en: 'Other weeks', zh: '其他週' };
-
 function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): Option {
-  const isBeyond = (bin: Bin) => bin.to <= -cutoff + 1e-12;
   const bars: BarSeriesOption = {
     type: 'bar',
     // A histogram's bins touch, as the returns run on; the 1px edge in the surface colour leaves
     // a 2px gap between neighbours.
     barCategoryGap: '0%',
-    itemStyle: { borderColor: colors.surface, borderWidth: 1 },
+    itemStyle: { borderColor: colors.surface, borderWidth: BAR_EDGE },
     emphasis: { itemStyle: { opacity: 0.8 } },
     data: bins.map((bin) => ({
       value: [(bin.from + bin.to) / 2, bin.count],
-      itemStyle: { color: isBeyond(bin) ? colors.slots[0] : colors.context, borderRadius: [4, 4, 0, 0] },
+      itemStyle: { color: isBeyond(bin, cutoff) ? colors.slots[0] : colors.context, borderRadius: [BAR_RADIUS, BAR_RADIUS, 0, 0] },
     })),
     markLine: {
       silent: true,
       symbol: 'none',
       animation: false,
-      lineStyle: { color: colors.ink, width: 2, type: 'solid' },
+      lineStyle: { color: colors.ink, width: CUTOFF_LINE_WIDTH, type: 'solid' },
       // Short beside the line; the legend names it in full.
-      label: { show: true, position: 'end', color: colors.ink, fontFamily: colors.font, fontSize: 12, formatter: `${chartText({ en: 'VaR', zh: '風險值' })} ${signedPercent(-cutoff)}` },
+      label: { show: true, position: 'end', color: colors.ink, fontFamily: colors.font, fontSize: CUTOFF_LABEL_PT, formatter: cutoffText(cutoff) },
       data: [{ xAxis: -cutoff }],
     },
   };
-  const first = bins[0];
-  const last = bins[bins.length - 1];
   return {
     textStyle: { fontFamily: colors.font },
     grid: { left: 4, right: 16, top: 28, bottom: 4 },
@@ -166,20 +155,13 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
       formatter: (params) => {
         const bin = bins[dataIndex(params) ?? -1];
         if (!bin) return '';
-        const weeks = { en: bin.count === 1 ? 'week' : 'weeks', zh: '週' };
-        return tooltip(`${signedPercent(bin.from, 2)} → ${signedPercent(bin.to, 2)}`, [
-          {
-            value: String(bin.count),
-            label: isBeyond(bin) ? { en: `${weeks.en}, ${BEYOND.en.toLowerCase()}`, zh: `${weeks.zh}，${BEYOND.zh}` } : weeks,
-            key: { color: isBeyond(bin) ? colors.slots[0] : colors.context, shape: 'rect' },
-          },
-        ]);
+        const tip = binTip(bin, cutoff);
+        return tooltip(tip.title, [{ value: tip.value, label: tip.label, key: { color: isBeyond(bin, cutoff) ? colors.slots[0] : colors.context, shape: 'rect' } }]);
       },
     },
     xAxis: {
       type: 'value',
-      min: first?.from,
-      max: last?.to,
+      ...histogramAxes(bins).x,
       axisLine: { onZero: false, lineStyle: { color: colors.grid } },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -187,7 +169,7 @@ function histogramOption(bins: readonly Bin[], cutoff: number, colors: Colors): 
     },
     yAxis: {
       type: 'value',
-      minInterval: 1,
+      ...histogramAxes(bins).y,
       axisLabel: { color: colors.muted },
       splitLine: { lineStyle: { color: colors.grid, width: 1, type: 'solid' } },
     },

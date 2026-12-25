@@ -1,17 +1,15 @@
 import type { ReactNode } from 'react';
 
-import type { Bilingual } from '@/lib/i18n';
+import { HOW_LABEL, INFO_MARK, METHOD_LABEL, type Bilingual } from '@/lib/i18n';
 
 import { Bi } from './bi';
 
-const HOW: Bilingual = { en: 'How it works', zh: '說明' };
-
 /** An explanation folded away until asked for (PRD principle 4 keeps it one tap from every number). */
-export function Info({ children, label = HOW, id }: { children: ReactNode; label?: Bilingual; id?: string }) {
+export function Info({ children, label = HOW_LABEL, id }: { children: ReactNode; label?: Bilingual; id?: string }) {
   return (
-    <details className={label === HOW ? 'info how' : 'info'} id={id}>
+    <details className={label === HOW_LABEL ? 'info how' : 'info'} id={id}>
       <summary>
-        <span aria-hidden="true">ⓘ </span>
+        <span aria-hidden="true">{`${INFO_MARK} `}</span>
         <Bi {...label} />
       </summary>
       <div className="info-body">{children}</div>
@@ -19,14 +17,12 @@ export function Info({ children, label = HOW, id }: { children: ReactNode; label
   );
 }
 
-const METHOD: Bilingual = { en: 'How these are worked out', zh: '計算方式' };
-
 /** A page's method notes, folded: one line each (PRD principle 6 keeps them out of sight until asked for). */
 export function MethodDetails({ notes }: { notes: readonly Bilingual[] }) {
   return (
     <details>
       <summary>
-        <Bi {...METHOD} />
+        <Bi {...METHOD_LABEL} />
       </summary>
       <ul>
         {notes.map((note) => (

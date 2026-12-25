@@ -1,4 +1,5 @@
 import { GROUPS, MAIN, matches, NAV_PATHS } from '@/components/nav-pages';
+import type { AlertTileModel } from '@/lib/alerts';
 import type { ThemeChoice } from '@/lib/theme';
 
 /**
@@ -90,6 +91,19 @@ export interface ShellNext {
   tone: 'act' | 'info';
 }
 
+/** The data toast's close button: the glyph it shows and the name a screen reader reads (components/data-toast.tsx draws it; the native toast draws the same). */
+export const TOAST_CLOSE = { label: '✕', a11y: '關閉 Close' } as const;
+
+/** The data toast (components/data-toast.tsx) while it shows. */
+export interface ShellToast {
+  /** Its tile as data (never scraped): what the native toast draws. */
+  tile: AlertTileModel;
+  /** It is fading out. */
+  leaving: boolean;
+  /** Its close button. */
+  close: { label: string; a11y: string };
+}
+
 /** One message from the page to the shell, sent whenever any of it changes. */
 export interface ShellState {
   /** The version of this message; the shell ignores what it does not know. */
@@ -119,9 +133,21 @@ export interface ShellState {
    * the next launch, 自動 following the phone. Left out by a page from before, and the shell keeps its own.
    */
   theme?: ThemeChoice;
+  /** The instant the server rendered the page on screen (ISO): the native layer fetches its model again when it advances. */
+  at?: string;
+  /** The data toast while it shows; null when it does not. Left out by a page that does not say. */
+  toast?: ShellToast | null;
+  /** The one-time motions the page decided to play: 'intro' (`.hero[data-intro]`), 'milestone' (`.hero[data-milestone]`). */
+  play?: string[];
+  /** Whether a one-time motion is running on the poster now (its Web Animations; `play` only says one was decided on). */
+  playing?: boolean;
+  /** The moment (epoch milliseconds, the phone's own clock) the opening screen started to leave (`#splash.leaving`, components/preload.tsx): the page's one-time motions are released then, 0.36 s before `opened`; the native intro's timeline starts at it. Left out until it has. */
+  leavingAt?: number;
+  /** Whether the page shows its tapped-link bar now (`.link-pending`, globals.css): the native screen over the page draws the same bar meanwhile. */
+  pending?: boolean;
 }
 
-export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number): ShellState {
+export function shellState(path: string, sheet: boolean, signedIn: boolean, top?: ShellTop, next?: ShellNext | null, opened?: boolean, theme?: ThemeChoice, progress?: number, extra: { at?: string; toast?: ShellToast | null; play?: string[]; playing?: boolean; leavingAt?: number; pending?: boolean } = {}): ShellState {
   return {
     v: 1,
     signedIn,
@@ -133,6 +159,12 @@ export function shellState(path: string, sheet: boolean, signedIn: boolean, top?
     ...(opened !== undefined ? { opened } : {}),
     ...(theme ? { theme } : {}),
     ...(opened === false && progress !== undefined ? { progress: Math.min(1, Math.max(0, progress)) } : {}),
+    ...(extra.at !== undefined ? { at: extra.at } : {}),
+    ...(extra.toast !== undefined ? { toast: extra.toast } : {}),
+    ...(extra.play !== undefined ? { play: extra.play } : {}),
+    ...(extra.playing !== undefined ? { playing: extra.playing } : {}),
+    ...(extra.leavingAt !== undefined ? { leavingAt: extra.leavingAt } : {}),
+    ...(extra.pending !== undefined ? { pending: extra.pending } : {}),
   };
 }
 

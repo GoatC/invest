@@ -39,6 +39,8 @@ struct NativeChartSpec {
     let lineWidth: CGFloat
     /// Draws itself left to right as it appears: the poster's opening sequence (docs/design-handoff/04-motion.md).
     let reveal: Bool
+    /// What the page says the chart shows where its place has several (the VaR card's horizon key).
+    let tag: String?
 
     init?(_ body: Any?) {
         guard let fields = body as? [String: Any], (fields["v"] as? Int) == 1,
@@ -80,6 +82,7 @@ struct NativeChartSpec {
         area = fields["area"] as? Bool ?? false
         lineWidth = CGFloat(fields["lineWidth"] as? Double ?? 2)
         reveal = fields["reveal"] as? Bool ?? false
+        tag = fields["tag"] as? String
     }
 
     /// Half the gap between neighbouring xs: a bar's half width.
@@ -331,6 +334,8 @@ final class NativeCharts {
     private var shown: [String: UIHostingController<NativeChartView>] = [:]
     /// Hands the page what `report` found, as JSON (ShellViewController sets it).
     var onReport: ((String) -> Void)?
+    /// Told of each chart the page hands over, or takes back (nil): the native layer's screens borrow them.
+    var onSet: ((String, Any?) -> Void)?
 
     init(scroll: UIScrollView) {
         self.scroll = scroll
@@ -342,6 +347,7 @@ final class NativeCharts {
         switch op {
         case "set":
             guard let spec = NativeChartSpec(fields["spec"]) else { return }
+            onSet?(id, fields["spec"])
             if let kept = shown[id] {
                 kept.rootView = NativeChartView(spec: spec)
             } else {
@@ -354,6 +360,7 @@ final class NativeCharts {
             place(id, fields["box"])
         case "remove":
             shown.removeValue(forKey: id)?.view.removeFromSuperview()
+            onSet?(id, nil)
         case "report":
             // What each chart is drawn as, for reading in Safari's Web Inspector (`window.__shellReport`) while the
             // VaR line's squashed first drawing on Hugo's phone is found (2026-11-25). shortcut: diagnostic only, remove once fixed.
@@ -387,7 +394,10 @@ final class NativeCharts {
 
     /// A new page loaded whole: none of the old page's charts stays.
     func clear() {
-        for host in shown.values { host.view.removeFromSuperview() }
+        for (id, host) in shown {
+            host.view.removeFromSuperview()
+            onSet?(id, nil)
+        }
         shown.removeAll()
     }
 

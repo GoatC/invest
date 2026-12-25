@@ -46,6 +46,11 @@ function record(value: unknown): Record<string, unknown> {
 
 const isSector = (value: unknown): value is string => typeof value === 'string' && (GICS_SECTORS as readonly string[]).includes(value);
 
+/** The colour convention for price moves: Taiwan's red up unless 帳號's Sectors setting chose green up (app/layout.tsx marks the page with it; the native screens name it). */
+export function colourDirection(settings: Pick<SectorSettings, 'colour'> | undefined): 'redUp' | 'greenUp' {
+  return settings?.colour === 'green_up' ? 'greenUp' : 'redUp';
+}
+
 /** The id a Taiwan industry index is saved under in index_prices: "TW_SEMICONDUCTOR". */
 export function twIndexId(symbol: string): string {
   return `TW_${symbol.toUpperCase()}`;

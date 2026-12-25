@@ -76,12 +76,26 @@ public final class APIClient: Sendable {
 
     /// One screen's model; `path` is the site path, query included.
     public func screen<Body: Decodable & Sendable>(_ path: String, as _: Body.Type = Body.self) async throws -> ScreenEnvelope<Body> {
+        try await get(screenURL(path))
+    }
+
+    /// The same screen model as bytes, for the memory cache (ScreenCache keeps what the server sent).
+    public func screenData(_ path: String) async throws -> Data {
+        try await data(from: screenURL(path))
+    }
+
+    private func screenURL(_ path: String) -> URL {
         var components = URLComponents(url: root.appendingPathComponent("api/native/v1/screen"), resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "path", value: path)]
-        return try await get(components.url!)
+        return components.url!
     }
 
     private func get<T: Decodable>(_ url: URL) async throws -> T {
+        let data = try await data(from: url)
+        do { return try JSONDecoder().decode(T.self, from: data) } catch { throw APIError.decoding(String(describing: error)) }
+    }
+
+    private func data(from url: URL) async throws -> Data {
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         for (name, value) in HTTPCookie.requestHeaderFields(with: await jar.cookies(for: url)) {
@@ -95,8 +109,7 @@ public final class APIClient: Sendable {
         let set = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
         if !set.isEmpty { await jar.store(set) }
         switch response.statusCode {
-        case 200:
-            do { return try JSONDecoder().decode(T.self, from: data) } catch { throw APIError.decoding(String(describing: error)) }
+        case 200: return data
         case 401: throw APIError.signedOut
         case 404: throw APIError.notNative
         default: throw APIError.server(response.statusCode)

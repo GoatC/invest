@@ -1,4 +1,5 @@
 import Foundation
+import LongViewCore
 import UIKit
 
 /// One tab of the bar, as the page names it (lib/shell.ts): the path of its page, or "more".
@@ -102,6 +103,26 @@ struct ShellNext: Equatable {
     }
 }
 
+/// The data toast while it shows (lib/shell.ts `ShellToast`): its tile as the screen model's alert tile, whether it fades out, and its close button.
+struct ShellToast: Equatable {
+    let tiles: AlertTiles
+    let leaving: Bool
+    let closeLabel: String
+    let closeA11y: String
+
+    init?(_ value: Any?) {
+        guard let fields = value as? [String: Any], let tile = fields["tile"] as? [String: Any], let tone = tile["tone"] as? String,
+              let close = fields["close"] as? [String: Any], let closeLabel = close["label"] as? String, let closeA11y = close["a11y"] as? String,
+              let data = try? JSONSerialization.data(withJSONObject: ["tone": tone, "items": [tile]]),
+              let tiles = try? JSONDecoder().decode(AlertTiles.self, from: data)
+        else { return nil }
+        self.tiles = tiles
+        self.closeLabel = closeLabel
+        self.closeA11y = closeA11y
+        leaving = fields["leaving"] as? Bool ?? false
+    }
+}
+
 /// What the page tells the shell each time it changes (lib/shell.ts `ShellState`, version 1).
 struct ShellState: Equatable {
     let signedIn: Bool
@@ -121,6 +142,18 @@ struct ShellState: Equatable {
     let progress: Double?
     /// The appearance chosen on 帳號: "light", "dark" or "auto" (lib/theme.ts). Nil from a page that does not say.
     let theme: String?
+    /// The instant the server rendered the page on screen (ISO); the native layer fetches its model again when it advances. Nil from a page that does not say.
+    let at: String?
+    /// The data toast while it shows; nil when none does.
+    let toast: ShellToast?
+    /// The one-time motions the page decided to play ("intro", "milestone"); empty when none or not said.
+    let play: [String]
+    /// A one-time motion is running on the poster now (not merely decided); false when not said.
+    let playing: Bool
+    /// The moment (epoch milliseconds) the opening screen began to leave: the page's one-time motions are released then, and the native intro's timeline starts at it. Nil until it has, or when not said.
+    let leavingAt: Double?
+    /// The page shows its tapped-link bar (`.link-pending`); the native screen over it draws the same.
+    let pending: Bool
 
     /// Reads the body of a script message; nil for anything that is not a version 1 state.
     init?(message body: Any) {
@@ -142,6 +175,12 @@ struct ShellState: Equatable {
         self.opened = fields["opened"] as? Bool
         self.progress = (fields["progress"] as? NSNumber)?.doubleValue
         self.theme = fields["theme"] as? String
+        self.at = fields["at"] as? String
+        self.toast = ShellToast(fields["toast"])
+        self.play = fields["play"] as? [String] ?? []
+        self.playing = fields["playing"] as? Bool ?? false
+        self.leavingAt = (fields["leavingAt"] as? NSNumber)?.doubleValue
+        self.pending = fields["pending"] as? Bool ?? false
     }
 }
 

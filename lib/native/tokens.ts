@@ -1,3 +1,6 @@
+import { AXIS_LABEL_PT, BAR_EDGE, BAR_RADIUS, GRID_DASH, TOOLTIP } from '../chart-shell';
+import { DONUT_MARK } from '../donut-text';
+import { CUTOFF_LABEL_PT, CUTOFF_LINE_WIDTH } from '../risk-text';
 import type { CssSheet } from './css';
 
 /**
@@ -16,7 +19,22 @@ export interface Tokens {
   defaultLine: { line: string; ink: string };
   rootFontPx: number;
   bodyLineHeight: number;
+  /** The border radii the native components draw with, by the name Tokens.swift gives them (RADII). */
+  radii: Record<string, number>;
+  /** The shadow the slice card floats with (`.slice-card`'s last layer: `0 8px 24px rgba(…)`): offset y, blur and colour. */
+  sliceCardShadow: { y: number; blur: number; color: string };
 }
+
+/** The globals.css literals a native component needs as radii: Tokens.swift name → the rule that sets its `border-radius`. */
+export const RADII: Record<string, string> = {
+  alertCodeRadius: 'html[data-shell] .alert-code',
+  alertGaugeRadius: '.alert-gauge',
+  bannerRadius: '.banner',
+  chartKeyRectRadius: '.chart-key.rect',
+  chartKeyLineRadius: '.chart-key.line',
+  meterRadius: '.meter',
+  sliceBarRadius: '.slice-bar',
+};
 
 const SHELL = 'html[data-shell]';
 const LINE = /^html\[data-shell\] \[data-line='([a-z_]+)'\]$/;
@@ -84,6 +102,12 @@ const referenced = (convention: Record<string, string>) =>
     return match ? [[name, match[1]!]] : [];
   }));
 
+/** The last layer of a `box-shadow` list, `0 8px 24px rgba(31, 42, 58, 0.12)` → y 8, blur 24, that colour. */
+function sliceCardShadow(value: string | undefined): Tokens['sliceCardShadow'] {
+  const layer = /(-?[\d.]+)(?:px)?\s+(-?[\d.]+)px\s+([\d.]+)px\s+(rgba?\([^)]*\))\s*$/.exec(value ?? '');
+  return { y: layer ? parseFloat(layer[2]!) : NaN, blur: layer ? parseFloat(layer[3]!) : NaN, color: layer?.[4] ?? '' };
+}
+
 export function readTokens(sheet: CssSheet): Tokens {
   const root = props(sheet, ':root');
   const shell = props(sheet, SHELL);
@@ -109,6 +133,8 @@ export function readTokens(sheet: CssSheet): Tokens {
     defaultLine: { line: defaultLine, ink: defaultInk },
     rootFontPx: parseFloat(declared(sheet, SHELL, 'font-size') ?? 'NaN'),
     bodyLineHeight: parseFloat(declared(sheet, `${SHELL} body`, 'line-height') ?? 'NaN'),
+    radii: Object.fromEntries(Object.entries(RADII).map(([name, selector]) => [name, parseFloat(declared(sheet, selector, 'border-radius') ?? 'NaN')])),
+    sliceCardShadow: sliceCardShadow(declared(sheet, '.slice-card', 'box-shadow')),
   };
 }
 
@@ -173,6 +199,38 @@ export function tokensSwift(tokens: Tokens): string {
     ...lengths,
     `  static let rootFontPt: CGFloat = ${tokens.rootFontPx}`,
     `  static let bodyLineHeight: CGFloat = ${tokens.bodyLineHeight}`,
+    ...Object.entries(tokens.radii).map(([name, value]) => `  static let ${name}: CGFloat = ${value}`),
+    '  // The charts\' marks (lib/chart-shell.ts, lib/risk-text.ts): the page\'s ECharts options read the same constants.',
+    `  static let chartBarRadius: CGFloat = ${BAR_RADIUS}`,
+    `  static let chartBarEdge: CGFloat = ${BAR_EDGE}`,
+    `  static let chartLabelPt: CGFloat = ${AXIS_LABEL_PT}`,
+    `  static let chartGridDash: [CGFloat] = [${GRID_DASH.join(', ')}]`,
+    `  static let chartCutoffWidth: CGFloat = ${CUTOFF_LINE_WIDTH}`,
+    `  static let chartCutoffLabelPt: CGFloat = ${CUTOFF_LABEL_PT}`,
+    `  static let donutCornerRadius: CGFloat = ${DONUT_MARK.cornerRadius}`,
+    `  static let donutTargetOpacity: Double = ${DONUT_MARK.targetOpacity}`,
+    `  static let tooltipRadius: CGFloat = ${TOOLTIP.radius}`,
+    `  static let tooltipShadowY: CGFloat = ${TOOLTIP.shadowY}`,
+    `  static let tooltipShadowBlur: CGFloat = ${TOOLTIP.shadowBlur}`,
+    `  static let tooltipShadowColor = ${colour(TOOLTIP.shadow, TOOLTIP.shadow)}`,
+    `  static let tooltipPadX: CGFloat = ${TOOLTIP.padX}`,
+    `  static let tooltipPadY: CGFloat = ${TOOLTIP.padY}`,
+    `  static let tooltipTextPt: CGFloat = ${TOOLTIP.textPt}`,
+    '  // The slice card\'s shadow (app/globals.css .slice-card, its last box-shadow layer).',
+    `  static let sliceCardShadowY: CGFloat = ${tokens.sliceCardShadow.y}`,
+    `  static let sliceCardShadowBlur: CGFloat = ${tokens.sliceCardShadow.blur}`,
+    `  static let sliceCardShadowColor = ${colour(tokens.sliceCardShadow.color, tokens.sliceCardShadow.color)}`,
+    '',
+    '  /// A chart palette entry by its name (`chart1` … `chart8`), as a screen model names a colour.',
+    '  static func chartColor(_ name: String) -> LVColor {',
+    '    switch name {',
+    ...Object.keys(tokens.light)
+      .filter((name) => /^chart-\d+$/.test(name))
+      .sort()
+      .map((name) => `    case "${camel(name)}": return ${camel(name)}`),
+    '    default: return chart1',
+    '    }',
+    '  }',
     '',
     '  /// A class\'s line colour and the ink on it (html[data-shell] [data-line]); any other key gets the default.',
     '  static func line(_ key: String) -> LVLine {',

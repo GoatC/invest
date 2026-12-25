@@ -48,6 +48,8 @@ export interface NativeSpec extends NativeShape {
   lineWidth?: number;
   /** Draws itself left to right as it appears (the poster's opening sequence, docs/design-handoff/04-motion.md). */
   reveal?: boolean;
+  /** What the page says this chart shows, when its place has several (the VaR card's horizon: `data-native-tag`), so a native screen shows the same choice. */
+  tag?: string;
   /** The x values that carry a label, by index, with the label ECharts gives them. */
   xTicks: Array<{ at: number; label: string }>;
   y: { min: number | null; max: number | null; ticks: Array<{ value: number; label: string }> };

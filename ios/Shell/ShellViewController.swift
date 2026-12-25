@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import LongViewCore
 
 /// One place in the tab bar. It has no page of its own: the one web view moves into whichever is
 /// chosen, so a tab opens from what the page already holds (components/preload.tsx on the web side).
@@ -174,6 +175,17 @@ final class ShellViewController: UITabBarController {
     private var expanding = false
     private var scrollWatch: NSKeyValueObservation?
     private let cover = CoverView()
+    /// The native screens over the web view (docs/prd/12-native-app.md); nil until the site's host is known.
+    private let native: NativeLayer? = Site.root.map { root in
+        #if DEBUG
+        let override = NativeRouter.Override(argument: UserDefaults.standard.string(forKey: "LVNative"))
+        #else
+        let override = NativeRouter.Override.config
+        #endif
+        return NativeLayer(root: root, override: override)
+    }
+    /// When the app last went to the background, to know how long it was away.
+    private var leftAt: Date?
     private let notice = NoticeView()
     /// Scheduling the reminders, one list after another, so an older list never lands over a newer one.
     private var scheduling: Task<Void, Never>?
@@ -195,6 +207,18 @@ final class ShellViewController: UITabBarController {
         // `data-shell-segmented`: it draws the page's row of sub-tabs as a segmented control (G03);
         // `data-shell-info`: it shows the ⓘ beside the page's title as a glass button and its text in a sheet (G02, G05).
         content.addUserScript(WKUserScript(source: "document.documentElement.setAttribute('data-shell','ios');document.documentElement.setAttribute('data-shell-top','1');document.documentElement.setAttribute('data-shell-next','1');document.documentElement.setAttribute('data-shell-segmented','1');document.documentElement.setAttribute('data-shell-info','1');", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if DEBUG
+        // The fidelity run's launch input (ios/tests/fidelity.sh): the appearance the page keeps in localStorage `theme`
+        // (it ignores the phone's own), and, for a recorded launch, the one-time motions not yet played. Nothing is added without it.
+        let launchEnv = ProcessInfo.processInfo.environment
+        var prefs = ""
+        if let theme = launchEnv["LOOK_THEME"], ["light", "dark"].contains(theme) { prefs += "localStorage.setItem('theme','\(theme)');" }
+        if launchEnv["LOOK_FRESH"] == "1" { prefs += "localStorage.removeItem('longview.intro.date');localStorage.removeItem('longview.milestone.played');" }
+        if !prefs.isEmpty { content.addUserScript(WKUserScript(source: "try{\(prefs)}catch(e){}", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
+        // The page's own moment the opening screen starts to leave (`#splash.leaving`), stamped beside the native intro's (LookStamp), in look runs only (the observer adds some cost to the page it times, so the stamp has some bias).
+        if launchEnv["LOOK_SCRIPT"] != nil { content.addUserScript(WKUserScript(source: "new MutationObserver(function(){var s=document.getElementById('splash');if(s&&s.classList.contains('leaving')){this.disconnect();webkit.messageHandlers.lookstamp.postMessage(Date.now())}}).observe(document,{subtree:true,attributes:true,attributeFilter:['class'],childList:true})", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
+        content.add(self, name: "lookstamp")
+        #endif
         content.add(self, name: "shell")
         content.add(self, name: "reminders")
         content.add(self, name: "haptic")
@@ -223,6 +247,7 @@ final class ShellViewController: UITabBarController {
     private lazy var charts: NativeCharts = {
         let charts = NativeCharts(scroll: web.scrollView)
         charts.onReport = { [weak self] json in self?.web.evaluateJavaScript("window.__shellReport=\(json)", completionHandler: nil) }
+        charts.onSet = { [weak self] id, spec in self?.native?.chart(id, spec) }
         return charts
     }()
 
@@ -252,7 +277,11 @@ final class ShellViewController: UITabBarController {
             view.addSubview(layer)
         }
         notice.isHidden = true
-        cover.onGone = { [weak self] in self?.setNeedsStatusBarAppearanceUpdate() }
+        cover.onGone = { [weak self] in
+            self?.setNeedsStatusBarAppearanceUpdate()
+            self?.native?.coverGone()
+        }
+        wireNative()
         Router.shell = self
         // A pull down at the top of the page reads it again (proposal G06); the page says when it is on screen.
         let refresh = UIRefreshControl()
@@ -275,6 +304,38 @@ final class ShellViewController: UITabBarController {
         if cover.superview != nil { view.bringSubviewToFront(cover) }
         sayBottom()
         sayTop()
+    }
+
+    /// The native layer's hands into the shell, and its boot; it also learns when the app was away.
+    private func wireNative() {
+        guard let native = native else { return }
+        native.context.wire(
+            open: { [weak self] in self?.open(path: $0) },
+            info: { [weak self] in self?.presentInfo($0) },
+            press: { [weak self] in self?.press($0) },
+            closeToast: { [weak self] in self?.web.evaluateJavaScript("window.longview&&window.longview.closeToast()", completionHandler: nil) },
+            refreshPage: { [weak self] in
+                _ = try? await self?.web.callAsyncJavaScript("if (window.longview && window.longview.refresh) { await window.longview.refresh() }", arguments: [:], in: nil, contentWorld: .page)
+            })
+        native.onReady = { [weak self] in self?.liftCoverIfReady() }
+        Task { await native.boot() }
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.leftAt = Date() }
+        }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let left = self.leftAt else { return }
+                self.leftAt = nil
+                self.native?.resumed(away: Date().timeIntervalSince(left))
+            }
+        }
+    }
+
+    /// The cover lifts once the app has opened and the screen on its way up is there (or there is none).
+    private func liftCoverIfReady() {
+        guard let state = state, state.opened != false, native?.ready(for: state.path) ?? true else { return }
+        cover.lift()
     }
 
     // MARK: Opening the site
@@ -357,7 +418,12 @@ final class ShellViewController: UITabBarController {
             host.view.addSubview(web)
             host.setContentScrollView(nil)
         }
-        host.setContentScrollView(web.scrollView)
+        if let native = native {
+            native.target(host, over: web, force: true)
+            if let state = state { native.follow(state: state, in: host, over: web) }
+        } else {
+            host.setContentScrollView(web.scrollView)
+        }
     }
 
     /// Tells the page how much of the foot of the screen the bar takes (--shell-bottom), so its own
@@ -376,6 +442,7 @@ final class ShellViewController: UITabBarController {
         bottom = bottom.rounded()
         guard bottom != saidBottom else { return }
         saidBottom = bottom
+        native?.context.barBottom = bottom
         web.evaluateJavaScript("document.documentElement.style.setProperty('--shell-bottom','\(Int(bottom))px')", completionHandler: nil)
     }
 
@@ -416,15 +483,7 @@ final class ShellViewController: UITabBarController {
     /// A new page at its top shows its large title again, though the page before had drawn it in.
     private func drawTop(_ top: ShellTop?) {
         guard let host = selectedHost else { return }
-        let newPage = host.draw(top, bell: bell, run: { [weak self] action in
-            if let text = action.info {
-                self?.presentInfo(text)
-            } else if let path = action.sheet {
-                self?.presentSheet(path, title: action.label)
-            } else {
-                self?.press(action.key)
-            }
-        }, back: { [weak self] in self?.goBack() })
+        let newPage = host.draw(top, bell: bell, run: { [weak self] in self?.perform($0) }, back: { [weak self] in self?.goBack() })
         // The spinner in white over the poster, in the system's colour over the grey ground.
         web.scrollView.refreshControl?.tintColor = top?.lightStatusBar ?? true ? .white : nil
         if newPage {
@@ -434,6 +493,17 @@ final class ShellViewController: UITabBarController {
         sayTop()
         // The bar may settle its height after this pass; measure it again then.
         DispatchQueue.main.async { [weak self] in self?.sayTop() }
+    }
+
+    /// A tap on a glass button of the bar: the page's ⓘ in a sheet of the shell's, a page of the site in a sheet, or the page's own control pressed.
+    private func perform(_ action: ShellAction) {
+        if let text = action.info {
+            presentInfo(text)
+        } else if let path = action.sheet {
+            presentSheet(path, title: action.label)
+        } else {
+            press(action.key)
+        }
     }
 
     /// What waits on Hugo, on the bar's bell (proposal G01, in place of G04's accessory); with nothing
@@ -614,19 +684,22 @@ final class ShellViewController: UITabBarController {
     }
 
     private func heard(_ new: ShellState) {
+        // Signed in after being signed out: the server answers boot for the session now.
+        if state?.signedIn == false, new.signedIn, let native = native { Task { await native.boot() } }
         state = new
         theme(new.theme)
         settleGround()
         show(tabs: new.tabs, choose: new.tab)
         showNext(new.signedIn ? new.next : nil, signedIn: new.signedIn)
         drawTop(new.top)
+        if let host = selectedHost { native?.follow(state: new, in: host, over: web) }
         if isTabBarHidden == new.signedIn {
             saidBottom = -1
             setTabBarHidden(!new.signedIn, animated: true)
         }
         notice.isHidden = true
         // Nothing shows, nor scrolls, until the app has opened: the cover stays over the bars too.
-        if new.opened != false { cover.lift() } else if let progress = new.progress { cover.show(progress: progress) }
+        if new.opened != false { if native?.ready(for: new.path) ?? true { cover.lift() } } else if let progress = new.progress { cover.show(progress: progress) }
         sayBottom()
     }
 
@@ -717,6 +790,21 @@ extension ShellViewController {
                 if parts.count == 2, parts[0] == "tap" { self?.debugTap(parts[1]) }
                 if step == "widget" { self?.showWidgetLook() }
                 if parts.count == 2, parts[0] == "js" { self?.web.evaluateJavaScript(parts[1], completionHandler: nil) }
+                if parts.count == 2, parts[0] == "open" { self?.open(path: parts[1]) }
+                // `details <selector>`: opens every <details> the selector matches (fidelity.sh FOLDS), so the dump holds their boxes.
+                if parts.count == 2, parts[0] == "details", let data = try? JSONSerialization.data(withJSONObject: [parts[1]]), let selector = String(data: data, encoding: .utf8) {
+                    self?.web.evaluateJavaScript("document.querySelectorAll(\(selector)[0]).forEach(d => { d.open = true })", completionHandler: nil)
+                }
+                if parts.count == 2, parts[0] == "scroll", let y = Double(parts[1]) { self?.lookScroll(to: y) }
+                if parts.count == 2, parts[0] == "wait", let seconds = Double(parts[1]) { try? await Task.sleep(for: .seconds(seconds)) }
+                // `resume <seconds>`: the app back after that long away; `pullrefresh`: the native screen's pull down (the page read again, then the model).
+                if parts.count == 2, parts[0] == "resume", let seconds = Double(parts[1]) { self?.native?.resumed(away: seconds) }
+                if step == "pullrefresh" { await self?.native?.context.refresh() }
+                if let self { await self.lookAct(step, parts) }
+                if step == "still" { await self?.lookStill() }
+                if step == "dump" { await self?.lookDump(folder, index) }
+                if step == "axdump" { await self?.lookAXDump(folder, index) }
+                if step == "axwindow" { await self?.lookAXWindow(folder, index) }
                 // A pull down past the top and let go, as a finger gives it (the rubber band).
                 if parts.count == 2, parts[0] == "pull", let depth = Double(parts[1]), let scroll = self?.web.scrollView {
                     scroll.setContentOffset(CGPoint(x: 0, y: -depth), animated: false)
@@ -731,6 +819,40 @@ extension ShellViewController {
                     try? await Task.sleep(for: .milliseconds(200))
                 }
             }
+        }
+    }
+
+    /// The native screen's scroll view when one is up, else the page.
+    func lookScroll(to y: Double) {
+        if let scroll = native?.scrollView {
+            // Not past the end of the content, as the web view's own scroll stops there (so a page's last screens compare with the page's).
+            let most = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
+            scroll.setContentOffset(CGPoint(x: 0, y: max(-scroll.adjustedContentInset.top, min(y - scroll.adjustedContentInset.top, most))), animated: false)
+        } else {
+            web.evaluateJavaScript("window.scrollTo(0,\(y))", completionHandler: nil)
+        }
+    }
+
+    /// Waits for a still screen, the same wait for the page and a native screen: the cover lifted, the data
+    /// toast gone, the page's animations finished and its parts arrived (SpecDump.still, which also hides
+    /// Next's dev indicator), and a native screen's own motion.
+    func lookStill() async {
+        for _ in 0..<150 where cover.superview != nil || state?.toast != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        _ = try? await web.callAsyncJavaScript(SpecDump.still, contentWorld: .page)
+        // The screen says when its own one-time motions end (NativeContext.motionEnds), as the page's animations say it.
+        if let native, native.scrollView != nil { while native.motionRunning { try? await Task.sleep(for: .milliseconds(100)) } }
+    }
+
+    /// Writes the screen model it shows (`model-N.json`) when a native screen is up, else the page's spec
+    /// (`dump-N.json`), after a still wait. Dump and model are told apart by the file's name.
+    func lookDump(_ folder: URL, _ index: Int) async {
+        await lookStill()
+        let name = { (kind: String) in folder.appendingPathComponent("\(kind)-\(index).json") }
+        if let native, native.scrollView != nil, let model = await native.shownModel() {
+            try? model.write(to: name("model"))
+            try? LookFrames.shared.json(contentHeight: native.scrollView?.contentSize.height ?? 0)?.write(to: name("frames"))
+        } else if let json = try? await web.callAsyncJavaScript(SpecDump.script, contentWorld: .page) as? String {
+            try? json.write(to: name("dump"), atomically: true, encoding: .utf8)
         }
     }
 
@@ -754,6 +876,160 @@ extension ShellViewController {
         present(host, animated: false)
     }
 
+    /// The look script's steps for the behaviours (docs/superpowers/plans/2026-12-03-native-phase-1-dashboard.md, F6), each the same on the page and on
+    /// the native screen where both have the thing:
+    /// - `fake <401|500|offline|off>`: the screen's model fetch answers so from now on, then is fetched again (nobody is signed out);
+    /// - `openfolds`: opens every fold (the page's `details.rule-fold, details.risk-details, details.risk-details details:not(.info)`);
+    /// - `toast`, `toastleave`, `toastclose`: a data toast injected into the page (the native one follows the bridge), fading out, its ✕ pressed;
+    /// - `ring`: stages the milestone ring (the page: a ring span and `data-milestone`; native: the poster shows its ring too), test-only;
+    /// - `bar <account|search|bell|closesheet>`: a tap on that bar button, the bell's first line (its page opens, nothing is pressed there), or the sheet's ✕; nothing else (an allow-list);
+    /// - `tapax <text>`: activates a fold header or a tab / segment choice whose accessible name holds the text; nothing else; `axdump`: writes `ax-<N>.json`, the accessible names in order.
+    func lookAct(_ step: String, _ parts: [String]) async {
+        let arg = parts.count == 2 ? parts[1] : ""
+        switch parts.first ?? "" {
+        case "fake":
+            guard let native else { return }
+            switch arg {
+            case "401": native.debugFailure = APIError.signedOut
+            case "500": native.debugFailure = APIError.server(500)
+            case "offline": native.debugFailure = URLError(.notConnectedToInternet)
+            default: native.debugFailure = nil
+            }
+            await native.context.reload?()
+        case "openfolds":
+            if native?.scrollView != nil {
+                // Nested folds exist only once their parent is open: post again as they appear.
+                for _ in 0..<4 {
+                    NotificationCenter.default.post(name: .lookOpenFolds, object: nil)
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+            } else {
+                web.evaluateJavaScript("document.querySelectorAll('details.rule-fold, details.risk-details, details.risk-details details:not(.info)').forEach(d => { d.open = true })", completionHandler: nil)
+            }
+        case "toast":
+            web.evaluateJavaScript(Self.toastScript, completionHandler: nil)
+        case "toastleave":
+            // As the page's DataToast: the class, then the unmount when its 250 ms are done.
+            web.evaluateJavaScript("(() => { const t = document.querySelector('.data-toast'); if (t) { t.classList.add('leaving'); setTimeout(() => t.remove(), 250) } })()", completionHandler: nil)
+        case "toastclose":
+            // The ✕, pressed: the native toast's button calls the page's, which removes the injected toast as the page's unmounts it.
+            if native?.scrollView != nil { native?.context.closeToast() } else { web.evaluateJavaScript("document.querySelector('.data-toast .toast-close')?.click()", completionHandler: nil) }
+        case "ring":
+            native?.context.debugRing = true
+            web.evaluateJavaScript("(() => { const h = document.querySelector('.page > .hero'), v = h && h.querySelector('.hero-value'); if (!v) return; if (!v.querySelector('.hero-ring')) { const r = document.createElement('span'); r.className = 'hero-ring'; r.setAttribute('aria-hidden', 'true'); v.appendChild(r) } h.setAttribute('data-milestone', '') })()", completionHandler: nil)
+        case "bar":
+            // An allow-list: only these reach the bar, and none of them writes. The bell opens the page its first line leads to, never 稍後再說.
+            switch arg {
+            case "bell": if let path = nextPath { open(path: path) }
+            case "closesheet": closeSheet()
+            case "account", "search": if let action = state?.top?.actions.first(where: { $0.key == arg }) { perform(action) }
+            default: refuse(step)
+            }
+        case "tapax":
+            // An allow-list too: only a fold's header or a tab or segment choice is pressed (a button that calls a server action, 更新最新資料, 稍後再說, 略過, 登出,
+            // is none of them, whatever its name says).
+            if native?.scrollView != nil {
+                await Self.enableAX()
+                if let element = Self.axRows(native?.rootView).first(where: { ($0.object.accessibilityLabel ?? "").contains(arg) && Self.axPressable($0.object) })?.object {
+                    element.accessibilityActivate()
+                } else {
+                    refuse(step)
+                }
+                Self.setAX(false)
+            } else if let data = try? JSONSerialization.data(withJSONObject: [arg]), let list = String(data: data, encoding: .utf8) {
+                let pressed = try? await web.callAsyncJavaScript("const t = \(list)[0]; const name = (e) => e.getAttribute('aria-label') || e.textContent || ''; const hit = [...document.querySelectorAll('main summary, main [role=tab], main .segmented button')].find((e) => name(e).includes(t)); if (hit) hit.click(); return !!hit", contentWorld: .page) as? Bool
+                if pressed != true { refuse(step) }
+            }
+        default: break
+        }
+    }
+
+    /// The accessible names of the screen in reading order, the page's from its DOM and the native screen's from its accessibility tree, and whether
+    /// Reduce Motion is on as each side sees it (the phone's setting, `prefers-reduced-motion` in the page).
+    func lookAXDump(_ folder: URL, _ index: Int) async {
+        var rows: [[String: Any]]
+        var reduce = UIAccessibility.isReduceMotionEnabled
+        if native?.scrollView != nil {
+            await Self.enableAX()
+            rows = Self.axRows(native?.rootView).map { ["label": $0.object.accessibilityLabel ?? "", "value": $0.object.accessibilityValue ?? "", "y": $0.object.accessibilityFrame.minY, "h": $0.object.accessibilityFrame.height] }
+            Self.setAX(false)
+        } else {
+            let script = """
+            const out = []; const skip = (e) => !!e.closest('[aria-hidden=true]');
+            for (const e of document.querySelectorAll('main h1, main h2, main h3, main a, main button, main summary, main [role=tab], main [role=img], main [aria-label]')) {
+              if (skip(e)) continue;
+              const clone = e.cloneNode(true); clone.querySelectorAll('[aria-hidden=true]').forEach((n) => n.remove());
+              const name = (e.getAttribute('aria-label') || clone.textContent || '').replace(/\\s+/g, ' ').trim();
+              if (name) out.push({ label: name, y: e.getBoundingClientRect().y + window.scrollY, h: e.getBoundingClientRect().height });
+            }
+            return JSON.stringify({ rows: out, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches })
+            """
+            let json = (try? await web.callAsyncJavaScript(script, contentWorld: .page)) as? String
+            let read = (json?.data(using: .utf8)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+            rows = read?["rows"] as? [[String: Any]] ?? []
+            reduce = read?["reduce"] as? Bool ?? false
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: ["elements": rows, "reduceMotion": reduce], options: [.sortedKeys]) { try? data.write(to: folder.appendingPathComponent("ax-\(index).json")) }
+    }
+
+    /// `axwindow`: writes `axwindow-<N>.json`, the accessible names of the whole window (the page, the screen and the bars) in order, as VoiceOver would reach them.
+    func lookAXWindow(_ folder: URL, _ index: Int) async {
+        await Self.enableAX()
+        let rows = Self.axRows(view.window).map { ["label": $0.object.accessibilityLabel ?? "", "value": $0.object.accessibilityValue ?? ""] }
+        Self.setAX(false)
+        if let data = try? JSONSerialization.data(withJSONObject: ["elements": rows], options: [.sortedKeys]) { try? data.write(to: folder.appendingPathComponent("axwindow-\(index).json")) }
+    }
+
+    /// A SwiftUI screen builds its accessibility tree only while an assistive technology runs: the automation switch (what UI tests turn on)
+    /// stands in for it, and the tree is given a moment to appear. A step turns it off again when it is done (`setAX(false)`).
+    static func enableAX() async {
+        setAX(true)
+        try? await Task.sleep(for: .milliseconds(800))
+    }
+
+    static func setAX(_ on: Bool) {
+        guard let handle = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else { return }
+        for name in ["AXSSetAutomationEnabled", "AXSApplicationAccessibilitySetEnabled"] {
+            if let symbol = dlsym(handle, name) { unsafeBitCast(symbol, to: (@convention(c) (Bool) -> Void).self)(on) }
+        }
+    }
+
+    /// A native control `tapax` may press: one a screen marked (`lookID`) as a fold's header or a tab choice. An element whose mark cannot be read is not.
+    static func axPressable(_ object: NSObject) -> Bool {
+        guard object.responds(to: Selector(("accessibilityIdentifier"))), let id = object.value(forKey: "accessibilityIdentifier") as? String else { return false }
+        return id == "look-fold" || id == "look-tab"
+    }
+
+    /// A step that is not on an allow-list presses nothing: `refused` in the look folder says which, and fidelity.sh stops the run on it.
+    func refuse(_ step: String) {
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? "refused: \(step)\n".write(to: folder.appendingPathComponent("refused"), atomically: true, encoding: .utf8)
+    }
+
+    /// The accessibility elements under `root` in order, a named group before its elements.
+    static func axRows(_ root: UIView?) -> [(object: NSObject, depth: Int)] {
+        var rows: [(NSObject, Int)] = []
+        func walk(_ object: NSObject, _ depth: Int) {
+            if let view = object as? UIView, view.isHidden || view.accessibilityElementsHidden { return }
+            if object.isAccessibilityElement { rows.append((object, depth)); return }
+            let count = object.accessibilityElementCount()
+            if count != NSNotFound, count > 0 {
+                // A named group (the page's `role=group` with an aria-label: `Horizon 期間`) is read before what is in it, so it is a row too.
+                if let label = object.accessibilityLabel, !label.isEmpty { rows.append((object, depth)) }
+                for i in 0..<count { if let child = object.accessibilityElement(at: i) as? NSObject { walk(child, depth + 1) } }
+            } else if let view = object as? UIView {
+                for child in view.subviews { walk(child, depth + 1) }
+            }
+        }
+        if let root { walk(root, 0) }
+        return rows
+    }
+
+    private static let toastScript = """
+    document.body.insertAdjacentHTML('beforeend', `<div class="data-toast" data-tile='{"key":"nightly","tone":"info","icon":"i","code":null,"title":"每夜價格","a11y":"Nightly prices","value":"…","gauge":null,"chips":[{"label":"尚未執行","a11y":"Not run yet","value":"＊＝交易價格"}],"link":{"label":"每夜價格","a11y":"Nightly prices","href":"/data"}}'><div class="alert-group info" role="status"><ul class="alert-tiles"><li class="alert-tile info"><a class="alert-link" href="/data"><span class="alert-top"><span class="alert-icon info" aria-hidden="true">i</span> <span class="alert-title">每夜價格</span> <strong class="alert-value">…</strong></span> <span class="alert-chips"><span class="alert-chip">尚未執行 <b>＊＝交易價格</b></span></span></a></li></ul></div><button type="button" class="toast-close" aria-label="關閉 Close" onclick="this.parentNode.remove()">✕</button></div>`)
+    """
+
     /// A tap on the tab `key`, as a finger gives it (the bar chooses it, then tells its delegate).
     func debugTap(_ key: String) {
         guard let controllers = viewControllers,
@@ -771,7 +1047,11 @@ extension ShellViewController: WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         // Only the site's own page in the main web view is listened to.
         guard message.webView === web, message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == Site.root?.host else { return }
-        if message.name == "chart" {
+        if message.name == "lookstamp" {
+            #if DEBUG
+            LookStamp.note("page splash leaving", at: (message.body as? NSNumber)?.doubleValue)
+            #endif
+        } else if message.name == "chart" {
             charts.handle(message.body)
         } else if message.name == "reminders" {
             if let list = Reminder.message(message.body) { schedule(list.items, expiryWanted: list.expiry) }

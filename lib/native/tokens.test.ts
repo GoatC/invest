@@ -35,6 +35,10 @@ describe('readTokens: the shell\'s colours and sizes, from globals.css', () => {
     assert.equal(globals.direction.greenUp['glow-down-core'], 'glow-red-core');
   });
 
+  it('reads the slice card\'s shadow from its last box-shadow layer', () => {
+    assert.deepEqual(globals.sliceCardShadow, { y: 8, blur: 24, color: 'rgba(31, 42, 58, 0.12)' });
+  });
+
   it('gives each class its line colour and the ink on it, white by default', () => {
     assert.deepEqual(globals.lines.real_assets, { line: '#c0900f', ink: '#1a1300' });
     assert.deepEqual(globals.lines.us_stocks, { line: '#b4560b', ink: '#ffffff' });
@@ -44,6 +48,16 @@ describe('readTokens: the shell\'s colours and sizes, from globals.css', () => {
   it('reads the shell\'s rem and the body\'s line height', () => {
     assert.equal(globals.rootFontPx, 17);
     assert.equal(globals.bodyLineHeight, 1.35);
+  });
+
+  it('reads the radii the native components draw with, and writes them with the charts\' constants', () => {
+    assert.deepEqual(globals.radii, { alertCodeRadius: 6, alertGaugeRadius: 3, bannerRadius: 8, chartKeyRectRadius: 2, chartKeyLineRadius: 1, meterRadius: 5, sliceBarRadius: 3 });
+    const swift = tokensSwift(globals);
+    assert.match(swift, /static let alertCodeRadius: CGFloat = 6\n/);
+    assert.match(swift, /static let chartBarRadius: CGFloat = 4\n/);
+    assert.match(swift, /static let tooltipRadius: CGFloat = 12\n/);
+    assert.match(swift, /static let tooltipShadowColor = LVColor\(light: 0x000000, lightAlpha: 0.14, dark: 0x000000, darkAlpha: 0.14\)\n/);
+    assert.match(swift, /static let chartGridDash: \[CGFloat\] = \[3, 4\]\n/);
   });
 
   it('resolves var() chains and fallbacks within one theme', () => {
