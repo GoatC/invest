@@ -41,7 +41,8 @@ private struct RiskCardView: View {
             if !card.horizons.isEmpty { figure }
             RiskDetailsView(details: card.details).padding(.top, card.info == nil ? 0 : rem * 0.9)
         }
-        .onChange(of: pageTag) { _, _ in tapped = nil }
+        // A horizon switch on the page removes its chart and sets it again: the gap between says nothing, so the tap holds until the new tag comes.
+        .onChange(of: pageTag) { _, tag in if tag != nil { tapped = nil } }
         .onChange(of: card) { _, _ in tapped = nil }
     }
 
@@ -62,11 +63,15 @@ private struct RiskCardView: View {
     /// The horizon the page is showing: the tag on the chart it handed over, else the first (the page's own start).
     private var selected: Int {
         if let tapped { return min(tapped, card.horizons.count - 1) }
-        guard let tag = context.charts[card.horizons.first?.chart?.chart ?? ""]?.tag else { return 0 }
+        guard let tag = pageTag else { return 0 }
         return card.horizons.firstIndex { $0.key == tag } ?? 0
     }
 
-    private var pageTag: String? { context.charts[card.horizons.first?.chart?.chart ?? ""]?.tag }
+    /// The tag on the chart the page handed over: every horizon's line goes under the same key, read from whichever horizon has one.
+    private var pageTag: String? {
+        guard let key = card.horizons.lazy.compactMap({ $0.chart?.chart }).first else { return nil }
+        return context.charts[key]?.tag
+    }
 
     private var horizon: VarHorizon { card.horizons[min(selected, card.horizons.count - 1)] }
 
