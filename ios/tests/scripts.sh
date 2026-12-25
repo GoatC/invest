@@ -14,6 +14,17 @@ if perl -ne 'print "$ARGV:$.: $_" if /\$[A-Za-z_]\w*[^\x00-\x7f]/' setup.sh inst
 fi
 
 # setup.sh writes Local.xcconfig from what is typed (a host given as a full address is trimmed).
+# On Hugo's Mac that file is the real one: it is put aside and comes back however this script ends,
+# or the next install would build the app for the sample host.
+KEPT="$(mktemp -d)"
+if [ -f Local.xcconfig ]; then cp -p Local.xcconfig "$KEPT/"; fi
+put_back() {
+  rm -f Local.xcconfig
+  if [ -f "$KEPT/Local.xcconfig" ]; then cp -p "$KEPT/Local.xcconfig" Local.xcconfig; fi
+  rm -rf "$KEPT"
+}
+trap put_back EXIT
+trap 'exit 130' INT TERM
 rm -f Local.xcconfig
 printf 'https://example.vercel.app/\nABCDE12345\n' | ./setup.sh >/tmp/setup.out 2>&1 || { cat /tmp/setup.out; fail "setup.sh stopped"; }
 grep -qx 'SITE_HOST = example.vercel.app' Local.xcconfig || { cat Local.xcconfig; fail "the host"; }
@@ -28,5 +39,4 @@ picked="$(LONGVIEW_PICK_ONLY=1 LONGVIEW_DEVICES_JSON="$PWD/tests/devices.json" .
 if out="$(LONGVIEW_PICK_ONLY=1 ./install.sh 2>&1)"; then fail "went on with no iPhone: $out"; fi
 echo "$out" | grep -q "找不到 iPhone" || fail "no plain answer with no iPhone: $out"
 
-rm -f Local.xcconfig
 echo "scripts: all checks passed"
