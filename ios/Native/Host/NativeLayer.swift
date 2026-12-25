@@ -87,8 +87,9 @@ final class NativeLayer {
         self.host = host
         self.web = web
         // An intro that starts while the app is open (a new render instant) starts now, not at the launch's `.leaving`.
-        let dateChanged = lastAt != nil && state.at != lastAt
-        lastAt = state.at
+        let render = NativeLayerRule.renderChanged(last: lastAt, now: state.at)
+        let dateChanged = render.changed
+        lastAt = render.keep
         if openedHeardAt == nil, state.opened != false { openedHeardAt = Date() }
         if let origin = NativeLayerRule.inAppIntroOrigin(allowed: context.introAllowed, wasPlaying: context.play.contains("intro"), nowPlaying: state.play.contains("intro"), dateChanged: dateChanged, now: Date()) { context.introOrigin = origin }
         if context.play != state.play { context.play = state.play }
